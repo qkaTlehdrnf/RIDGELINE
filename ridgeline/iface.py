@@ -1302,7 +1302,8 @@ class PolicyApi:
                                   links={b_: p.known_link.get((pr.id, b_) if pr.id < b_ else (b_, pr.id), 0) for b_ in g.lk[pr.id]} if g.lk[pr.id] else {},
                                   supplied=pr.id in p.supplied) for pr in (g.provs[i] for i in sorted(rel)) if pr.terrain != "water"}
         rows = getattr(g, "unit_rows", None)
-        self.units = rows(sess) if rows else [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),
+        self.units = rows(sess) if rows else None
+        if self.units is None: self.units = [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),
                            supplied=u.supplied, group=u.group, front=u.id in sess.front or u.id in sess.expand, expand=u.id in sess.expand, explore=u.id in sess.explore, rdy=u.rdy, plan=u.plan_t, dom=u.st["dom"], base=u.base, at_sea=u.prov >= g.sea0, xp=u.xp, mor=u.mor, sup=u.sup, state=g.state(u), mark=u.st["mark"], old=u.st is not p.stats[u.type],
                            bonus=u.plan_b, dry=u.dry)
                       for u in g.punits[pid].values()]

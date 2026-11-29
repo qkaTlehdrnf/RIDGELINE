@@ -103,7 +103,7 @@ class GGame(Game):
         dev = torch.device(device or os.environ.get("RIDGELINE_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu"))
         torch.set_num_threads(1)
         self.tdev = dev; self.S = Store(dev); self.stab = StatTable(dev); self._dcol = {k: set() for k in DCOLS}; self._gids = {}
-        self._stale = set(); self._sessions = []; self.sync_every = 0; self._fresh = {}
+        self._stale = set(); self._sessions = []; self.sync_every = 0; self._fresh = {}; self._child = False
         self._dirty = _Marker(self)
         self.kernels = set(("combat", "hour", "move", "capture") if kernels is None else kernels)
         self.engine = "gpu"; self.gstats = dict(hours=0, pushed=0)
@@ -200,6 +200,7 @@ class GGame(Game):
 
     def _push(self):
         """Python-side writes -> device: for each column, the units that wrote it (one scatter per column)."""
+        if self._child: return
         S = self.S; dev = self.tdev; dc = self._dcol; units = self.units
         for k in COLS:
             vs = [u for u in dc[k] if hasattr(u, "_s")]; dc[k].clear()
@@ -281,6 +282,7 @@ class GGame(Game):
 
     def unit_rows(self, sess):
         """PolicyApi.units for one faction, read from the device columns in one transfer (the views need not be current)."""
+        if self._child: return None                          # (a forked agents' worker: no GPU; the views are current)
         g = self; pid = sess.pid; p = self.players[pid]; us = list(self.punits[pid].values())
         if not us: return []
         self._push()
@@ -324,6 +326,7 @@ class GGame(Game):
         return self._aggv
 
     def estimate(self, pid, prov):
+        if self._child: return Game.estimate(self, pid, prov)
         lvl = self.intel(pid, prov)
         if not lvl: return None
         C, Sx, TC, TS, P = self._agg(); kk = prov * P + pid

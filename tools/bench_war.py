@@ -45,12 +45,19 @@ def main():
         gens = sorted(int(x[3:-3]) for x in os.listdir(d) if x.startswith("gen") and x.endswith(".py") and x[3:-3].isdigit())
         s.set_policy("main", open(os.path.join(d, "gen%d.py" % gens[-1]), encoding="utf-8").read()); s.model = json.load(open(os.path.join(HERE, "policies", "model.json")))
     te = ta = 0.0; t0 = time.time()
+    ag = None
+    if "--agents" in a:
+        from ridgeline.parallel import Agents
+        ag = Agents(g, sess, int(opt("--agents", 8)))
     for h in range(1, hours + 1):
         t = time.time()
-        for s in sess: s.pre_tick(); s.call_req = None
+        if ag: ag.pre_tick()
+        else:
+            for s in sess: s.pre_tick()
+        for s in sess: s.call_req = None
         t1 = time.time(); g.step(); t2 = time.time(); ta += t1 - t; te += t2 - t1
         if h % every == 0:
-            print("h%d units %d engine %.3fs/h agents %.3fs/h total %.0fs %s" % (h, len(g.units), te / h, ta / h, time.time() - t0, fingerprint(g)), getattr(g, "_tc", {}).get("stats", ""), flush=True)
+            print("h%d units %d engine %.3fs/h agents %.3fs/h total %.0fs %s" % (h, len(g.units), te / h, ta / h, time.time() - t0, fingerprint(g)), getattr(g, "_tc", {}).get("stats", ""), ag.stats if ag else "", flush=True)
 
 
 if __name__ == "__main__":
