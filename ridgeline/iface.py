@@ -72,6 +72,7 @@ class Session:
 
     # ============================================================ brief
     CALLS = 0                   # how often a faction's orders may call their author back in during one war (0 = nobody is there to answer)
+    CALL_EVERY = 0; CALL_MODE = "ask"      # scheduled check-ins every so many years ("ask": the author is asked whether to step in; "full": a full review each time)
 
     def brief(self):
         g, p = self.g, self.p; eps = [e for e in g.players if e.id != self.pid]; L = []
@@ -380,10 +381,14 @@ class Session:
                      "A FALLEN REALM BREAKS UP: when a faction loses its last depot, the victor gets only the provinces its troops stand in or that border its own land; the rest becomes free land with %d%% of its militia."
                      % (D.INTEG_TAKEN, D.INTEG_FREE, D.INTEG_BACK, D.INTEG_YEARS, yr(D.INTEG_YEARS), round(D.INTEG_MIN * 100), "/".join(str(v) for v in D.ADMIN), "/".join(A.ERAS), D.ADMIN_DEPOT, "/".join("%g" % v for v in D.REACH), "/".join("%g" % v for v in D.WILD_REMOTE), round(D.FEVER_CAP * 100), D.FEVER_CURE,
                         round(D.CORR_DIST * 100), round(D.CORR_OVER * 100), round(D.CORR_MAX * 100), D.UNREST_YEARS, D.UNREST_REST, D.UNREST_YEARS, D.UNREST_CALM, round(D.REVOLT_MILITIA * 100), round(D.POP_REVOLT * 100), D.REVOLT_SPREAD, round(D.REVOLT_MILITIA * 100)))
+        if Session.CALL_EVERY:
+            L.append(("SCHEDULED CHECK-INS: every %d years of the war you are asked, with a short view of your faction, whether you want to step in. If you do, you are shown the review of the war so far and your current file and may send a new one; "
+                      "each step-in uses one of your %d calls for this war. Passing uses nothing." % (Session.CALL_EVERY, Session.CALLS)) if Session.CALL_MODE == "ask" else
+                     ("SCHEDULED REVIEWS: every %d years of the war you are shown the review of the war so far and your current file and may send a new one, whatever your orders do. These reviews do not use up your calls." % Session.CALL_EVERY))
         if Session.CALLS:
             L.append("CALLING YOUR AUTHOR: a war is long and your standing orders are written before it. Up to %d times in one war your orders can call you back in with api.call_home('why'). "
                      "The war stops at that hour; you are shown your reason, where your faction stands, a review of the war so far and your current file, and you may send a new file, which takes over from that hour (api.mem is kept). "
-                     "When to call, how often, and whether at all is for your orders to decide: nothing calls you unless they do. api.calls_left shows what is left; calls that are not used are simply lost." % Session.CALLS)
+                     "When to call, how often, and whether at all is for your orders to decide. api.calls_left shows what is left; calls that are not used are simply lost." % Session.CALLS)
         L.append("ROADS AND RAILWAYS join two neighbouring provinces (the infrastructure level above is what stands INSIDE one province: streets, yards, stores). "
                  "`road P<a> P<b>` builds a road, `rail P<a> P<b>` a railway (it replaces the road). Neighbours: that one stretch. Provinces further apart: the shortest way between them through your own supplied land, "
                  "as many stretches from P<a>'s end as you can pay for now (the reply says how many were started). Both ends of a stretch must be yours%s. "

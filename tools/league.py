@@ -252,6 +252,10 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
             s.pre_tick()
             if "main" in s.policies and s.policies["main"]["err"]: errs[s.pid] = s.policies["main"]["err"]
         if on_call:
+            if Session.CALL_EVERY and g.ages and g.tick and g.tick % max(1, int(round(Session.CALL_EVERY * _AG.CAL_HOURS / float(_AG.CAL_YEARS)))) == 0:      # the scheduled check-in or review
+                for s in sess:
+                    if g.players[s.pid].alive and "main" in s.policies and s.call_req is None and (Session.CALL_MODE == "full" or s.calls_left > 0):
+                        s.call_req = "scheduled review, year %d" % _AG.year(g.tick); s.call_sched = True
             reqs = [s for s in sess if s.call_req is not None]
             if reqs: on_call(g, reqs, pack)
         else:
@@ -284,22 +288,35 @@ def world_text(sample, pid, bmodel):
 def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, detail=None, on_new=None):
     """Answers api.call_home during a war: the faction's own model is shown the war so far and may replace its orders. Returns on_call(g, reqs, pack)."""
     from ridgeline import ages as A
-    spent = [0.0]; n = len(factions)
+    spent = [0.0]; n = len(factions); passed = [0]
     def on_call(g, reqs, pack):
         gm = pack()
         def one(s):
-            pid = s.pid; why = s.call_req
+            pid = s.pid; why = s.call_req; sched = getattr(s, "call_sched", False); s.call_free = sched and Session.CALL_MODE == "full"
             if spent[0] >= budget: return None, "the budget for calls in this war is used up; no answer"
             src = s.sources.get("main", ("", 6))[0]
+            sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"])
+            if sched and Session.CALL_MODE == "ask":                   # a short question first: does the author want to step in at all?
+                p_ = g.players[pid]; ev = "; ".join("%s: %s" % (k_, x_) for t_, k_, x_ in p_.events[-10:])
+                q = ("SCHEDULED CHECK-IN. It is hour %d of the war (the year %d). Every %d years you are asked whether you want to step in. Stepping in means: you are shown the full review of the war so far and your "
+                     "current file and may replace the file; it uses one of your %d remaining step-ins. Passing costs you nothing.\n\nWHAT YOUR FACTION SEES NOW\n%s\n\nLATEST EVENTS\n%s\n\nCalls made so far: %s.\n\n"
+                     "Reply with the single word PASS, or with STEP IN and one sentence on what you want to change.") % (
+                        g.tick, A.year(g.tick), Session.CALL_EVERY, s.calls_left, s.obs("full")[:3000], ev[:1500] or "none", "; ".join("hour %d: %s" % (t, w) for t, w in s.call_log) or "none")
+                try: text, cost = ask(models[pid], sysm, q)
+                except Exception as ex: s.call_free = True; return None, "check-in failed: %s" % str(ex)[:200]
+                spent[0] += cost; log["cost"] = log.get("cost", 0.0) + cost
+                if "STEP IN" not in text.upper(): s.call_free = True; return None, "passed"
+                why = s.call_req = ("check-in, year %d: " % A.year(g.tick) + text.strip().replace("\n", " "))[:400]
             prompt = "\n\n".join([world_text(sample, pid, bmodel),
-                "YOUR ORDERS CALLED YOU IN. It is hour %d of the war (the year %d). Their reason: %s\nCalls made before this one: %s. After this one %d call(s) are left in this war." % (
+                ("SCHEDULED REVIEW (every %d years). It is hour %d of the war (the year %d).\nCalls and reviews before this one: %s." % (Session.CALL_EVERY, g.tick, A.year(g.tick), "; ".join("hour %d: %s" % (t, w) for t, w in s.call_log) or "none")) if s.call_free else
+                "%s It is hour %d of the war (the year %d). The reason: %s\nCalls made before this one: %s. After this one %d call(s) are left in this war." % ("YOU CHOSE TO STEP IN." if sched else "YOUR ORDERS CALLED YOU IN.",
                     g.tick, A.year(g.tick), why or "(none given)", "; ".join("hour %d: %s" % (t, w) for t, w in s.call_log) or "none", s.calls_left - 1),
                 "THE WAR SO FAR\n" + report(pid, factions, [gm], (detail or {}).get(str(pid), "standard")),
                 "WHAT YOUR FACTION SEES NOW\n" + s.obs("full")[:6000],
                 "YOUR CURRENT POLICY\n```python\n%s\n```" % src,
                 "The war goes on from this hour with whatever file you send; api.mem is kept. Reply with your reasoning in at most 120 words and the COMPLETE new file in one ```python block, "
                 "or with the single word KEEP to let the current file run on. No letters or feedback now."])
-            sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"]); err = None; text = ""
+            err = None; text = ""
             for attempt in range(2):
                 try: text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour file was rejected by the test run: %s\nSend a corrected complete file." % err)
                 except Exception as ex: return None, "call failed: %s" % str(ex)[:200]
@@ -310,7 +327,11 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
                 if not err: return m.group(1), text
             return None, "both drafts failed (%s); the old file runs on" % err
         for s, (code, text) in zip(reqs, list(pool.map(one, reqs))):
-            pid = s.pid; s.calls_left -= 1; s.call_log.append((g.tick, s.call_req)); s.call_req = None; how = text if code is None else "new file"
+            pid = s.pid; free = getattr(s, "call_free", False); sched = getattr(s, "call_sched", False); s.call_sched = s.call_free = False
+            if sched and text == "passed":
+                s.call_req = None; s.call_pass = getattr(s, "call_pass", 0) + 1; passed[0] += 1; continue
+            if not free: s.calls_left -= 1
+            s.call_log.append((g.tick, s.call_req)); s.call_req = None; how = text if code is None else "new file"
             if code is not None:
                 mem = s.policies["main"]["mem"] if "main" in s.policies else {}
                 if "installed" in s.set_policy("main", code):
@@ -320,6 +341,7 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
                     if on_new: on_new(pid, f)
             g.event(pid, "info", "your author answered the call: %s" % how[:80])
             print(" call %s hour %d (year %d) #%d: %s | %s | calls cost so far $%.2f" % (factions[pid], g.tick, A.year(g.tick), len(s.call_log), (s.call_log[-1][1] or "")[:80], how[:60], spent[0]), flush=True)
+        if passed[0]: print(" check-in hour %d (year %d): %d passed | calls cost so far $%.2f" % (g.tick, A.year(g.tick), passed[0], spent[0]), flush=True); passed[0] = 0
     return on_call
 
 
@@ -343,6 +365,7 @@ def main():
         from ridgeline import ages as _A
         _A.set_calendar(int(opt("--calendar", 9216)))             # game hours that stand for the 2,000 years
     max_ticks = int(opt("--max-ticks", 3000)); bmodel = os.path.join(ROOT, "policies", "model.json")
+    Session.CALL_EVERY = int(opt("--call-every", 0)); Session.CALL_MODE = opt("--call-mode", "ask")      # every so many years each living faction is asked whether to step in ("ask", uses its --calls) or is given a full review ("full", on top of --calls)
     Session.CALLS = int(opt("--calls", 0)); call_budget = float(opt("--call-budget", 100.0))      # api.call_home: calls per faction and war, and the most all calls of one war may cost (US dollars)
     global OUT
     if "--out" in a: OUT = os.path.join(ROOT, opt("--out", "runs/league"))
@@ -390,7 +413,7 @@ def main():
             cur[pid] = f; print(" %s (%s): %s" % (factions[pid], models[pid], how), flush=True)
     for gen in range(start + 1, start + gens + 1):
         t0 = time.time(); live = {}
-        oc = caller(factions, models, sample, bmodel, log, OUT, "gen%d" % (gen - 1), POOL, call_budget, log.get("detail"), lambda pid, f: live.__setitem__(pid, f)) if Session.CALLS else None
+        oc = caller(factions, models, sample, bmodel, log, OUT, "gen%d" % (gen - 1), POOL, call_budget, log.get("detail"), lambda pid, f: live.__setitem__(pid, f)) if Session.CALLS or Session.CALL_EVERY else None
         games = [play(cur, factions, s, bmodel, max_ticks, log.get("letters"), oc) for s in seeds]
         for pid, f in live.items(): cur[pid] = f                # the file a faction sent during the war is the one it now holds
         det = log.setdefault("detail", {})

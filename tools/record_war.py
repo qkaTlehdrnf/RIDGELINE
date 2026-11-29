@@ -68,8 +68,8 @@ def main():
             if not links or links[-1][1:] != row: links.append([g.tick] + row)
         if g.tick % 2400 == 0: dump(part(), out + ".part.json")          # so that a long war can be looked at (and is not lost) before it ends
         if g.tick % 200 == 0: print("t%d units %d %.0fs" % (g.tick, len(g.units), time.time() - t0), flush=True)
-    calls = int(opt("--calls", 0))
-    if calls:                                                    # the factions' models answer api.call_home during this war: this costs money
+    calls = int(opt("--calls", 0)); Session.CALL_EVERY = int(opt("--call-every", 0)); Session.CALL_MODE = opt("--call-mode", "ask")
+    if calls or Session.CALL_EVERY:                                                    # the factions' models answer api.call_home during this war: this costs money
         import league as LG
         from concurrent.futures import ThreadPoolExecutor
         LG.WORLD = 1.0; log = dict(cost=0.0); tag = opt("--tag", "war")
@@ -77,7 +77,7 @@ def main():
         Session.CALLS = calls; models = opt("--models", "").split(","); assert len(models) == n, "--calls needs --models with one model per faction"
         oc = LG.caller(factions, models, g, bm, log, pol, tag, ThreadPoolExecutor(int(opt("--jobs", 6))), float(opt("--call-budget", 100.0)))
         LG.play(None, factions, seed, bm, hours, None, oc, game=(g, sess), each=after)
-        json.dump(dict(cost=log["cost"], calls=[[g.players[s.pid].faction] + [list(c) for c in s.call_log] for s in sess]), open(out + ".calls.json", "w"), indent=1, ensure_ascii=False)
+        json.dump(dict(cost=log["cost"], passes=[getattr(s, "call_pass", 0) for s in sess], calls=[[g.players[s.pid].faction] + [list(c) for c in s.call_log] for s in sess]), open(out + ".calls.json", "w"), indent=1, ensure_ascii=False)
         print("calls cost $%.2f" % log["cost"], flush=True)
     else:
         while not g.over:

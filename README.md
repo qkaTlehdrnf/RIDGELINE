@@ -108,3 +108,12 @@ python tools/league.py --world 1.0 --gens 1 --seeds 1 --max-ticks 600 --next-tic
 ## Licence
 
 MIT. Coastline data: Natural Earth (public domain).
+
+### Scheduled check-ins during a war
+
+Besides `--calls N` (a faction's own orders call their author in with `api.call_home`, at most N times), a war can ask the authors at fixed times:
+
+- `--call-every 100 --call-mode ask --calls N`: every 100 game years each living faction's model gets a short view and answers PASS or STEP IN. Stepping in shows the full review and lets it replace its file; it uses one of its N calls.
+- `--call-every 100 --call-mode full`: every 100 game years each living faction gets the full review and may replace its file; these reviews do not use up `--calls`.
+
+What to change is always the faction's own choice. `--call-budget` caps what all calls of one war may cost.
