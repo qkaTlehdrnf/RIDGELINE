@@ -12,6 +12,7 @@ Two ways to drive units, usable together:
   1. policy: a program written before the game (or rewritten during it) that issues orders every few hours.
   2. live commands: an agent that looks at the delta every few seconds and overrides or redirects.
 """
+import heapq
 import math
 import re
 import time
@@ -45,6 +46,22 @@ def _counts(c):
 
 class CmdError(Exception):
     pass
+
+
+def _walk(start, provs, ex, vis, foe, g, pid):
+    """Session._run_explore's walk: yields the unexplored provinces in the order a breadth-first search from `start` meets
+    them, through explored land with no enemy seen in it, expanding at most 1500 provinces."""
+    seen = {start}; q = [start]; k = 0
+    while k < len(q) and k < 1500:
+        a = q[k]; k += 1
+        for b in provs[a].nbrs:
+            if b in seen: continue
+            seen.add(b)
+            if b not in ex: yield b
+            elif provs[b].terrain != "water":
+                e = foe.get(b)
+                if e is None: e = foe[b] = b in vis and g.enemy_at(b, pid)
+                if not e: q.append(b)
 
 
 class Session:
@@ -547,6 +564,7 @@ class Session:
         return sum(1 for (t, k, x) in self.p.events[self._ev:] if k in kinds)
 
     def obs(self, mode="delta"):
+        if hasattr(self.g, "touch_own"): self.g.touch_own(self.pid)      # (GPU engine: bring this faction's units up to date)
         L = self._lines(); last = self._last; out = [L["H"]]
         if mode == "full" or not last:
             out += [v for k, v in L.items() if k != "H"]
@@ -657,6 +675,7 @@ class Session:
     def army_view(self, level=0):
         """The state of this faction's own army and supply, at the detail asked for.
         0: one line of totals. 1: also by unit type, by standing order, and the front as a whole. 2: also every province that holds units."""
+        if hasattr(self.g, "touch_own"): self.g.touch_own(self.pid)      # (GPU engine: bring this faction's units up to date)
         g, p, pid = self.g, self.p, self.pid; us = list(g.punits[pid].values()); n = max(1, len(us)); own = g.owner
         sh = lambda k: round(k / n, 3)
         def cond(rows):
@@ -857,6 +876,7 @@ class Session:
 
     # ============================================================ queries
     def query(self, text):
+        if hasattr(self.g, "touch_own"): self.g.touch_own(self.pid)      # (GPU engine: bring this faction's units up to date)
         g, p, pid = self.g, self.p, self.pid
         toks = text.split()
         if not toks: return "q front|prov|path|unit|map|enemy"
@@ -1074,7 +1094,7 @@ class Session:
         self.explore = set(i for i in self.explore if i in g.units)
         if not self.explore: return
         taken = set(g.units[i].path[-1] for i in self.explore if g.units[i].path)
-        fail = self.__dict__.setdefault("_ex_fail", {}); foe = {}; nex = len(ex); tick = g.tick
+        fail = self.__dict__.setdefault("_ex_fail", {}); foe = {}; nex = len(ex); tick = g.tick; walks = {}
         for i in sorted(self.explore):
             u = g.units[i]
             if u.rout: continue
@@ -1083,18 +1103,18 @@ class Session:
                 else: continue
             fk = fail.get(u.prov)
             if fk is not None and fk[0] == nex and tick - fk[1] < 12: self.explore.discard(i); continue      # just searched from here: nothing in reach
-            seen = {u.prov}; q = [u.prov]; k = 0; goal = -1
-            while k < len(q) and k < 1500 and goal < 0:
-                a = q[k]; k += 1
-                for b in provs[a].nbrs:
-                    if b in seen: continue
-                    seen.add(b)
-                    if b not in ex:
-                        if b not in taken and b not in self.no_go: goal = b; break
-                    elif provs[b].terrain != "water":
-                        e = foe.get(b)
-                        if e is None: e = foe[b] = b in vis and g.enemy_at(b, pid)
-                        if not e: q.append(b)
+            # the unexplored provinces met in a breadth-first walk from here, in the order met; the first one nobody is heading
+            # for is the goal. The walk does not depend on that choice, so units starting in the same province share it.
+            w = walks.get(u.prov)
+            if w is None: w = walks[u.prov] = ([], _walk(u.prov, provs, ex, vis, foe, g, pid))
+            goal = -1; j = 0; seen_c, it = w
+            while True:
+                if j == len(seen_c):
+                    nx = next(it, None)
+                    if nx is None: break
+                    seen_c.append(nx)
+                b = seen_c[j]; j += 1
+                if b not in taken and b not in self.no_go: goal = b; break
             if goal < 0: fail[u.prov] = (nex, tick); self.explore.discard(i); continue
             if g.order_move(pid, [i], goal, known=ex): self.no_go.add(goal)        # water or no way in
             else: taken.add(goal)
@@ -1132,12 +1152,16 @@ class Session:
         need.reverse()
         P = g.provs
         for frac, b in need:
-            bx, by = P[b].cx, P[b].cy
-            for _ in range(want[b] - len(have[b])):
-                if not spare: return
-                u = min(spare, key=lambda x: ((P[x.prov].cx - bx) ** 2 + (P[x.prov].cy - by) ** 2, x.id)); spare.remove(u)
+            bx, by = P[b].cx, P[b].cy; k = want[b] - len(have[b])
+            if k <= 0: continue
+            if not spare: return
+            # the k nearest spare units, nearest first (the same as taking the nearest k times over)
+            take = heapq.nsmallest(k, spare, key=lambda x: ((P[x.prov].cx - bx) ** 2 + (P[x.prov].cy - by) ** 2, x.id))
+            gone = set(id(u) for u in take); spare = [u for u in spare if id(u) not in gone]
+            for u in take:
                 if u.prov != b: g.order_move(self.pid, [u.id], b, own_only=True)
                 else: g.order_hold(self.pid, [u.id])
+            if len(take) < k: return
         for u in spare:                       # leftovers: stop wandering once they are on any border province
             d = u.path[-1] if u.path else u.prov
             if d not in bd:
@@ -1277,7 +1301,8 @@ class PolicyApi:
                                   locals=p.known_local.get(pr.id, 0),
                                   links={b_: p.known_link.get((pr.id, b_) if pr.id < b_ else (b_, pr.id), 0) for b_ in g.lk[pr.id]} if g.lk[pr.id] else {},
                                   supplied=pr.id in p.supplied) for pr in (g.provs[i] for i in sorted(rel)) if pr.terrain != "water"}
-        self.units = [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),
+        rows = getattr(g, "unit_rows", None)
+        self.units = rows(sess) if rows else [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),
                            supplied=u.supplied, group=u.group, front=u.id in sess.front or u.id in sess.expand, expand=u.id in sess.expand, explore=u.id in sess.explore, rdy=u.rdy, plan=u.plan_t, dom=u.st["dom"], base=u.base, at_sea=u.prov >= g.sea0, xp=u.xp, mor=u.mor, sup=u.sup, state=g.state(u), mark=u.st["mark"], old=u.st is not p.stats[u.type],
                            bonus=u.plan_b, dry=u.dry)
                       for u in g.punits[pid].values()]

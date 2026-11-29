@@ -17,6 +17,7 @@ Not bit-identical to engine.py: sums are taken in another order and "the last un
 war agrees with the CPU engine statistically, not hour for hour (tools/gpu_check.py compares the two).
 """
 import os
+import random as _random
 from collections import deque as _deque
 
 import torch
@@ -102,7 +103,7 @@ class GGame(Game):
         dev = torch.device(device or os.environ.get("RIDGELINE_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu"))
         torch.set_num_threads(1)
         self.tdev = dev; self.S = Store(dev); self.stab = StatTable(dev); self._dcol = {k: set() for k in DCOLS}; self._gids = {}
-        self._stale = set(); self._sessions = []; self.sync_every = 0
+        self._stale = set(); self._sessions = []; self.sync_every = 0; self._fresh = {}
         self._dirty = _Marker(self)
         self.kernels = set(("combat", "hour", "move", "capture") if kernels is None else kernels)
         self.engine = "gpu"; self.gstats = dict(hours=0, pushed=0)
@@ -252,10 +253,91 @@ class GGame(Game):
     def step(self):
         Game.step(self)
         t = self.tick
-        if t % 6 in (0, 3) or t % 120 == 0 or self.over or (self.sync_every and t % self.sync_every == 0): self.sync()
-        elif t % 2 == 1 and self._stale:                     # the explore order looks at its own units every other hour
-            ex = [self.units[i] for s_ in self._sessions for i in s_.explore if i in self.units]
-            self.touch(ex)
+        if t % 120 == 0 or self.over or (self.sync_every and t % self.sync_every == 0): self.sync()
+        elif self._stale:
+            # the agents look next hour: only what their standing orders read is brought up to date here (policies read
+            # their own units through unit_rows, and every order touches the units it is given, see _mine)
+            if t % 6 == 3:
+                us = [self.units[i] for s_ in self._sessions for st_ in (s_.front, s_.expand, s_.resting) for i in st_ if i in self.units]
+                self.touch(us, ("str", "fighting", "plan_t", "contact", "dig"))
+            if t % 2 == 1:                                   # the explore order looks at its own units every other hour
+                self.touch([self.units[i] for s_ in self._sessions for i in s_.explore if i in self.units])
+
+    _ORDER_COLS = ("plan_t", "plan_b", "fighting", "x", "y", "rdy")      # what the order code reads of a unit
+
+    def _mine(self, pid, ids):
+        us = Game._mine(self, pid, ids)
+        if us and self._stale: self.touch_own(pid, self._ORDER_COLS)
+        return us
+
+    def touch_own(self, pid, cols=None):
+        """Bring this faction's units up to date, once per hour (nothing on the device changes while the agents act)."""
+        if not self._stale: return
+        want = set(self._stale) if cols is None else self._stale.intersection(cols)
+        f = self._fresh.get(pid)
+        if f is None or f[0] != (self.tick, self._posv): f = self._fresh[pid] = [(self.tick, self._posv), set()]
+        need = want - f[1]
+        if need: self.touch(list(self.punits[pid].values()), tuple(need)); f[1].update(need)
+
+    def unit_rows(self, sess):
+        """PolicyApi.units for one faction, read from the device columns in one transfer (the views need not be current)."""
+        g = self; pid = sess.pid; p = self.players[pid]; us = list(self.punits[pid].values())
+        if not us: return []
+        self._push()
+        I = torch.tensor([u._s for u in us], dtype=torch.int64, device=self.tdev); c = self.S.c
+        cols = ("str", "fighting", "supplied", "rdy", "plan_t", "xp", "mor", "sup", "plan_b", "dry", "dig")
+        V = torch.stack([c[k][I].to(torch.float64) for k in cols]).tolist()
+        S0 = self.sea0; fr = sess.front; ex = sess.expand; xp_ = sess.explore; stats = p.stats; out = []
+        for u, st_, fi, su, rd, pl, xp, mo, sp, pb, dr, dg in zip(us, *V):
+            fi = int(fi); pl = int(pl); path = u.path
+            if u.rout: state = "routing"
+            elif fi == 1: state = "assault"
+            elif fi == 2: state = "pinned" if sp >= 50 else "defending"
+            elif path: state = "moving"
+            elif mo < D.MOR_SHAKEN: state = "shaken"
+            elif pl >= 0: state = "preparing"
+            elif dg: state = "digging"
+            elif st_ < 60 or rd < 40: state = "refitting"
+            else: state = "ready"
+            st = u.st; i = u.id
+            out.append(dict(id=i, type=u.type, prov=u.prov, str=st_, path=list(path), fighting=bool(fi), supplied=bool(su), group=u.group,
+                            front=i in fr or i in ex, expand=i in ex, explore=i in xp_, rdy=rd, plan=pl, dom=st["dom"], base=u.base, at_sea=u.prov >= S0,
+                            xp=xp, mor=mo, sup=sp, state=state, mark=st["mark"], old=st is not stats[u.type], bonus=pb, dry=bool(dr)))
+        return out
+
+    # what a faction believes about enemy units in a province: from per-province totals taken on the device
+    def _agg(self):
+        key = (self.tick, self._posv)
+        if getattr(self, "_aggk", None) == key: return self._aggv
+        self._push()
+        S = self.S; c = S.c; n = S.n; P = len(self.players); dev = self.tdev
+        L = torch.nonzero(c["alive"][:n]).squeeze(1)
+        k = c["prov"][L] * P + c["owner"][L]
+        uk, inv = torch.unique(k, return_inverse=True)
+        cnt = torch.zeros(uk.numel(), dtype=torch.float64, device=dev).index_add_(0, inv, torch.ones(L.numel(), dtype=torch.float64, device=dev))
+        st = torch.zeros(uk.numel(), dtype=torch.float64, device=dev).index_add_(0, inv, c["str"][L])
+        ks, cs, ss = uk.tolist(), cnt.tolist(), st.tolist()
+        C = {}; Sx = {}; TC = {}; TS = {}
+        for kk, cv, sv in zip(ks, cs, ss):
+            q, o = divmod(kk, P); C[kk] = cv; Sx[kk] = sv; TC[q] = TC.get(q, 0.0) + cv; TS[q] = TS.get(q, 0.0) + sv
+        self._aggv = (C, Sx, TC, TS, P); self._aggk = key
+        return self._aggv
+
+    def estimate(self, pid, prov):
+        lvl = self.intel(pid, prov)
+        if not lvl: return None
+        C, Sx, TC, TS, P = self._agg(); kk = prov * P + pid
+        ne = int(round(TC.get(prov, 0.0) - C.get(kk, 0.0)))
+        if ne <= 0: return (lvl, {}, 0, 0)
+        tot = TS[prov] - Sx.get(kk, 0.0)
+        if lvl == 2:
+            cc = {}
+            for u in self.pos[prov]:
+                if u.owner != pid: cc[u.type] = cc.get(u.type, 0) + 1
+            return (2, cc, int(tot), ne)
+        r = _random.Random((self.seed * 1000003 + pid * 7919 + prov * 131 + self.tick // 48) & 0xffffffff)
+        est = max(50, int(round(tot * r.uniform(0.7, 1.3) / 50.0)) * 50)
+        return (1, None, est, max(1, int(round(ne * r.uniform(0.7, 1.3)))))
 
     # the Python rules that read units in the middle of an hour: bring those units up to date first
     def _capture(self):

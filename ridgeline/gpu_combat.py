@@ -87,12 +87,13 @@ def combat(g):
         p2 = torch.searchsorted(huk, nk2).clamp(max=huk.numel() - 1)
         hit = (huk[p2] == nk2) & inR & ~((hmin[p2] == hmax[p2]) & (hmin[p2] == HO[s_idx, None]))
         cnm = torch.where(hit, hcnt[p2], 0); stm = torch.where(hit, hstart[p2], 0)
+        HX32 = HX.float(); HY32 = HY.float(); R2_32 = R2.float()      # distances for choosing targets in single precision (cheap on any GPU)
         per = cnm.sum(1); cum = torch.cumsum(per, 0).tolist(); LIM = 1_500_000; a0 = 0; base = 0; got_s = []; got_t = []
         while a0 < len(cum):                                 # shooters in chunks, so that the candidate pairs fit in memory
             a1 = a0
             while a1 < len(cum) and cum[a1] - base <= LIM: a1 += 1
             a1 = max(a1, a0 + 1); base = cum[a1 - 1]
-            r = _pick(s_idx[a0:a1], cnm[a0:a1].reshape(-1), stm[a0:a1].reshape(-1), off.shape[0], horder, HO, PEACE, HX, HY, R2, DOM, sea, PA, PV, BA, VA, VS, VG, WAR, PL, ASS, mode1, UX, AL, IDS, dev)
+            r = _pick(s_idx[a0:a1], cnm[a0:a1].reshape(-1), stm[a0:a1].reshape(-1), off.shape[0], horder, HO, PEACE, HX32, HY32, R2_32, DOM, sea, PA, PV, BA, VA, VS, VG, WAR, PL, ASS, mode1, UX, AL, IDS, dev)
             if r is not None: got_s.append(r[0]); got_t.append(r[1])
             a0 = a1
         if got_s: pairs = (torch.cat(got_s), torch.cat(got_t))
