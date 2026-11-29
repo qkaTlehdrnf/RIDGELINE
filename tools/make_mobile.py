@@ -36,6 +36,10 @@ input[type=range]{flex:1;height:32px;accent-color:#58a6ff}
 <div id="legend">점 = 그 지역의 유닛 수, 빨간 고리 = 돌격 중, 흰 네모 = 보급 거점, 주황 마름모 = 도시(클수록 산출이 큼, 확대하면 이름), ★ = 수도, 연한 갈색 선 = 도로, 검고 흰 점선 = 철도. 지도는 끌고 두 손가락으로 확대, 지역이나 진영을 누르면 자세히.</div>
 <div id="list"></div></div>
 <script>
+function PF(v){v=v*1000;return v>=1e8?(v/1e8).toFixed(1)+'억':v>=1e4?Math.round(v/1e4).toLocaleString()+'만':Math.round(v)+''}
+const POLW={natalist:'다산 장려',equality:'남녀평등',planning:'가족계획',light:'가벼운 병역',mass:'대규모 징집',total:'총동원',urban:'도시 집중',rural:'농촌 유지',open:'국경 개방',public:'공공 보건',autonomy:'자치 허용',assimilate:'동화 정책'};
+function POLK(s){return s.split('/').map(x=>POLW[x]).filter(Boolean).join(', ')}
+
 const DATA=__DATA__;
 const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
 const GW=DATA.gw,GH=DATA.gh,P=DATA.px.length,NF=DATA.factions.length,F=DATA.t.length;
@@ -74,8 +78,8 @@ const ERA=['고대','중세','화약','산업','세계대전','현대','우주']
 function ui(){const t=DATA.t[fr];document.getElementById('day').textContent=Math.min(Math.floor(t/24)+1,Math.ceil(DATA.t[F-1]/24))+'일차 / '+Math.ceil(DATA.t[F-1]/24)+'일'+(DATA.years?' · 서기 '+Math.round(t*DATA.years/DATA.t[F-1])+'년':'');
  const o=own[fr],pc=new Array(NF).fill(0),uc=new Array(NF).fill(0);for(let p=0;p<P;p++){const w=o[p];if(w>=0){pc[w]++;uc[w]+=cnt[fr*P+p]*DATA.div}}
  const alive=pc.filter(v=>v>0).length,dp=DATA.depots[Math.min(DATA.depots.length-1,fr)]||[];const st=DATA.side[Math.min(DATA.side.length-1,fr)]||{};
- document.getElementById('stats').textContent='남은 진영 '+alive+' · 불가침 협정 '+(st.pacts||0)+(DATA.years?' · 전쟁 중인 관계 '+(st.wars||0):'')+' · 지금까지 실제 공격 '+(st.att||0)+'회 (성공 '+(st.won||0)+')';
- const ord=[...Array(NF).keys()].sort((a,b)=>pc[b]-pc[a]);let h='';for(const f of ord){const nd=Object.keys(dp[f]||{}).length;h+='<div class="row'+(pc[f]?'':' dead')+(sel===f?' sel':'')+'" data-f="'+f+'"><span class="sw" style="background:rgb('+COL[f].join(',')+')"></span><span class="n">'+DATA.factions[f]+' <small style="color:#6e7681">'+DATA.models[f]+'</small></span><span class="v">'+(st.era?ERA[st.era[f]]+' · ':'')+'땅 '+pc[f]+' · 유닛 '+uc[f]+(st.ships&&st.ships[f]?' · 함선 '+st.ships[f]:'')+(st.air&&st.air[f]?' · 항공기 '+st.air[f]:'')+'</span></div>'}
+ document.getElementById('stats').textContent='남은 진영 '+alive+' · 불가침 협정 '+(st.pacts||0)+(DATA.years?' · 전쟁 중인 관계 '+(st.wars||0):'')+' · 지금까지 실제 공격 '+(st.att||0)+'회 (성공 '+(st.won||0)+')'+(st.popw?' · 세계 인구 '+PF(st.popw):'')+(st.free!==undefined&&st.free!==null?' · 토착 세력의 땅 '+st.free:'');
+ const ord=[...Array(NF).keys()].sort((a,b)=>pc[b]-pc[a]);let h='';for(const f of ord){const nd=Object.keys(dp[f]||{}).length;h+='<div class="row'+(pc[f]?'':' dead')+(sel===f?' sel':'')+'" data-f="'+f+'"><span class="sw" style="background:rgb('+COL[f].join(',')+')"></span><span class="n">'+DATA.factions[f]+' <small style="color:#6e7681">'+DATA.models[f]+(st.pol&&st.pol[f]?' · '+POLK(st.pol[f]):'')+'</small></span><span class="v">'+(st.era?ERA[st.era[f]]+' · ':'')+'땅 '+pc[f]+(st.pop&&st.pop[f]?' · 인구 '+PF(st.pop[f]):'')+' · 유닛 '+uc[f]+(st.over&&st.over[f]>0?' · 과잉 확장 '+Math.round(st.over[f]*100)+'%':'')+(st.ships&&st.ships[f]?' · 함선 '+st.ships[f]:'')+(st.air&&st.air[f]?' · 항공기 '+st.air[f]:'')+'</span></div>'}
  document.getElementById('list').innerHTML=h;
  let e='';for(let i=Math.max(0,fr-5);i<=fr;i++)for(const x of (DATA.events[i]||[]))e=x;document.getElementById('ev').textContent=e;
  if(selP>=0){const w=o[selP],tip=document.getElementById('tip');let d='';if(w>=0&&dp[w]&&dp[w][selP]!==undefined)d='<br>보급 거점 (재산의 '+Math.round(dp[w][selP]*100)+'% 보관)';tip.style.display='block';tip.innerHTML='<b>P'+selP+'</b> '+(DATA.names[selP]||'')+'<br>'+(w>=0?DATA.factions[w]:'주인 없음')+' · 유닛 약 '+cnt[fr*P+selP]*DATA.div+d}else document.getElementById('tip').style.display='none'}
@@ -135,7 +139,7 @@ def main():
     for t in T:
         while j < len(ss) and ss[j]["t"] <= t: att += ss[j]["attacks"]; won += ss[j]["won"]; j += 1
         s = sd.get(t) or ss[min(len(ss) - 1, j - 1)]
-        dep.append(s["depots"]); st.append(dict(pacts=s["pacts"], att=att, won=won, era=s.get("era"), ships=s.get("ships"), air=s.get("air"), wars=s.get("wars", 0),
+        dep.append(s["depots"]); st.append(dict(pacts=s["pacts"], att=att, won=won, era=s.get("era"), pop=s.get("pop"), popw=s.get("popw"), pol=s.get("pol"), over=s.get("over"), free=s.get("free"), ships=s.get("ships"), air=s.get("air"), wars=s.get("wars", 0),
                                                   sea=[[int(v) for v in k_.split(":")] + [c_] for k_, c_ in (s.get("sea") or {}).items()]))
     ml = models.split(",") if models else [""] * nf
     rivers = []

@@ -9,6 +9,7 @@ import random
 
 from . import data as D
 from . import ages as A
+from . import society as SOC
 from .mapgen import gen_map
 
 
@@ -126,6 +127,7 @@ class Game:
                     v = 100.0 * (D.LOCAL_BASE + (D.LOCAL_CITY if pr.city else 0.0)) * (D.LOCAL_HARSH if pr.biome else 1.0) * lr.uniform(*D.LOCAL_SPREAD)
                     self.local0[pr.id] = v
                     if self.owner[pr.id] < 0: self.local[pr.id] = v
+        SOC.init(self)
         self._wealth()
         r = random.Random(seed * 31 + 5)
         for p in self.players:
@@ -193,7 +195,7 @@ class Game:
         if old == new: return
         self.owner[q] = new
         if new >= 0: self.local[q] = 0.0
-        self.join.pop(q, None); self.cut.pop(q, None)
+        self.join.pop(q, None); self.cut.pop(q, None); SOC.changed(self, q, old, new)
         for o in (old, new):
             if o >= 0: self.sdirty[o] = True; self.vdirty[o] = True; self.ownvis[o] = None
         for a, b in self.access:
@@ -565,6 +567,8 @@ class Game:
         if line in p.dead: return lv, "dead end"
         return lv, "complete" if lv >= D.TECH_LEVELS else "open"
 
+    def order_policy(self, pid, ax, opt): return SOC.order_policy(self, pid, ax, opt)
+
     def order_research(self, pid, line):
         p = self.players[pid]
         if line in A.TREE:
@@ -908,11 +912,12 @@ class Game:
         for i, pr in enumerate(self.provs):
             if pr.terrain == "water": continue
             d = self.dev_eff(i)
+            sy = self.soc_y[i]; sm = self.soc_mp[i]
             if d <= 0 and self.infra[i] <= 0:
                 near = any(self.dev[b] > 0 for b in pr.nbrs)
-                if not near: self.agg[i] = 1.0; self.prod[i] = float(pr.y); self.prod_mp[i] = float(pr.mp); continue
+                if not near: self.agg[i] = 1.0; self.prod[i] = pr.y * sy; self.prod_mp[i] = pr.mp * sm; continue
             a = self.agg[i] = 1.0 + D.AGG * math.log(1.0 + self.market(i))
-            self.prod[i] = (pr.y * (1.0 + D.DEV_Y * d) + D.DEV_FLAT * d) * a; self.prod_mp[i] = pr.mp * (1.0 + D.DEV_MP * d)
+            self.prod[i] = (pr.y * (1.0 + D.DEV_Y * d) + D.DEV_FLAT * d) * a * sy; self.prod_mp[i] = pr.mp * (1.0 + D.DEV_MP * d) * sm
 
     def _econ_day(self):
         """Once a day: cities grow where the market is good and there is room, upkeep is charged, and what cannot be kept up decays."""
@@ -921,7 +926,7 @@ class Game:
             if fort[i] > 0.0 and own[i] >= 0 and not any(u.owner == own[i] for u in pos[i]): fort[i] = max(0.0, fort[i] - D.FORT_DECAY)
         for p in self.players:
             if not p.alive: p.maint = 0.0; continue
-            m = 0.0; broke = p.res <= 0.0 and p.income < p.upkeep + p.maint
+            m = getattr(p, "health_cost", 0.0); broke = p.res <= 0.0 and p.income < p.upkeep + p.maint; dgm = SOC.mult(p, "dev_grow") if self.ages else 1.0
             for i in self.owned[p.id]:
                 if lk[i]:
                     for l_ in lk[i].values(): m += KL[l_]            # each end pays half of a stretch's upkeep
@@ -932,7 +937,7 @@ class Game:
                 elif d > 0 and i in fought: dev[i] = d = max(0.0, d - D.DEV_BATTLE * 24)
                 elif d > 0 and i in p.supplied and i not in fought:
                     r = self.room(i)
-                    if d < r: dev[i] = d = min(D.DEV_MAX, d + D.DEV_GROW * (self.agg[i] - 1.0) * (1.0 - d / r))
+                    if d < r: dev[i] = d = min(D.DEV_MAX, d + D.DEV_GROW * dgm * (self.agg[i] - 1.0) * (1.0 - d / r))
                 m += D.DEV_KEEP * d * d + D.INFRA_KEEP * L
             p.maint = m
         self._wealth()
@@ -1019,7 +1024,7 @@ class Game:
     def _economy(self):
         provs = self.provs
         if self.tick % 24 == 0:
-            self._econ_day(); self._locals_day()
+            SOC.day(self); self._econ_day(); self._locals_day()
             if self.ages: A.leak(self)
         for p in self.players:
             if not p.alive: continue
@@ -1623,6 +1628,7 @@ class Game:
                 if u.st["dom"] == 2 and u.owner != side and u.base == q and not u.path and (u.owner, side) not in self.peace: self._die(u, side)
             self.fort[q] = float(self.fort_level(q) // 2)        # captured works are half wrecked
             self.stock[q] *= 0.25                                # most of the depot is burnt or carried off
+            if old >= 0: self.pop[q] *= 1.0 - D.POP_SACK
             if self.dev[q] > 0 or self.infra[q] > 0:             # a city taken by force is a damaged city
                 self.dev[q] *= D.DEV_SACK; self.infra[q] *= D.INFRA_SACK; self._roads(q)
             for b_ in self.lk[q]:                              # the rails are torn up or of no use to the newcomer: what is left is a road
@@ -1775,7 +1781,13 @@ class Game:
             if not p.depots:
                 p.alive = False; taker = getattr(p, "_fell_to", -1)
                 for u in list(self.punits[p.id].values()): self._die(u, taker if taker >= 0 else None)
-                for i in list(self.owned[p.id]): self._set_owner(i, taker); self.fort[i] = 0.0
+                tk = set(self.owned[taker]) if taker >= 0 else set()
+                for i in sorted(self.owned[p.id]):               # a fallen realm breaks up: the victor keeps what its armies hold or border, the rest goes its own way
+                    if taker >= 0 and (i >= self.sea0 or any(u.owner == taker and u.type != "rec" for u in self.pos[i]) or any(b in tk for b in self.provs[i].nbrs)): self._set_owner(i, taker)
+                    else:
+                        self._set_owner(i, -1)
+                        if i < self.sea0: self.local[i] = self.local0[i] * D.REVOLT_MILITIA
+                    self.fort[i] = 0.0
                 p.queue = []
                 if taker >= 0: self.players[taker].mp += p.mp * D.LOOT_MP
                 p.mp = 0.0; p.depot_build = {}; p.depot_want = {}

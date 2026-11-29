@@ -77,6 +77,14 @@ TREE = dict(
     ballistic_missiles=(6, ("rocketry",), [], "missile", "the 'strike' command: a missile on any province you can see"),
     guided_weapons=(6, ("satellites",), [("atg", "guided missiles"), ("ftr", "multirole fighters"), ("shp", "missile destroyers")], None, "weapons that find their target"),
     composite_armour=(6, ("heavy_armour",), [("arm", "modern tanks"), ("hvt", "modern heavy tanks")], None, "better armour"),
+    irrigation=(0, (), [], "irrig", "canals and dykes: the land feeds more people"),
+    sanitation=(3, ("steam_power",), [], "sanit", "clean water and sewers: fewer die, above all in towns"),
+    vaccination=(3, ("banking",), [], "vacc", "inoculation against the great plagues"),
+    public_schooling=(3, ("banking",), [], "school", "schools for every child, girls too"),
+    fertiliser=(4, ("steam_power",), [], "fert", "nitrogen from the air: far larger harvests"),
+    antibiotics=(5, ("vaccination", "sanitation"), [], "antib", "infections can be cured"),
+    green_revolution=(5, ("fertiliser",), [], "green", "bred crops, pumps and tractors: harvests grow again"),
+    contraception=(5, ("public_schooling", "vaccination"), [], "contra", "families choose their size"),
 )
 SAIL = dict(sail1=(1.5, 3), sail2=(2.0, 6), sail3=(2.5, 10), sail4=(3.0, 14), sail5=(3.5, 20))      # transport speed, how many sea zones from a home coast ships and transports stay supplied
 # models per kind, in the order they can appear: (discovery or None, name, age)
@@ -197,6 +205,7 @@ def finish(game, p, name):
     elif fx == "ocean": p.ocean = True; out.append("ships and transports can cross deep water and use the long sea lanes")
     elif fx == "sat": p.sat = True; out.append("you now see every province in the world")
     elif fx == "missile": p.missile = True; out.append("'strike P<id>' is available (%s each)" % ", ".join("%d %s" % (v, k) for k, v in D.STRIKE.items()))
+    elif fx in D.POP_FX: out.append(D.POP_FX[fx])
     elif fx == "aa":
         p.aa = True
         for c in ("inf", "mec", "grn", "mtn"):

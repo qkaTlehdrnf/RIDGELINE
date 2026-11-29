@@ -337,3 +337,57 @@ LOCAL_JOIN = 240.0                                           # years for a free 
 LOCAL_JOIN_SHARE = 0.5                                       # pull = this + (1 - this) x the share of the province's land neighbours the faction owns
 LOCAL_CUT = 30.0                                             # years an ungarrisoned province stays yours while cut off from all your depots; then it goes to the neighbour holding most land around it, or to its own people
 LOCAL_HEAL = 0.04                                            # share of their full strength they regain a day when no intruder stands on their land
+
+# ---- v15: people ----
+POP_WORLD0 = 250000.0                                        # people in the world in the year 0, in thousands
+POP_LAND = 0.4; POP_Y = 0.25; POP_CITY = 3.0; POP_HARSH = 0.3 # a province's share of them: (this + manpower yield + this x res yield) x city x desert/tundra
+POP_ROOM0 = 1.6                                              # what the land can feed with the knowledge of the year 0, as a multiple of its people then
+POP_R = 0.004                                                # growth per year when there is room (logistic); discoveries add to it
+POP_R_TECH = dict(sanitation=0.004, vaccination=0.004, antibiotics=0.006)
+POP_CAP_TECH = dict(irrigation=1.25, crop_rotation=1.3, steam_power=1.3, fertiliser=1.8, green_revolution=1.8)      # what the land can feed, multiplied
+POP_DEV_CAP = 0.25                                           # each level of development lets the province feed this much more (trade brings food)
+POP_DEV_DROP = 0.12                                          # ... and lowers its birth rate: rate / (1 + this x level)
+POP_FALL = 0.02                                              # share of the people above what the land can feed that is lost per year
+POP_BATTLE = 0.006                                           # share of a province's people lost per day of fighting in it
+POP_SACK = 0.05                                              # ... when it is taken by force from another faction
+POP_REVOLT = 0.05                                            # ... and in a rising
+POP_EXP_Y = 0.12; POP_EXP_MP = 0.30                          # yields follow (people now / people in the year 0) ^ these
+POP_LOCAL_CAP = (1.0, 1.3, 1.5, 2.0, 3.0, 5.0, 7.0)          # what free peoples' land feeds, by their age
+MIGRATE = 0.002                                              # open borders: share of a foreign neighbour province's people that moves in per year, x the room left
+HEALTH_R = 0.004; HEALTH_COST = 0.02                         # public health: growth added per year; res per day per million people
+POLICY_LOCK = 20; POLICY_PHASE = 15                          # years before the same area can be changed again; years over which a new choice takes effect
+# policy areas: (choice, discovery needed or None, effects as multipliers, a word). The first is what everyone starts with.
+POLICIES = dict(
+    family=[("custom", None, {}, "families as they have always been"),
+            ("natalist", None, dict(births=1.5, res=0.95), "large families are honoured and rewarded: more births, more mouths per worker"),
+            ("equality", "public_schooling", dict(births=0.6, res=1.12, mp=1.25), "women learn, work and serve like men: at once more workers and recruits, fewer births afterwards"),
+            ("planning", "contraception", dict(births=0.3, res=1.10), "small families: few births, more output per head")],
+    service=[("standard", None, {}, "the usual levy"),
+             ("light", None, dict(mp=0.6, res=1.05, births=1.05), "few are called up"),
+             ("mass", None, dict(mp=1.5, res=0.92, births=0.9), "every household gives a man"),
+             ("total", "rifling", dict(mp=2.2, res=0.82, births=0.75), "the nation in arms")],
+    settle=[("mixed", None, {}, "town and country as they come"),
+            ("urban", None, dict(dev_grow=1.5, cap_dev=1.15, city_births=0.6, city_births_clean=0.85), "people are drawn to the towns: towns grow faster and hold more, but towns bury more than they bear until there is sanitation"),
+            ("rural", None, dict(dev_grow=0.6, cap_rural=1.15, births=1.1), "people are kept on the land")],
+    borders=[("closed", None, {}, "strangers stay out"),
+             ("open", None, dict(integ=0.8), "people from crowded land next door may settle where you have room; new land takes longer to become yours")],
+    health=[("none", None, {}, "the sick look after themselves"),
+            ("public", "sanitation", {}, "sewers, clinics and midwives paid from the treasury")],
+    rule=[("direct", None, {}, "your own officials everywhere"),
+          ("autonomy", None, dict(unrest=0.4, integ=0.5), "new land keeps its own rulers and pays tribute: calm, but it yields less until integrated and integrates slowly"),
+          ("assimilate", None, dict(unrest=1.5, integ=1.6), "your law, tongue and settlers are pressed on new land: it becomes yours faster and resents it meanwhile")])
+POP_FX = dict(irrig="the land feeds 25% more people", sanit="people +0.4% a year; towns stop being deadlier than the country; health policy 'public' can be chosen",
+              vacc="people +0.4% a year", fert="the land feeds 80% more people", school="family policy 'equality' can be chosen", antib="people +0.6% a year",
+              green="the land feeds 80% more people", contra="family policy 'planning' can be chosen")
+
+# ---- v15: ruling a realm ----
+ADMIN = (80, 110, 150, 210, 290, 380, 480)                   # provinces a realm of each age can administer without loss
+ADMIN_DEPOT = 10                                             # ... more for every working depot (a seat of government in the provinces)
+REACH = (12.0, 14.0, 17.0, 22.0, 30.0, 40.0, 55.0)           # supply distance from the nearest depot at which a province counts as fully remote, by age (roads and rails shorten the distance)
+CORR_DIST = 0.30; CORR_OVER = 0.40; CORR_MAX = 0.70          # yield lost: this x remoteness + this x overreach (provinces / administrable - 1), at most
+INTEG_TAKEN = 0.1; INTEG_FREE = 0.4; INTEG_BACK = 0.8        # integration of a province when you get it: from another faction / from free people / one that was yours before
+INTEG_MIN = 0.25                                             # share of its yield a province with integration 0 gives
+INTEG_YEARS = 60.0                                           # years from 0 to full integration when near and not overreached; slower x 1/(1 + overreach), x (1 - remoteness/2); none while fighting there
+AUTONOMY_YIELD = 0.5
+UNREST_YEARS = 40.0; UNREST_CALM = 10.0; UNREST_REST = 0.5   # years for unrest to fill at pressure 1 with no garrison; years for a garrison to empty it; what a loyal province in a realm within its limits sheds
+REVOLT_MILITIA = 0.6; REVOLT_SPREAD = 0.2                    # militia of a province that has risen (share of full); unrest added to its unintegrated neighbours of the same owner

@@ -17,6 +17,7 @@ import re
 import time
 
 from . import data as D
+from . import society as SOC
 from . import ages as A
 from .mapgen import ascii_map
 
@@ -272,6 +273,7 @@ class Session:
         L.append(" road P<a> P<b> | rail P<a> P<b>   build a road / a railway between two provinces of yours (see ROADS AND RAILWAYS); 'q roads'")
         L.append(" develop P<id> | build P<id>     raise a province's development / its infrastructure by one level (see ECONOMY); 'q economy'")
         L.append(" offer <faction> access | revoke <faction>     open your roads to each other / close them again (see ECONOMY)")
+        L.append(" policy <area> <choice>  change a standing policy of your realm (see PEOPLE AND POLICIES); api.people shows what you may choose now")
         L.append(" research <line>         start the next level of an upgrade line (see UPGRADES); 'q tech' lists every line with what you know about it")
         L.append(" research <discovery>    start a discovery of the tree (see AGES); 'q tree' lists the tree with what is open to you and what it costs you now")
         L.append(" declare <faction>       be at war with that faction for the next %d days (see WAR)      strike P<id>   fire a missile at a province you can see (needs ballistic_missiles)" % (D.WAR_HOURS // 24))
@@ -350,6 +352,33 @@ class Session:
                      "The same holds for your own land: a province cut off from every one of your depots (the 'supply cut' event; no way by land, by your shipping or over a partner's roads) stays yours for %d years (now %d days) "
                      "as long as none of your units other than scouts stands in it; then it goes over to the faction that owns most of the land around it, or to its own people if no faction borders it. Reconnecting it resets the count."
                      % (D.LOCAL_BASE * D.LOCAL_SPREAD[0], D.LOCAL_BASE * D.LOCAL_SPREAD[1], D.LOCAL_CITY, D.LOCAL_HARSH, D.LOCAL_ATK, D.LOCAL_DFN, D.LOCAL_LAG, round(D.LOCAL_HEAL * 100), D.LOCAL_JOIN, round(D.LOCAL_JOIN * A.CAL_HOURS / A.CAL_YEARS / 24.0), D.LOCAL_CUT, round(D.LOCAL_CUT * A.CAL_HOURS / A.CAL_YEARS / 24.0)))
+        if g.ages:
+            yr = lambda y: round(y * A.CAL_HOURS / A.CAL_YEARS / 24.0)
+            L.append("PEOPLE AND POLICIES: every land province has people (api.provs[id]['people'], in thousands, for land you see; api.people for your realm). About %d million live in the world in the year 0. "
+                     "They grow towards what the land can feed (%g x the people of the year 0, times your discoveries: %s; +%d%% per level of development) at %.1f%% a year when there is room (more with: %s), "
+                     "less in developed provinces (rate / (1 + %g x level)). A day of fighting in a province kills %.1f%% of its people, a storming %d%%. A province's res yield follows "
+                     "(people now / people in the year 0)^%g and its manpower yield the same ^%g. "
+                     "You hold one choice in each of these areas and may change it with 'policy <area> <choice>'; a new choice takes effect gradually over %d years (%d days) and the area cannot be changed again for %d years (%d days):"
+                     % (D.POP_WORLD0 / 1000, D.POP_ROOM0, ", ".join("%s x%g" % kv for kv in D.POP_CAP_TECH.items()), round(D.POP_DEV_CAP * 100), D.POP_R * 100, ", ".join("%s +%.1f%%" % (k, v * 100) for k, v in D.POP_R_TECH.items()),
+                        D.POP_DEV_DROP, D.POP_BATTLE * 100, round(D.POP_SACK * 100), D.POP_EXP_Y, D.POP_EXP_MP, D.POLICY_PHASE, yr(D.POLICY_PHASE), D.POLICY_LOCK, yr(D.POLICY_LOCK)))
+            names = dict(births="births", res="res yield", mp="manpower yield", cap="people the land feeds", dev_grow="town growth", cap_dev="people a developed province feeds", cap_rural="people an undeveloped province feeds",
+                         city_births="births in developed provinces before sanitation", city_births_clean="births in developed provinces once you have sanitation", integ="speed of integration", unrest="unrest")
+            for ax, rows in D.POLICIES.items():
+                L.append(" %s: " % ax + " | ".join("%s%s (%s%s)" % (o, " [needs %s]" % need if need else "", word, "; " + ", ".join("%s x%g" % (names[k], v) for k, v in fx.items()) if fx else "") for o, need, fx, word in rows))
+            L.append(" health public adds %.1f%% a year to growth and costs %g res a day per million people. borders open: each year %.1f%% of the people of a foreign or free neighbour province x the room you have left moves in. "
+                     "rule autonomy also multiplies the yield of land not yet integrated by %g. The first choice in each line is what you start with. Nothing here is required; these are trades and they are yours to make."
+                     % (D.HEALTH_R * 100, D.HEALTH_COST, D.MIGRATE * 100, D.AUTONOMY_YIELD))
+            L.append("RULING A REALM: land you gain is not at once part of you. Every province has an integration share (api.provs[id]['integ'], 0-1): %g when taken from another faction, %g when it came from free people, "
+                     "%g if it was fully yours once before, 1 for your land of the year 0. It rises to 1 over about %d years (%d days) and stops while there is fighting there. A province yields %d%% at integration 0 and 100%% at 1. "
+                     "Your age can administer a certain number of provinces (%s for %s; +%d for every working depot; api.people['admin']). overreach = provinces / that number - 1, never below 0. "
+                     "remoteness = a province's supply distance from your nearest depot / %s (by age), at most 1; roads and railways shorten the distance; a province cut off counts as 1. "
+                     "Every province loses %d%% x remoteness + %d%% x overreach of its yield (at most %d%%), and integration goes slower: x 1/(1 + overreach) x (1 - remoteness/2). "
+                     "UNREST (api.provs[id]['unrest'], 0-1; api.people['restless']): in a province without a garrison (any unit of yours other than scouts) unrest grows each year by "
+                     "((1 - integration) x (0.3 + remoteness + 2 x overreach) + overreach x remoteness) / %d; a fully integrated province in a realm without overreach sheds %g/%d a year instead. A garrison stops the growth and empties it in %d years. "
+                     "At 1 the province rises: it is free land again with %d%% of its militia, %d%% of its people are dead, and its unintegrated neighbours of yours gain %g unrest. Your capital never rises. "
+                     "A FALLEN REALM BREAKS UP: when a faction loses its last depot, the victor gets only the provinces its troops stand in or that border its own land; the rest becomes free land with %d%% of its militia."
+                     % (D.INTEG_TAKEN, D.INTEG_FREE, D.INTEG_BACK, D.INTEG_YEARS, yr(D.INTEG_YEARS), round(D.INTEG_MIN * 100), "/".join(str(v) for v in D.ADMIN), "/".join(A.ERAS), D.ADMIN_DEPOT, "/".join("%g" % v for v in D.REACH),
+                        round(D.CORR_DIST * 100), round(D.CORR_OVER * 100), round(D.CORR_MAX * 100), D.UNREST_YEARS, D.UNREST_REST, D.UNREST_YEARS, D.UNREST_CALM, round(D.REVOLT_MILITIA * 100), round(D.POP_REVOLT * 100), D.REVOLT_SPREAD, round(D.REVOLT_MILITIA * 100)))
         if Session.CALLS:
             L.append("CALLING YOUR AUTHOR: a war is long and your standing orders are written before it. Up to %d times in one war your orders can call you back in with api.call_home('why'). "
                      "The war stops at that hour; you are shown your reason, where your faction stands, a review of the war so far and your current file, and you may send a new file, which takes over from that hour (api.mem is kept). "
@@ -774,6 +803,8 @@ class Session:
             ids = self._sel(toks.pop(0)); self.expand.difference_update(ids); self.explore.difference_update(ids); self.front.update(ids); self._run_front(); err = None
         elif verb == "research":
             err = g.order_research(pid, toks.pop(0))
+        elif verb == "policy":
+            err = g.order_policy(pid, toks.pop(0).lower(), toks.pop(0).lower())
         elif verb == "say":
             to = self._fac(toks.pop(0)); err = g.order_say(pid, to, line.split(None, 2)[2] if len(line.split(None, 2)) > 2 else "")
         elif verb == "give":
@@ -1195,6 +1226,9 @@ class PolicyApi:
     api.marks             {type: current model number}; a unit with u.old True is an older model (u.mark) and fights with its old values
     api.links             [[a, b, level]] every road (level 1) and railway (2) between two provinces that you have seen (your own always current); api.link_rules = the numbers; api.link_cost(a, b, 'road'|'rail') = dict(res[, steel], hours) for that one stretch
                           works of roads and railways are 4-item lists [kind 'road'|'rail', province, hours left, other province]; economy also has roads, rails (stretches you hold)
+    api.people            dict(people (heads), growth_per_year, policies {area: choice}, phase {area: 0-1 for choices still taking effect}, can_choose {area: [choices open to you now]},
+                          health_cost, provinces, admin, over (overreach), integrated (count), restless [(unrest, province)] at 0.5 or more, worst first)   see PEOPLE AND POLICIES, RULING A REALM
+                          api.provs[id] also has people (thousands; None if you do not see the province), and for your own land integ and unrest (0-1).
     api.economy           dict(income, upkeep, maint, works [[kind 'dev'|'infra', province, hours left]], access [factions sharing roads with you],
                           provs [dict(prov, dev, room, infra, agg, yield_now, base, city, dev_cost, infra_cost, can_dev, can_infra)] richest first)   see ECONOMY
                           provs is a LIST of dicts and holds only your provinces with dev > 0 or infra > 0 (others: api.provs[id]). prov = province id; room = the
@@ -1248,7 +1282,7 @@ class PolicyApi:
         self.owner_name = {i: g.players[o].faction for i, o in p.known_owner.items() if o >= 0 and o != p.id}
         self.marks = {c: s["mark"] for c, s in p.stats.items()}; self.refit_cost = {c: g.refit_cost(p.id, c) for c in p.stats}
         self.old_units = sum(1 for u in g.punits[p.id].values() if u.st is not p.stats[u.type])
-        self.economy = sess.economy_view(); kd = p.known_dev
+        self.economy = sess.economy_view(); kd = p.known_dev; self.people = SOC.view(g, pid)
         self.links = [[a_, b_, l_] for (a_, b_), l_ in sorted(p.known_link.items())]; self.link_rules = dict(road=dict(res=D.ROAD_COST, hours=D.ROAD_HOURS, speed=D.ROAD_MOVE, supply_step=D.ROAD_HOP, keep=D.ROAD_KEEP, needs=D.LINK_NEED["road"]), rail=dict(res=D.RAIL_COST, steel=D.RAIL_NEED[1], hours=D.RAIL_HOURS, speed=D.RAIL_MOVE, supply_step=D.RAIL_HOP, keep=D.RAIL_KEEP, needs=D.LINK_NEED["rail"]), river_factor=D.LINK_RIVER)
         self.depots = sess.depot_view(); self.depot_cost = D.DEPOT_COST; self.enemy_depots = {d: g.players[o].faction for d, o in p.known_depots.items()}
         self.tree = sess.tree_view(); self.known = sorted(p.known); self.year = A.year(g.tick); self.age = A.ERAS[A.era_of(p)]; self.can_raise = sorted(p.stats)
@@ -1274,6 +1308,7 @@ class PolicyApi:
                                   dev=g.dev[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[0], infra=g.infra[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[1],
                                   agg=g.agg[pr.id] if g.owner[pr.id] == pid else None, yield_now=g.prod[pr.id] if g.owner[pr.id] == pid else None, room=g.room(pr.id) if g.owner[pr.id] == pid else None,
                                   locals=p.known_local.get(pr.id, 0),
+                                  people=round(g.pop[pr.id], 1) if (pr.id in p.visible or g.owner[pr.id] == pid) else None, integ=round(g.integ[pr.id], 3) if g.owner[pr.id] == pid else None, unrest=round(g.unrest[pr.id], 3) if g.owner[pr.id] == pid else None,
                                   links={b_: p.known_link.get((pr.id, b_) if pr.id < b_ else (b_, pr.id), 0) for b_ in g.lk[pr.id]} if g.lk[pr.id] else {},
                                   supplied=pr.id in p.supplied) for pr in (g.provs[i] for i in sorted(rel)) if pr.terrain != "water"}
         self.units = [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),

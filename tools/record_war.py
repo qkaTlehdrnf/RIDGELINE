@@ -50,6 +50,7 @@ def main():
                          dev=[round(sum(g.dev[i] for i in g.owned[p.id]), 1) for p in g.players], infra=[round(sum(g.infra[i] for i in g.owned[p.id]), 1) for p in g.players],
                          income=[round(p.income) for p in g.players], access=len(g.access) // 2, deals=len(g.deals), allies=len(g.allies) // 2,
                          era=[A.era_of(p) for p in g.players], known=[len(p.known) for p in g.players], ships=ships, air=air, sea=sea,
+                         pop=[int(p.pop) if p.alive else 0 for p in g.players], popw=int(sum(g.pop)), pol=["/".join(p.policy[k] for k in D.POLICIES) if p.alive else "" for p in g.players], over=[p.realm["over"] for p in g.players], free=sum(1 for i in range(g.sea0) if g.owner[i] < 0 and g.provs[i].terrain != "water"),
                          wars=sum(1 for (x, y) in g.hostile if g.war(x, y)), sat=[int(p.sat) for p in g.players],
                          attacks=sum(1 for b in new if b.get("aimed", 1) > 0), won=sum(1 for b in new if b.get("aimed", 1) > 0 and b.get("won"))))
     dump = lambda res, f=None: json.dump(dict(result=res, gens=used, cities=cities, city=city, links=links, side=side, falls=sorted(set((t, x) for p in g.players for t, k, x in p.events if k == "fall")),

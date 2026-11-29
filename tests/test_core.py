@@ -642,6 +642,28 @@ def test_v14_locals_join_and_prepared_landing():
     us = [g.units[i] for i in ids if i in g.units]; assert sum(u.prov == tgt for u in us) >= len(ids) * 0.6 and all(u.supplied for u in us if u.prov == tgt)
 
 
+def test_v15_people_policies_and_rule():
+    from ridgeline import data as D, ages as A, society as SOC
+    g = Game("world", seed=1); names = [p.faction for p in g.players]; H = names.index("haedong"); a = g.players[H]; s = Session(g, H)
+    w0 = sum(g.pop); assert abs(w0 - D.POP_WORLD0) < 1.0 and all(g.integ[i] == 1.0 for i in g.owned[H])
+    for _ in range(24 * 20): g.step()
+    assert sum(g.pop) > w0 and a.pop > 0 and PolicyApi(s, {}).people["people"] == int(a.pop * 1000)                    # people grow where there is room
+    assert "E" in s.act("policy family equality") and s.act("policy service mass").startswith("ok") and "E" in s.act("policy service light")      # needs a discovery / locked after a change
+    m0 = SOC.mult(a, "mp")
+    for _ in range(24 * 4): g.step()
+    assert SOC.mult(a, "mp") > m0 and a.policy["service"] == "mass"                                                  # a choice works in gradually
+    other = (H + 1) % len(g.players); q = next(i for i in sorted(g.owned[other]) if i < g.sea0 and i != g.players[other].capital)
+    g._set_owner(q, H); assert g.integ[q] == D.INTEG_TAKEN                                                           # taken land is not yet yours
+    g._set_owner(q, other); assert g.integ[q] == D.INTEG_BACK
+    q = next(i for i in sorted(g.owned[H]) if i != a.capital and i not in a.depots); g.integ[q] = 0.0; g.unrest[q] = 0.999
+    for u in list(g.pos[q]): u.type = "rec"
+    SOC.day(g); assert g.owner[q] == -1 and g.local[q] > 0                                                           # unheld, unintegrated land rises
+    g._wealth(); q2 = next(i for i in sorted(g.owned[H]) if g.provs[i].y > 0 and i != a.capital); y0 = g.prod[q2]
+    D.ADMIN = tuple(1 for _ in D.ADMIN)
+    try: SOC.day(g); g._wealth(); assert g.prod[q2] < y0 and a.realm["over"] > 0                                      # a realm beyond what its age can administer loses yield
+    finally: D.ADMIN = (80, 110, 150, 210, 290, 380, 480)
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)

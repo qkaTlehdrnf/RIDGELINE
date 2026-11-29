@@ -1,0 +1,174 @@
+"""People and rule (v15, world map only).
+
+Population: every land province has people (thousands). They grow towards what the land can feed, which depends on the owner's
+discoveries and on how built-up the province is; war kills them. More people give more manpower and somewhat more res.
+Each faction chooses standing policies (family, service, settlement, borders, health, rule) that trade births, workers, soldiers and loyalty.
+
+Rule: land a faction takes is not at once part of it. Each province has an integration share for its owner that rises over generations;
+until then it yields little and can rise against its owner. A realm larger than its age can administer, and land far from its depots,
+loses yield to corruption and grows restless."""
+from . import data as D, ages as A
+
+AXES = D.POLICIES
+
+
+def dt_years(): return 24.0 * A.CAL_YEARS / A.CAL_HOURS
+
+
+def init(g):
+    n = g.n; sea0 = g.sea0; P = g.provs
+    g.pop = [0.0] * n; g.pop0 = [1.0] * n; g.integ = [1.0] * n; g.core = [-1] * n; g.unrest = [0.0] * n
+    g.soc_y = [1.0] * n; g.soc_mp = [1.0] * n
+    for p in g.players:
+        p.policy = {ax: opts[0][0] for ax, opts in AXES.items()}; p.policy_t = {}; p.policy_w = {ax: 1.0 for ax in AXES}
+        p.realm = dict(size=0, admin=0, over=0.0); p.pop = 0.0; p.pop_rate = 0.0; p.health_cost = 0.0
+    if not g.ages: return
+    raw = [0.0] * n; tot = 0.0
+    for i in range(sea0):
+        pr = P[i]
+        if pr.terrain == "water": continue
+        v = (D.POP_LAND + pr.mp + D.POP_Y * pr.y) * (D.POP_CITY if pr.city else 1.0) * (D.POP_HARSH if pr.biome else 1.0)
+        raw[i] = v; tot += v
+    k = D.POP_WORLD0 / max(1e-9, tot)
+    for i in range(sea0):
+        if raw[i] > 0: g.pop0[i] = raw[i] * k; g.pop[i] = g.pop0[i]
+        if g.owner[i] >= 0: g.core[i] = g.owner[i]
+    for i in range(sea0):
+        if g.owner[i] >= 0: g.players[g.owner[i]].pop += g.pop[i]
+
+
+def changed(g, q, old, new):
+    """A province has a new owner."""
+    if not getattr(g, "integ", None) or q >= g.sea0: return
+    g.unrest[q] = 0.0
+    if new < 0: g.integ[q] = 1.0; return
+    g.integ[q] = D.INTEG_BACK if g.core[q] == new else (D.INTEG_FREE if old < 0 else D.INTEG_TAKEN)
+
+
+def _w(p, ax):
+    """(option row, weight 0..1 with which it already works)"""
+    o = p.policy[ax]
+    for row in AXES[ax]:
+        if row[0] == o: return row[2], p.policy_w.get(ax, 1.0)
+    return {}, 0.0
+
+
+def mult(p, key):
+    """Product over the policy axes of one kind of effect, each phased in."""
+    m = 1.0
+    for ax in AXES:
+        fx, w = _w(p, ax); v = fx.get(key)
+        if v is not None: m *= 1.0 + (v - 1.0) * w
+    return m
+
+
+def cap_mult(p):
+    m = 1.0
+    for t, v in D.POP_CAP_TECH.items():
+        if t in p.known: m *= v
+    return m
+
+
+def base_rate(p):
+    r = D.POP_R
+    for t, v in D.POP_R_TECH.items():
+        if t in p.known: r += v
+    return r
+
+
+def admin_cap(g, p):
+    return D.ADMIN[A.era_of(p)] + D.ADMIN_DEPOT * sum(1 for d in p.depots if d not in p.depot_build and g.owner[d] == p.id)
+
+
+def options(p, ax):
+    """Options of an axis this faction may choose now."""
+    return [o for o, need, fx, word in AXES[ax] if need is None or need in p.known]
+
+
+def order_policy(g, pid, ax, opt):
+    p = g.players[pid]
+    if not g.ages: return "policies exist only in the long war"
+    if ax not in AXES: return "no such policy area '%s' (%s)" % (ax, ", ".join(AXES))
+    row = next((r for r in AXES[ax] if r[0] == opt), None)
+    if row is None: return "no such choice '%s' for %s (%s)" % (opt, ax, ", ".join(r[0] for r in AXES[ax]))
+    if row[1] is not None and row[1] not in p.known: return "%s %s needs the discovery %s" % (ax, opt, row[1])
+    if p.policy[ax] == opt: return "%s is already %s" % (ax, opt)
+    lock = int(D.POLICY_LOCK * A.CAL_HOURS / A.CAL_YEARS); t0 = p.policy_t.get(ax)
+    if t0 is not None and g.tick - t0 < lock: return "%s was changed in the year %d and cannot change again before the year %d" % (ax, A.year(t0), A.year(t0 + lock) + 1)
+    p.policy[ax] = opt; p.policy_t[ax] = g.tick; p.policy_w[ax] = 0.0
+    g.event(pid, "policy", "%s policy is now %s; it takes full effect over %d years" % (ax, opt, D.POLICY_PHASE))
+    return None
+
+
+def day(g):
+    """Once a day, before the day's yields are worked out."""
+    if not g.ages: return
+    dt = dt_years(); P = g.provs; sea0 = g.sea0; own = g.owner; pop = g.pop; pop0 = g.pop0; dev = g.dev; integ = g.integ; unrest = g.unrest; pos = g.pos
+    fought = set(k for k in g.battles if k < sea0); soc_y = g.soc_y; soc_mp = g.soc_mp
+    lcap = D.POP_LOCAL_CAP[min(len(D.POP_LOCAL_CAP) - 1, g.local_era)]
+    for i in range(sea0):                                    # peoples under no faction
+        if own[i] >= 0 or pop[i] <= 0: continue
+        K = pop0[i] * D.POP_ROOM0 * lcap; x = pop[i]
+        pop[i] = x + D.POP_R * dt * x * (1.0 - x / K) if x < K else x - D.POP_FALL * dt * (x - K)
+        soc_y[i] = soc_mp[i] = 1.0
+    ey = D.POP_EXP_Y; em = D.POP_EXP_MP; revolts = []
+    for p in g.players:
+        if not p.alive: p.pop = 0.0; continue
+        for ax in AXES:
+            if p.policy_w[ax] < 1.0: p.policy_w[ax] = min(1.0, p.policy_w[ax] + dt / D.POLICY_PHASE)
+        era = A.era_of(p); owned = g.owned[p.id]; n = sum(1 for i in owned if i < sea0)
+        cap = admin_cap(g, p); over = max(0.0, n / float(cap) - 1.0); p.realm = dict(size=n, admin=cap, over=round(over, 3))
+        cm = cap_mult(p) * mult(p, "cap"); r0 = base_rate(p) * mult(p, "births") + (D.HEALTH_R * _w(p, "health")[1] if p.policy["health"] == "public" else 0.0)
+        city_r = mult(p, "city_births") if "sanitation" not in p.known else mult(p, "city_births_clean")
+        wy = mult(p, "res"); wm = mult(p, "mp"); icm = mult(p, "integ"); urm = mult(p, "unrest"); capd = mult(p, "cap_dev"); capr = mult(p, "cap_rural")
+        hops = g.hops[p.id] if p.id < len(g.hops) and g.hops[p.id] else {}; sup = p.supplied; reach = D.REACH[era]
+        tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"
+        for i in sorted(owned):
+            if i >= sea0: continue
+            d = dev[i]; x = pop[i]
+            K = pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr)
+            r = r0 / (1.0 + D.POP_DEV_DROP * d) * (city_r if d > 0 else 1.0)
+            if i in fought: x *= max(0.0, 1.0 - D.POP_BATTLE)
+            elif x < K: x += r * dt * x * (1.0 - x / K)
+            else: x -= D.POP_FALL * dt * (x - K)
+            if openb and x < K:                                   # open borders: people come from crowded land next door that is not yours
+                for b in P[i].nbrs:
+                    if b < sea0 and own[b] != p.id and pop[b] > pop0[b] * 0.5:
+                        m_ = D.MIGRATE * dt * pop[b] * (1.0 - x / K); pop[b] -= m_; x += m_
+            pop[i] = x; tot += x
+            # rule: integration, distance, overreach
+            ds = min(1.0, hops.get(i, reach) / reach) if i in sup else 1.0
+            ig = integ[i]; held = any(u.owner == p.id and u.type != "rec" for u in pos[i])
+            if ig < 1.0 and i not in fought:
+                ig = integ[i] = min(1.0, ig + dt / D.INTEG_YEARS * icm / (1.0 + over) * (1.0 - 0.5 * ds))
+                if ig >= 1.0: g.core[i] = p.id
+            if i != p.capital:
+                if held: unrest[i] = max(0.0, unrest[i] - dt / D.UNREST_CALM)
+                else:
+                    u_ = unrest[i] = max(0.0, unrest[i] + dt / D.UNREST_YEARS * ((1.0 - ig) * (0.3 + ds + 2.0 * over) + over * ds - (D.UNREST_REST if ig >= 1.0 and over <= 0.0 else 0.0)) * urm)
+                    if u_ >= 1.0: revolts.append((i, p.id))
+            f = (D.INTEG_MIN + (1.0 - D.INTEG_MIN) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over))
+            if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD
+            g_ = x / pop0[i]
+            soc_y[i] = g_ ** ey * wy * f; soc_mp[i] = g_ ** em * wm * f
+        p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
+        p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
+    for i, o in revolts:
+        if own[i] != o or any(u.owner == o and u.type != "rec" for u in pos[i]): continue
+        g._set_owner(i, -1); g.local[i] = g.local0[i] * D.REVOLT_MILITIA; pop[i] *= 1.0 - D.POP_REVOLT
+        g.event(o, "revolt", "P%d has risen and thrown off your rule" % i, key="revolt%d" % i, gap=24)
+        for b in P[i].nbrs:
+            if b < sea0 and own[b] == o and integ[b] < 1.0: unrest[b] = min(0.99, unrest[b] + D.REVOLT_SPREAD)
+
+
+def view(g, pid):
+    """What a faction knows about its own people and realm."""
+    p = g.players[pid]; sea0 = g.sea0
+    if not g.ages: return None
+    own = [i for i in g.owned[pid] if i < sea0]; n = len(own)
+    lock = int(D.POLICY_LOCK * A.CAL_HOURS / A.CAL_YEARS)
+    return dict(people=int(p.pop * 1000), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy),
+                phase={ax: round(p.policy_w[ax], 2) for ax in AXES if p.policy_w[ax] < 1.0},
+                can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or g.tick - p.policy_t[ax] >= lock},
+                health_cost=round(p.health_cost, 1), provinces=n, admin=p.realm["admin"], over=p.realm["over"],
+                integrated=sum(1 for i in own if g.integ[i] >= 1.0), restless=sorted(((round(g.unrest[i], 2), i) for i in own if g.unrest[i] >= 0.5), reverse=True)[:12])
