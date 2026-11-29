@@ -15,6 +15,7 @@ import json, os, re, subprocess, sys, time
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
+from ridgeline import society as _SOC
 from ridgeline import data as D
 from ridgeline import ages as _AG
 from ridgeline.engine import Game
@@ -151,6 +152,10 @@ def report(pid, factions, games, detail="standard"):
         if rj:
             L.append(" commands that were refused, most frequent first (numbers replaced by N):")
             for k_, c_ in rj: L.append("  %dx %s" % (c_, k_))
+        pv = gme.get("people", [None] * n)[pid]; rs = gme.get("risings", [[]] * n)[pid]
+        if pv: L.append(" your people and realm at the end: %s people (%+.2f%% a year), policies %s; %d provinces, %d fully integrated, administrable %d, overreach %g; provinces that rose against you during the war: %d%s" % (
+            "{:,}".format(pv["people"]), pv["growth_per_year"] * 100, ", ".join("%s %s" % kv for kv in pv["policies"].items()), pv["provinces"], pv["integrated"], pv["admin"], pv["over"], len(rs), (" (first: %s)" % rs[0]) if rs else ""))
+        elif rs: L.append(" provinces that rose against you during the war: %d" % len(rs))
         cl = gme.get("calls", [[]] * n)[pid]
         if cl: L.append(" calls your orders made to you (api.call_home): " + "; ".join("hour %d: %s" % (t_, w_) for t_, w_ in cl))
         ct = gme.get("counters", [{}] * n)[pid]
@@ -238,6 +243,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
                     army=[(s_.army_view(2) if g.players[s_.pid].alive else None) for s_ in sess], counters=[dict(s_.counters) for s_ in sess],
                     depots=[dict(now=s_.depot_view(), log=[(t_, x_) for t_, k_, x_ in g.players[s_.pid].events if k_ == "depot"][-12:]) for s_ in sess],
                     calls=[list(s_.call_log) for s_ in sess],
+                    people=[(_SOC.view(g, i) if g.players[i].alive else None) for i in range(n)], risings=[[x_ for t_, k_, x_ in g.players[i].events if k_ == "revolt"] for i in range(n)],
                 old=[sum(1 for u in g.punits[i].values() if u.st is not g.players[i].stats[u.type]) for i in range(n)])
     while not g.over:
         for k in g.assaults:
