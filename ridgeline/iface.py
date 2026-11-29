@@ -371,13 +371,14 @@ class Session:
             L.append("RULING A REALM: land you gain is not at once part of you. Every province has an integration share (api.provs[id]['integ'], 0-1): %g when taken from another faction, %g when it came from free people, "
                      "%g if it was fully yours once before, 1 for your land of the year 0. It rises to 1 over about %d years (%d days) and stops while there is fighting there. A province yields %d%% at integration 0 and 100%% at 1. "
                      "Your age can administer a certain number of provinces (%s for %s; +%d for every working depot; api.people['admin']). overreach = provinces / that number - 1, never below 0. "
-                     "remoteness = a province's supply distance from your nearest depot / %s (by age), at most 1; roads and railways shorten the distance; a province cut off counts as 1. "
+                     "remoteness = a province's supply distance from your nearest depot / %s (by age), at most 1; roads and railways shorten the distance; a province cut off counts as 1; "
+                     "desert, tundra and jungle provinces count x %s as remote (by age). Jungle land feeds only %d%% as many people for an owner without %s. "
                      "Every province loses %d%% x remoteness + %d%% x overreach of its yield (at most %d%%), and integration goes slower: x 1/(1 + overreach) x (1 - remoteness/2). "
                      "UNREST (api.provs[id]['unrest'], 0-1; api.people['restless']): in a province without a garrison (any unit of yours other than scouts) unrest grows each year by "
                      "((1 - integration) x (0.3 + remoteness + 2 x overreach) + overreach x remoteness) / %d; a fully integrated province in a realm without overreach sheds %g/%d a year instead. A garrison stops the growth and empties it in %d years. "
                      "At 1 the province rises: it is free land again with %d%% of its militia, %d%% of its people are dead, and its unintegrated neighbours of yours gain %g unrest. Your capital never rises. "
                      "A FALLEN REALM BREAKS UP: when a faction loses its last depot, the victor gets only the provinces its troops stand in or that border its own land; the rest becomes free land with %d%% of its militia."
-                     % (D.INTEG_TAKEN, D.INTEG_FREE, D.INTEG_BACK, D.INTEG_YEARS, yr(D.INTEG_YEARS), round(D.INTEG_MIN * 100), "/".join(str(v) for v in D.ADMIN), "/".join(A.ERAS), D.ADMIN_DEPOT, "/".join("%g" % v for v in D.REACH),
+                     % (D.INTEG_TAKEN, D.INTEG_FREE, D.INTEG_BACK, D.INTEG_YEARS, yr(D.INTEG_YEARS), round(D.INTEG_MIN * 100), "/".join(str(v) for v in D.ADMIN), "/".join(A.ERAS), D.ADMIN_DEPOT, "/".join("%g" % v for v in D.REACH), "/".join("%g" % v for v in D.WILD_REMOTE), round(D.FEVER_CAP * 100), D.FEVER_CURE,
                         round(D.CORR_DIST * 100), round(D.CORR_OVER * 100), round(D.CORR_MAX * 100), D.UNREST_YEARS, D.UNREST_REST, D.UNREST_YEARS, D.UNREST_CALM, round(D.REVOLT_MILITIA * 100), round(D.POP_REVOLT * 100), D.REVOLT_SPREAD, round(D.REVOLT_MILITIA * 100)))
         if Session.CALLS:
             L.append("CALLING YOUR AUTHOR: a war is long and your standing orders are written before it. Up to %d times in one war your orders can call you back in with api.call_home('why'). "

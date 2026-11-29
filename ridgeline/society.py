@@ -27,7 +27,7 @@ def init(g):
     for i in range(sea0):
         pr = P[i]
         if pr.terrain == "water": continue
-        v = (D.POP_LAND + pr.mp + D.POP_Y * pr.y) * (D.POP_CITY if pr.city else 1.0) * (D.POP_HARSH if pr.biome else 1.0)
+        v = (D.POP_LAND + pr.mp + D.POP_Y * pr.y) * (D.POP_CITY if pr.city else 1.0) * (D.POP_HARSH if pr.biome else 1.0) * (D.POP_JUNGLE if i in g.jungle else 1.0)
         raw[i] = v; tot += v
     k = D.POP_WORLD0 / max(1e-9, tot)
     for i in range(sea0):
@@ -122,11 +122,11 @@ def day(g):
         city_r = mult(p, "city_births") if "sanitation" not in p.known else mult(p, "city_births_clean")
         wy = mult(p, "res"); wm = mult(p, "mp"); icm = mult(p, "integ"); urm = mult(p, "unrest"); capd = mult(p, "cap_dev"); capr = mult(p, "cap_rural")
         hops = g.hops[p.id] if p.id < len(g.hops) and g.hops[p.id] else {}; sup = p.supplied; reach = D.REACH[era]
-        tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"
+        tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if D.FEVER_CURE not in p.known else 1.0; wild = D.WILD_REMOTE[era]
         for i in sorted(owned):
             if i >= sea0: continue
             d = dev[i]; x = pop[i]
-            K = pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr)
+            K = pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr) * (fever if i in jungle else 1.0)
             r = r0 / (1.0 + D.POP_DEV_DROP * d) * (city_r if d > 0 else 1.0)
             if i in fought: x *= max(0.0, 1.0 - D.POP_BATTLE)
             elif x < K: x += r * dt * x * (1.0 - x / K)
@@ -137,7 +137,7 @@ def day(g):
                         m_ = D.MIGRATE * dt * pop[b] * (1.0 - x / K); pop[b] -= m_; x += m_
             pop[i] = x; tot += x
             # rule: integration, distance, overreach
-            ds = min(1.0, hops.get(i, reach) / reach) if i in sup else 1.0
+            ds = min(1.0, hops.get(i, reach) / reach * (wild if (P[i].biome or i in jungle) else 1.0)) if i in sup else 1.0
             ig = integ[i]; held = any(u.owner == p.id and u.type != "rec" for u in pos[i])
             if ig < 1.0 and i not in fought:
                 ig = integ[i] = min(1.0, ig + dt / D.INTEG_YEARS * icm / (1.0 + over) * (1.0 - 0.5 * ds))

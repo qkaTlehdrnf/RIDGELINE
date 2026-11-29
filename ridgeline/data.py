@@ -391,3 +391,6 @@ INTEG_YEARS = 60.0                                           # years from 0 to f
 AUTONOMY_YIELD = 0.5
 UNREST_YEARS = 40.0; UNREST_CALM = 10.0; UNREST_REST = 0.5   # years for unrest to fill at pressure 1 with no garrison; years for a garrison to empty it; what a loyal province in a realm within its limits sheds
 REVOLT_MILITIA = 0.6; REVOLT_SPREAD = 0.2                    # militia of a province that has risen (share of full); unrest added to its unintegrated neighbours of the same owner
+POP_JUNGLE = 0.6                                             # people of a jungle province in the year 0, as a share of what the same land would hold elsewhere
+FEVER_CAP = 0.6; FEVER_CURE = "vaccination"                  # what jungle land can feed is x this for an owner without this discovery (sleeping sickness, malaria, no draught animals)
+WILD_REMOTE = (2.0, 2.0, 1.8, 1.5, 1.2, 1.0, 1.0)            # desert, tundra and jungle provinces count this many times as remote, by the owner's age (caravans and porters, then rail, lorries, aircraft)
