@@ -69,6 +69,7 @@ class Player:
 
 
 class Game:
+    unit_cls = Unit                                  # ridgeline/gpu.py swaps in units whose numbers live in GPU-side columns
     def __init__(self, factions=("aurum", "sable", "cinder"), seed=0, gmap=None, max_ticks=4800):
         """Any number of factions (free-for-all). Game(factions=("aurum", "sable"), gmap=gen_map(s, 126, 78, 22, 14, 2)) is
         the old small two-sided game."""
@@ -219,7 +220,7 @@ class Game:
 
     # ---------------------------------------------------------------- basics
     def spawn(self, pid, code, prov):
-        u = Unit(self.next_id, pid, code, self.players[pid].stats[code], prov); self.next_id += 1
+        u = self.unit_cls(self.next_id, pid, code, self.players[pid].stats[code], prov); self.next_id += 1
         u.born = self.tick; u.base = prov
         if u.st["dom"] == 1: prov = u.prov = self.port_zone(prov); self._seadirty = True
         self._slot(u, sum(1 for o in self.pos[prov] if o.owner == pid)); self.pos[prov].append(u)

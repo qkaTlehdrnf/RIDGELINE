@@ -30,8 +30,13 @@ def fingerprint(g):
 
 def main():
     seed = int(opt("--seed", 1)); hours = int(opt("--hours", 600)); every = int(opt("--every", 100)); pol = opt("--pol-dir", os.path.join(HERE, "runs", "league_world"))
-    f = tuple(w[0] for w in D.WORLD); g = Game(factions=f, seed=seed, gmap=gen_world(seed, scale=1.0), max_ticks=9216)
-    if opt("--engine", "cpu") == "torch":
+    f = tuple(w[0] for w in D.WORLD); eng = opt("--engine", "cpu")
+    if eng == "gpu":
+        from ridgeline.gpu import GGame
+        ks = opt("--kernels", "combat,hour,move,capture"); ks = set(x for x in ks.split(",") if x and x != "none")
+        g = GGame(factions=f, seed=seed, gmap=gen_world(seed, scale=1.0), max_ticks=9216, device=opt("--device", None), kernels=ks)
+    else: g = Game(factions=f, seed=seed, gmap=gen_world(seed, scale=1.0), max_ticks=9216)
+    if eng == "torch":
         from ridgeline import tcore
         tcore.enable(g, opt("--device", None))
     sess = [Session(g, i) for i in range(len(f))]

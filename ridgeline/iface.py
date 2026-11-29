@@ -62,6 +62,7 @@ class Session:
         self.expand_to = {}         # unit id -> province the commander picked as the area to expand around
         self.explore = set()        # unit ids under the standing order to go and look at unexplored land
         self.no_go = set()          # unexplored provinces that turned out unreachable (water)
+        if hasattr(game, "_sessions"): game._sessions.append(self)      # (ridgeline/gpu.py keeps the units of standing orders current)
         self.neutral_border = []
         self.policy_budget_ms = 25.0
         self.stats = dict(cmds=0, errors=0); self.rejects = {}; self.verbs = {}
