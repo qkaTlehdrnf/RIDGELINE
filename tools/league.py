@@ -24,6 +24,8 @@ from ridgeline.engine import Game
 from ridgeline.iface import PolicyApi, Session
 from ridgeline.mapgen import gen_map
 from ridgeline.match import run_match
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import traces as TR                 # what each faction's model was asked and answered, for training (runs/.../traces.jsonl)
 
 OUT = os.path.join(ROOT, "runs", "league")
 WORLD = None                       # set by --world [scale]: the world map with all 30 factions (scale 0.5 = a quarter of the provinces)
@@ -46,6 +48,11 @@ def tick(api):
     if mine: api.cmd("move %d P%d" % (mine[0]["id"], api.provs[mine[0]["prov"]]["nbrs"][0]))
     api.mem["calls"] = api.mem.get("calls", 0) + 1             # api.mem persists between calls
 '''
+
+
+def _put(f, text):
+    """Write a whole file and close it now (PyPy does not close an unreferenced file at once, so a read soon after could see it empty)."""
+    with open(f, "w", encoding="utf-8") as fh: fh.write(text)
 
 
 def _map(seed, n, small=False):
@@ -71,6 +78,7 @@ def ask_local(model, system, prompt):
 
 def ask(model, system, prompt):
     if model.startswith("local:"): return ask_local(model[6:], system, prompt)
+    if model == "off": return "KEEP", 0.0                 # nobody answers: the author is not reachable in this war (e.g. paid models without approval)
     if not any(k in model.lower() for k in ("haiku", "opus")):
         raise SystemExit("refusing %s: faction agents run on Haiku or Opus only" % model)
     cmd = ["claude", "-p", "--tools", "", "--strict-mcp-config", "--output-format", "json", "--model", model, "--system-prompt", system]
@@ -80,7 +88,33 @@ def ask(model, system, prompt):
     return j.get("result", ""), j.get("total_cost_usd", 0.0)
 
 
-def check(code, pid, factions, bmodel):
+def check(code, pid, factions, bmodel, limit=900):
+    """_check in a forked child with a wall-clock limit: a tick that never returns (an endless loop) cannot be stopped by
+    the per-call time budget, which is only measured after tick returns, and would hang the whole league or arena."""
+    if not hasattr(os, "fork"): return _check(code, pid, factions, bmodel)
+    r, w = os.pipe(); child = os.fork()
+    if child == 0:
+        try:
+            os.close(r); out = _check(code, pid, factions, bmodel)
+            os.write(w, json.dumps(out).encode())
+        finally: os._exit(0)
+    os.close(w); t0 = time.time(); buf = b""
+    import select
+    while True:
+        rd, _, _ = select.select([r], [], [], 5)
+        if rd:
+            chunk = os.read(r, 65536)
+            if not chunk: break
+            buf += chunk
+        elif time.time() - t0 > limit:
+            os.kill(child, 9); os.waitpid(child, 0); os.close(r)
+            return "the test run did not finish in %d seconds: tick(api) never returned (an endless loop?)" % limit
+    os.close(r); os.waitpid(child, 0)
+    try: return json.loads(buf.decode()) if buf else "the test run crashed"
+    except Exception: return "the test run crashed"
+
+
+def _check(code, pid, factions, bmodel):
     """Compiles, defines tick, survives 300 hours in its own seat without being removed. Returns error text or None."""
     try: compile(code, "<policy>", "exec")
     except SyntaxError as e: return "syntax error: %s" % e
@@ -317,13 +351,17 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
                 "The war goes on from this hour with whatever file you send; api.mem is kept. Reply with your reasoning in at most 120 words and the COMPLETE new file in one ```python block, "
                 "or with the single word KEEP to let the current file run on. No letters or feedback now."])
             sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"]); err = None; text = ""
+            wt = world_text(sample, pid, bmodel)
             for attempt in range(2):
-                try: text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour file was rejected by the test run: %s\nSend a corrected complete file." % err)
+                full = prompt if not err else prompt + "\n\nYour file was rejected by the test run: %s\nSend a corrected complete file." % err; t1 = time.time()
+                try: text, cost = ask(models[pid], sysm, full)
                 except Exception as ex: return None, "call failed: %s" % str(ex)[:200]
                 spent[0] += cost; log["cost"] = log.get("cost", 0.0) + cost
                 m = re.search(r"```python\n(.*?)```", text, re.S)
+                err = check(m.group(1), pid, factions, bmodel) if m else None
+                TR.record("call", models[pid], sysm, TR.split(full, wt, src), text, faction=factions[pid], pid=pid, tag=tag, tick=g.tick, attempt=attempt,
+                          reason=why, verdict="kept" if not m else "rejected" if err else "written", error=err, secs=round(time.time() - t1, 1))
                 if not m: return None, "kept"
-                err = check(m.group(1), pid, factions, bmodel)
                 if not err: return m.group(1), text
             return None, "both drafts failed (%s); the old file runs on" % err
         for s, (code, text) in zip(reqs, list(pool.map(one, reqs))):
@@ -333,7 +371,7 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
                 if "installed" in s.set_policy("main", code):
                     s.policies["main"]["mem"] = mem
                     d = os.path.join(outdir, factions[pid]); os.makedirs(d, exist_ok=True); f = os.path.join(d, "%s_call%d.py" % (tag, len(s.call_log)))
-                    open(f, "w", encoding="utf-8").write(code); open(f[:-3] + ".md", "w", encoding="utf-8").write(text)
+                    _put(f, code); _put(f[:-3] + ".md", text)
                     if on_new: on_new(pid, f)
             g.event(pid, "info", "your author answered the call: %s" % how[:80])
             print(" call %s hour %d (year %d) #%d: %s | %s | calls cost so far $%.2f" % (factions[pid], g.tick, A.year(g.tick), len(s.call_log), (s.call_log[-1][1] or "")[:80], how[:60], spent[0]), flush=True)
@@ -370,6 +408,7 @@ def main():
     global OUT, ENDPOINT
     if "--endpoint" in a: ENDPOINT = opt("--endpoint", ENDPOINT)
     if "--out" in a: OUT = os.path.join(ROOT, opt("--out", "runs/league"))
+    if "--no-traces" not in a: TR.DIR = OUT                      # record every prompt and answer for training (tools/traces.py)
     from concurrent.futures import ThreadPoolExecutor
     POOL = ThreadPoolExecutor(int(opt("--jobs", 1))); par = int(opt("--par", 1))      # --par: processes for the wars of one generation (one per seed)
     os.makedirs(OUT, exist_ok=True); logf = os.path.join(OUT, "log.json")
@@ -384,18 +423,22 @@ def main():
     def write(pid, gen, prompt):
         sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"])
         d = os.path.join(OUT, factions[pid]); os.makedirs(d, exist_ok=True); err = None; text = ""
+        wt = world(pid); old = open(cur[pid], encoding="utf-8").read() if cur[pid] else ""
         for attempt in range(3):
-            text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour previous file was rejected by the test run: %s\nSend a corrected complete file." % err)
+            full = prompt if not err else prompt + "\n\nYour previous file was rejected by the test run: %s\nSend a corrected complete file." % err; t1 = time.time()
+            text, cost = ask(models[pid], sysm, full)
             log["cost"] += cost
-            if "```python" not in text and "KEEP" in text and cur[pid]: return cur[pid], text, "kept"
+            rec = lambda verdict, e=None: TR.record("first" if gen == 0 else "rewrite", models[pid], sysm, TR.split(full, wt, old), text, faction=factions[pid], pid=pid, gen=gen,
+                                                    attempt=attempt, verdict=verdict, error=e, file=os.path.relpath(os.path.join(d, "gen%d.py" % gen), ROOT), prev=os.path.relpath(cur[pid], ROOT) if cur[pid] else None, secs=round(time.time() - t1, 1))
+            if "```python" not in text and "KEEP" in text and cur[pid]: rec("kept"); return cur[pid], text, "kept"
             m = re.search(r"```python\n(.*?)```", text, re.S)
-            if not m: err = "no ```python block"; continue
-            err = check(m.group(1), pid, factions, bmodel)
+            if not m: err = "no ```python block"; rec("rejected", err); continue
+            err = check(m.group(1), pid, factions, bmodel); rec("rejected" if err else "written", err)
             if not err:
-                f = os.path.join(d, "gen%d.py" % gen); open(f, "w", encoding="utf-8").write(m.group(1))
-                open(os.path.join(d, "gen%d.md" % gen), "w", encoding="utf-8").write(text)
+                f = os.path.join(d, "gen%d.py" % gen); _put(f, m.group(1))
+                _put(os.path.join(d, "gen%d.md" % gen), text)
                 return f, text, "written" + (" (after %d rejected draft(s))" % attempt if attempt else "")
-        open(os.path.join(d, "gen%d_failed.md" % gen), "w", encoding="utf-8").write(text + "\n\nREJECTED: %s" % err)
+        _put(os.path.join(d, "gen%d_failed.md" % gen), text + "\n\nREJECTED: %s" % err)
         return cur[pid], text, "all drafts failed (%s); previous policy stays" % err
 
     def world(pid): return world_text(sample, pid, bmodel)
@@ -403,14 +446,14 @@ def main():
     start = len(log["gens"])
     for pid in [i for i in range(n) if cur[i] is None and start > 0]:      # a faction that joins a running league writes its first orders now
         f, text, how = write(pid, 0, world(pid) + "\n\nThis is before your first war. Write your faction's standing orders.")
-        if f is None: f = os.path.join(OUT, factions[pid], "gen0.py"); open(f, "w").write("def tick(api):\n    pass\n")
+        if f is None: f = os.path.join(OUT, factions[pid], "gen0.py"); _put(f, "def tick(api):\n    pass\n")
         cur[pid] = f; print(" %s (%s) joins: %s" % (factions[pid], models[pid], how), flush=True)
     if start == 0:
         print("writing first policies ...", flush=True)
         def first(pid): return write(pid, 0, world(pid) + "\n\nThis is before the first war. Write your faction's standing orders.")
         for pid, (f, text, how) in enumerate(POOL.map(first, range(n))):
             if f is None:   # no working file after three drafts: this faction sits still until its next rewrite
-                d = os.path.join(OUT, factions[pid]); f = os.path.join(d, "gen0.py"); open(f, "w").write("def tick(api):\n    pass\n")
+                d = os.path.join(OUT, factions[pid]); f = os.path.join(d, "gen0.py"); _put(f, "def tick(api):\n    pass\n")
             cur[pid] = f; print(" %s (%s): %s" % (factions[pid], models[pid], how), flush=True)
     for gen in range(start + 1, start + gens + 1):
         t0 = time.time(); live = {}
@@ -442,6 +485,7 @@ def main():
                      research=[g["tech"] for g in games], armies=[g["kinds"] for g in games], dealings=[g["dip"] for g in games], old=[g["old"] for g in games], assaults=[[sum(b["won"] for b in g["battles"]), len(g["battles"])] for g in games])
         print(json.dumps(dict(gen=gen, summary=summ, secs=entry["secs"]), ensure_ascii=False), flush=True)
         log["gens"].append(entry)
+        json.dump(log, open(logf, "w", encoding="utf-8"), indent=1, ensure_ascii=False)      # the war is on disk before the rewrites start (a run may be stopped there)
         def again(pid):
             hist[pid].append(summ[pid])
             prompt = "\n\n".join([world(pid), "YOUR RECORD SO FAR\n" + "\n".join(hist[pid]),
