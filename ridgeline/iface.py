@@ -21,6 +21,21 @@ from . import society as SOC
 from . import ages as A
 from .mapgen import ascii_map
 
+
+class _Hung(BaseException): pass
+
+
+def _guard(seconds, old=None):
+    """Wall-clock limit for one call into a policy file (main thread, where the system has alarm signals; elsewhere no guard). _guard(0, old) clears it."""
+    import signal, threading
+    if not hasattr(signal, "setitimer") or threading.current_thread() is not threading.main_thread(): return None
+    if seconds <= 0:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        if old is not None: signal.signal(signal.SIGALRM, old)
+        return None
+    def hit(sig, frm): raise _Hung()
+    prev = signal.signal(signal.SIGALRM, hit); signal.setitimer(signal.ITIMER_REAL, seconds); return prev
+
 CODES = tuple(D.UNITS)
 
 
@@ -64,7 +79,7 @@ class Session:
         self.explore = set()        # unit ids under the standing order to go and look at unexplored land
         self.no_go = set()          # unexplored provinces that turned out unreachable (water)
         self.neutral_border = []
-        self.policy_budget_ms = 25.0
+        self.policy_budget_ms = 25.0; self.policy_hang_s = 120; self.hung = None      # wall-clock limit for one call of tick(api)
         self.stats = dict(cmds=0, errors=0); self.rejects = {}; self.verbs = {}
         self.multi = len(game.players) > 2
         self.sources = {}           # installed policy name -> (code, every)
@@ -1187,12 +1202,16 @@ class Session:
         if g.tick % 2 == 1: self._run_explore()
         for name, sc in list(self.policies.items()):
             if g.tick % sc["every"]: continue
-            api = PolicyApi(self, sc["mem"]); t0 = time.perf_counter()
+            api = PolicyApi(self, sc["mem"]); t0 = time.perf_counter(); guard = _guard(self.policy_hang_s)
             try: sc["fn"](api)
+            except _Hung:                                              # tick(api) never came back (an endless loop): the file is taken out, the war goes on
+                _guard(0, guard); sc["err"] = "tick(api) did not return within %d seconds (an endless loop?)" % self.policy_hang_s
+                del self.policies[name]; g.event(self.pid, "warn", "policy %s removed: %s" % (name, sc["err"])); self.hung = sc["err"]; continue
             except Exception as ex:
+                _guard(0, guard)
                 sc["err"] = "%s: %s" % (type(ex).__name__, ex)
                 g.event(self.pid, "warn", "policy %s crashed: %s" % (name, sc["err"]), key=("pol", name), gap=240)
-            sc["ms"] += (time.perf_counter() - t0) * 1000; sc["calls"] += 1
+            _guard(0, guard); sc["ms"] += (time.perf_counter() - t0) * 1000; sc["calls"] += 1
             if sc["calls"] > 20 and sc["ms"] / sc["calls"] > self.policy_budget_ms + 0.2 * self.p.n_units:    # budget grows with the army
                 del self.policies[name]
                 g.event(self.pid, "warn", "policy %s removed: over time budget" % name)

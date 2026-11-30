@@ -74,7 +74,7 @@ def check(code, pid, factions, bmodel):
     errs = 0; first = None
     while not g.over:
         s.pre_tick(); g.step()
-        if "main" not in s.policies: return "removed: over the time budget"
+        if "main" not in s.policies: return s.hung or "removed: over the time budget"
         e = s.policies["main"]["err"]
         if e: errs += 1; first = first or e; s.policies["main"]["err"] = None
     if errs > 5: return "tick raised an exception in %d of %d calls, first: %s" % (errs, s.policies["main"]["calls"], first)
@@ -251,6 +251,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
         for s in sess:
             s.pre_tick()
             if "main" in s.policies and s.policies["main"]["err"]: errs[s.pid] = s.policies["main"]["err"]
+            if s.hung: errs[s.pid] = s.hung
         if on_call:
             if Session.CALL_EVERY and g.ages and g.tick and g.tick % max(1, int(round(Session.CALL_EVERY * _AG.CAL_HOURS / float(_AG.CAL_YEARS)))) == 0:      # the scheduled check-in or review
                 for s in sess:
