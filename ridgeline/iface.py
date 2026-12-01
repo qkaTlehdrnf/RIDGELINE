@@ -703,8 +703,19 @@ class Session:
         for b, d in g.hub[p.id].items(): served[d] = served.get(d, 0) + 1
         for d in sorted(p.depots):
             cap = D.HUB_LOAD_CITY if g.provs[d].city else D.HUB_LOAD
+            ko = p.known_owner; seen = {d}; ring = [d]; dist = None                 # steps to the nearest land you know to be another faction's (1 = next door), looked for up to 3 steps
+            for k in (1, 2, 3):
+                nxt = []
+                for a_ in ring:
+                    for b_ in g.provs[a_].nbrs:
+                        if b_ in seen or b_ >= g.sea0: continue
+                        seen.add(b_); nxt.append(b_)
+                        if ko.get(b_, -1) >= 0 and ko[b_] != p.id: dist = k
+                if dist: break
+                ring = nxt
             out[d] = dict(share=round(p.depots[d], 3), weight=p.depot_want.get(d, 0.0), opens_in=p.depot_build.get(d, 0), serves=served.get(d, 0),
-                          load=round(g.load[p.id].get(d, 0.0), 1), capacity=cap, output=round(g.throttle[p.id].get(d, 1.0), 2), city=bool(g.provs[d].city))
+                          load=round(g.load[p.id].get(d, 0.0), 1), capacity=cap, output=round(g.throttle[p.id].get(d, 1.0), 2), city=bool(g.provs[d].city),
+                          res_held=int(p.res * p.depots[d]), foreign_dist=dist)
         return out
 
     def army_view(self, level=0):
@@ -1304,7 +1315,7 @@ class PolicyApi:
                           dict, e.g. {"res": 150, "coal": 24} / {"res": 60, "steel": 12}, or None at the top level; can_dev / can_infra = True if you can pay it now.
                           works is a list of 3-item lists, e.g. [["dev", 1458, 40], ["infra", 1460, 12]]. Example: for r in api.economy["provs"]:
                           if r["can_dev"] and r["dev"] + 1 <= r["room"]: api.cmd("develop P%d" % r["prov"])
-    api.depots            {province: dict(share, weight, opens_in, serves, load, capacity, output, city)}  your depots (see DEPOTS); api.depot_cost; api.enemy_depots {province: faction} seen so far
+    api.depots            {province: dict(share, weight, opens_in, serves, load, capacity, output, city, res_held (res that falls to whoever takes this depot now), foreign_dist (steps to the nearest land you know to be another faction's: 1 next door, 2, 3, None = further))}  your depots (see DEPOTS); api.depot_cost; api.enemy_depots {province: faction} seen so far
     api.cities            [province id, ...] the cities you own: `recruit <type> P<id>` works only in these (api.provs[id]['supplied'] says whether it is supplied)
     api.refit_cost        {type: dict(res, steel, oil, rare)}  price of `refit` per unit of that type; api.old_units = number of your units not on the current model
     api.income            net income per day        api.capital  your capital province id
