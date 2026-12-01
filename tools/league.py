@@ -206,11 +206,48 @@ def _kinds(g, pid):
     return c
 
 
-def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None, game=None, each=None):
+def _ckpt_save(path, g, sess, extra):
+    """The whole war on disk, so that a war of many hours survives a stopped machine. Policy functions cannot be stored: their source and plain globals are."""
+    import pickle
+    keep = []
+    for s in sess:
+        row = {}
+        for name, sc in s.policies.items():
+            gl = {}
+            for k, v in getattr(sc["fn"], "__globals__", {}).items():
+                if k in ("__builtins__", "math") or callable(v): continue
+                try: pickle.dumps(v); gl[k] = v
+                except Exception: pass
+            row[name] = (sc["fn"], gl); sc["fn"] = None
+        keep.append(row)
+    try:
+        with open(path + ".tmp", "wb") as f: pickle.dump(dict(g=g, sess=sess, globs=[{k: v[1] for k, v in r.items()} for r in keep], extra=extra), f, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(path + ".tmp", path)
+    finally:
+        for s, row in zip(sess, keep):
+            for name, (fn, gl) in row.items(): s.policies[name]["fn"] = fn
+
+
+def _ckpt_load(path):
+    import pickle
+    d = pickle.load(open(path, "rb")); g = d["g"]; sess = d["sess"]
+    for s, row in zip(sess, d["globs"]):
+        for name, gl in row.items():
+            sc = s.policies[name]; s.policies.pop(name); src, every = s.sources[name]
+            if "installed" in s.set_policy(name, src, every):
+                new = s.policies[name]; new["fn"].__globals__.update(gl); new.update(mem=sc["mem"], ms=sc["ms"], calls=sc["calls"], err=sc["err"])
+    return g, sess, d["extra"]
+
+
+def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None, game=None, each=None, ckpt=None):
     """One war. Returns result + per-faction command stats + battle log tagged with the defending owner."""
     from ridgeline.render import frame
     n = len(factions)
+    back = None
     if game: g, sess = game; gmap = g.map                 # a war somebody else set up (tools/record_war.py); `each` is called after every hour
+    elif ckpt and os.path.exists(ckpt):                   # a war that was cut off goes on from where it was last written down
+        g, sess, back = _ckpt_load(ckpt); gmap = g.map; letters = None
+        print(" war taken up again at hour %d" % g.tick, flush=True)
     else:
         gmap = _map(seed, n)
         g = Game(factions=factions, seed=seed, gmap=gmap, max_ticks=max_ticks); sess = [Session(g, i) for i in range(n)]
@@ -222,6 +259,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
         for frm, text in rows: g.players[to].mail.append(dict(t=0, frm=frm, text=text[:D.MAIL_LEN])); g.players[to].met.add(frm)
     tl = []; own_at = {}; errs = [None] * n
     age_t = [[] for _ in range(n)]                      # (year, age) whenever a faction enters a new age
+    if back: tl, own_at, errs, age_t = back
     def pack():
         res = dict(seed=seed, winner=g.winner, ticks=g.tick, provinces=[g.owner.count(i) for i in range(n)], alive=[p.alive for p in g.players],
                    units=[sum(1 for u in g.units.values() if u.owner == i) for i in range(n)], kills=[p.kills for p in g.players],
@@ -272,6 +310,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
             tl.append(dict(t=g.tick, prov=[g.owner.count(i) for i in range(n)], units=[p.n_units for p in g.players],
                            income=[round(p.income - p.upkeep) for p in g.players], mp=[int(p.mp) for p in g.players], assaults=len(g.battles),
                            cond=[(s_.army_view(0) if g.players[s_.pid].alive else None) for s_ in sess]))
+        if ckpt and (g.tick % 2400 == 0 or g.over): _ckpt_save(ckpt, g, sess, (tl, own_at, errs, age_t))
     return pack()
 
 
@@ -415,7 +454,8 @@ def main():
     for gen in range(start + 1, start + gens + 1):
         t0 = time.time(); live = {}
         oc = caller(factions, models, sample, bmodel, log, OUT, "gen%d" % (gen - 1), POOL, call_budget, log.get("detail"), lambda pid, f: live.__setitem__(pid, f)) if Session.CALLS or Session.CALL_EVERY else None
-        games = [play(cur, factions, s, bmodel, max_ticks, log.get("letters"), oc) for s in seeds]
+        cks = [os.path.join(OUT, "gen%d_war_seed%d.ckpt" % (gen, s)) for s in seeds]            # removed once the generation is in the log
+        games = [play(cur, factions, s, bmodel, max_ticks, log.get("letters"), oc, ckpt=c) for s, c in zip(seeds, cks)]
         for pid, f in live.items(): cur[pid] = f                # the file a faction sent during the war is the one it now holds
         det = log.setdefault("detail", {})
         inbox = log.get("letters") or {}; met = [set(i for g_ in games for i in g_["met"][p_]) for p_ in range(n)]
@@ -472,6 +512,8 @@ def main():
             print(" %s: %s" % (factions[pid], how), flush=True)
         entry["next_policies"] = [os.path.relpath(f, ROOT) for f in cur]; entry["cost_so_far"] = round(log["cost"], 2)
         json.dump(log, open(logf, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        for c in cks:
+            if os.path.exists(c): os.remove(c)
     print("cost $%.2f; current policies: %s" % (log["cost"], [os.path.relpath(f, ROOT) for f in cur]))
 
 

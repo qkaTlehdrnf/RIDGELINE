@@ -10,3 +10,5 @@ archive_v1_sc_style/runs/
 node_modules/
 *.mp4
 *.rlr
+*.ckpt
+*.ckpt.tmp
