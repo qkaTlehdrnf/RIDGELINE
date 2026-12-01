@@ -239,11 +239,10 @@ def _ckpt_load(path):
     return g, sess, d["extra"]
 
 
-def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None, game=None, each=None, ckpt=None):
+def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None, game=None, each=None, ckpt=None, more=None, back=None):
     """One war. Returns result + per-faction command stats + battle log tagged with the defending owner."""
     from ridgeline.render import frame
     n = len(factions)
-    back = None
     if game: g, sess = game; gmap = g.map                 # a war somebody else set up (tools/record_war.py); `each` is called after every hour
     elif ckpt and os.path.exists(ckpt):                   # a war that was cut off goes on from where it was last written down
         g, sess, back = _ckpt_load(ckpt); gmap = g.map; letters = None
@@ -310,7 +309,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
             tl.append(dict(t=g.tick, prov=[g.owner.count(i) for i in range(n)], units=[p.n_units for p in g.players],
                            income=[round(p.income - p.upkeep) for p in g.players], mp=[int(p.mp) for p in g.players], assaults=len(g.battles),
                            cond=[(s_.army_view(0) if g.players[s_.pid].alive else None) for s_ in sess]))
-        if ckpt and (g.tick % 2400 == 0 or g.over): _ckpt_save(ckpt, g, sess, (tl, own_at, errs, age_t))
+        if ckpt and (g.tick % 2400 == 0 or g.over): _ckpt_save(ckpt, g, sess, dict(play=(tl, own_at, errs, age_t), more=more()) if more else (tl, own_at, errs, age_t))
     return pack()
 
 
@@ -325,10 +324,10 @@ def world_text(sample, pid, bmodel):
                         "HOW THE API IS CALLED (syntax only)\n```python\n%s```" % SYNTAX])
 
 
-def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, detail=None, on_new=None):
+def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, detail=None, on_new=None, spent0=0.0):
     """Answers api.call_home during a war: the faction's own model is shown the war so far and may replace its orders. Returns on_call(g, reqs, pack)."""
     from ridgeline import ages as A
-    spent = [0.0]; n = len(factions); passed = [0]
+    spent = [spent0]; n = len(factions); passed = [0]
     def on_call(g, reqs, pack):
         gm = pack()
         def one(s):

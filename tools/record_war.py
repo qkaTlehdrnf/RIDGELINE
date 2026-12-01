@@ -27,16 +27,27 @@ def main():
     seed = int(opt("--seed", 1)); hours = int(opt("--hours", 2400)); out = opt("--out", "runs/replays/war"); pol = opt("--pol-dir", "runs/league_world"); top = int(opt("--gen", 10 ** 6)); every = int(opt("--every", 1))
     from ridgeline.worldgen import gen_world
     if "--calendar" in a: A.set_calendar(int(opt("--calendar", 9216)))      # game hours that stand for the 2,000 years (default 9216)
-    factions = tuple(w[0] for w in D.WORLD); g = Game(factions=factions, seed=seed, gmap=gen_world(seed, scale=1.0), max_ticks=hours); n = len(g.players)
-    sess = [Session(g, i) for i in range(n)]; bm = os.path.join(ROOT, "policies", "model.json"); used = []
-    for s in sess:
+    import league as LG
+    factions = tuple(w[0] for w in D.WORLD); bm = os.path.join(ROOT, "policies", "model.json"); used = []
+    ck = out + ".ckpt"; back = None; rw = None            # the war is written to disk every 2,400 hours; started again with the same command it goes on from there
+    if os.path.exists(ck) and os.path.exists(out + ".rlr"):
+        g, sess, extra = LG._ckpt_load(ck); back = extra["play"]; rw = extra["more"]; used = rw["used"]; n = len(g.players)
+        print("war taken up again at hour %d" % g.tick, flush=True)
+    else:
+        g = Game(factions=factions, seed=seed, gmap=gen_world(seed, scale=1.0), max_ticks=hours); n = len(g.players); sess = [Session(g, i) for i in range(n)]
+    for s in ([] if rw else sess):
         d = os.path.join(pol, g.players[s.pid].faction)
         gens = sorted(int(x[3:-3]) for x in os.listdir(d) if x.startswith("gen") and x.endswith(".py") and x[3:-3].isdigit() and int(x[3:-3]) <= top) if os.path.isdir(d) else []
         f = os.path.join(d, "gen%d.py" % gens[-1]) if gens else os.path.join(ROOT, "policies", "basic.py"); used.append(gens[-1] if gens else -1); s.set_policy("main", open(f, encoding="utf-8").read())
         if os.path.exists(bm): s.model = json.load(open(bm))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    rec = Recorder(g, out + ".rlr"); rec.frame(); t0 = time.time(); side = []; seen = 0
-    cities = [p.id for p in g.provs if p.city and p.terrain != "water"]; city = []; links = []      # what each city yields a day, every 10 days: how big it is drawn
+    t0 = time.time(); side = []; seen = 0
+    cities = [p.id for p in g.provs if p.city and p.terrain != "water"]; city = []; links = []
+    if rw:
+        rec = object.__new__(Recorder); rec.__dict__.update(rw["rec"]); rec.g = g; rec.f = open(out + ".rlr", "r+b"); rec.f.seek(rw["off"]); rec.f.truncate()
+        side = rw["side"]; seen = rw["seen"]; city = rw["city"]; links = rw["links"]
+    else:
+        rec = Recorder(g, out + ".rlr"); rec.frame()      # what each city yields a day, every 10 days: how big it is drawn
     def snap():
         nonlocal seen
         new = g.battle_log[seen:]; seen = len(g.battle_log); sea = {}; ships = [0] * n; air = [0] * n
@@ -58,7 +69,11 @@ def main():
                                       spent=[{k: round(v) for k, v in p.spent.items()} for p in g.players], earned=[round(p.earned) for p in g.players],
                                       depot_events=[(t, p.faction, x) for p in g.players for t, k, x in p.events if k == "depot"]), open(f or out + ".json", "w"))
     part = lambda: dict(seed=seed, winner=None, ticks=g.tick, provinces=[len(g.owned[i]) for i in range(n)], alive=[p.alive for p in g.players])
-    snap()
+    if not rw: snap()
+    log = dict(cost=rw["cost"] if rw else 0.0)
+    def more():
+        rec.f.flush()
+        return dict(rec={k: v for k, v in rec.__dict__.items() if k not in ("g", "f")}, off=rec.f.tell(), side=side, seen=seen, city=city, links=links, used=used, cost=log["cost"])
     def after():
         if g.tick % every == 0: rec.frame()
         if g.tick % 12 == 0: snap()
@@ -70,22 +85,20 @@ def main():
         if g.tick % 200 == 0: print("t%d units %d %.0fs" % (g.tick, len(g.units), time.time() - t0), flush=True)
     calls = int(opt("--calls", 0)); Session.CALL_EVERY = int(opt("--call-every", 0)); Session.CALL_MODE = opt("--call-mode", "ask")
     if calls or Session.CALL_EVERY:                                                    # the factions' models answer api.call_home during this war: this costs money
-        import league as LG
         from concurrent.futures import ThreadPoolExecutor
-        LG.WORLD = 1.0; log = dict(cost=0.0); tag = opt("--tag", "war")
-        for s in sess: s.calls_left = calls
+        LG.WORLD = 1.0; tag = opt("--tag", "war")
+        for s in ([] if rw else sess): s.calls_left = calls
         Session.CALLS = calls; models = opt("--models", "").split(","); assert len(models) == n, "--calls needs --models with one model per faction"
-        oc = LG.caller(factions, models, g, bm, log, pol, tag, ThreadPoolExecutor(int(opt("--jobs", 6))), float(opt("--call-budget", 100.0)))
-        LG.play(None, factions, seed, bm, hours, None, oc, game=(g, sess), each=after)
+        oc = LG.caller(factions, models, g, bm, log, pol, tag, ThreadPoolExecutor(int(opt("--jobs", 6))), float(opt("--call-budget", 100.0)), spent0=log["cost"])
+        LG.play(None, factions, seed, bm, hours, None, oc, game=(g, sess), each=after, ckpt=ck, more=more, back=back)
         json.dump(dict(cost=log["cost"], passes=[getattr(s, "call_pass", 0) for s in sess], calls=[[g.players[s.pid].faction] + [list(c) for c in s.call_log] for s in sess]), open(out + ".calls.json", "w"), indent=1, ensure_ascii=False)
         print("calls cost $%.2f" % log["cost"], flush=True)
     else:
-        while not g.over:
-            for s in sess: s.pre_tick()
-            g.step(); after()
+        LG.play(None, factions, seed, bm, hours, None, None, game=(g, sess), each=after, ckpt=ck, more=more, back=back)
     res = dict(seed=seed, winner=g.winner, ticks=g.tick, provinces=[len(g.owned[i]) for i in range(n)], alive=[p.alive for p in g.players])
     rec.close(res)
     dump(res)
+    if os.path.exists(ck): os.remove(ck)
     print("wrote", out + ".rlr", out + ".json", res)
 
 
