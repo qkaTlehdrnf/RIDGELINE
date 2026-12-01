@@ -25,3 +25,7 @@
  war hour 38400 of 57600, 162424 units
  call amazonia hour 38400 (year 1333) #1: Checkpoint t38400: upkeep_units 1242 of income 2068, old units 8066/13479, net 7 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 40800 of 57600, 168190 units
+ war hour 43200 of 57600, 171412 units
+ call cascadia hour 45000 (year 1562) #3: Scheduled review year 1562: provinces 510 (peak 518), units 23519, age modern, i | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 45600 of 57600, 174329 units
+ war hour 48000 of 57600, 178420 units
