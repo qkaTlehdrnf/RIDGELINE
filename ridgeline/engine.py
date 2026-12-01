@@ -830,6 +830,15 @@ class Game:
         st = self.players[pid].stats[code]; f = D.REFIT_COST
         return dict(res=max(1, int(math.ceil(st["cost"] * f))), **{k: int(math.ceil(st[k] * f)) for k in ("steel", "oil", "rare")})
 
+    def order_disband(self, pid, uid):
+        """Send a unit home: it is gone, its upkeep ends, part of its men return to the manpower pool. Not while it fights."""
+        p = self.players[pid]; u = self.units.get(uid)
+        if u is None or u.owner != pid: return "no such unit"
+        if u.fighting or u.rout: return "%s#%d is in combat" % (u.type, u.id)
+        back = D.DISBAND_MP * u.st["mp"] * max(0.0, min(1.0, u.str / 100.0))
+        self._die(u, None, quiet=True); p.mp += back; p.disbanded = getattr(p, "disbanded", 0) + 1
+        return None
+
     def refit_block(self, pid, u):
         """Why this unit cannot be re-equipped where it is now (None: it can, if the price can be paid)."""
         p = self.players[pid]
@@ -1482,7 +1491,7 @@ class Game:
         u.path = [b]; u.dig = False; u.rout = True; u.plan_t = -1; u.plan_b = 0.0; u.settled = False; self.active.add(u.id)
         self.event(u.owner, "retreat", "%s#%d falls back to P%d" % (u.type, u.id, b))
 
-    def _die(self, u, killer, shock=False):
+    def _die(self, u, killer, shock=False, quiet=False):
         if u.id in self.units:
             del self.units[u.id]; self.pos[u.prov].remove(u); del self.punits[u.owner][u.id]
             self.slices[u.id % D.SLICES].discard(u.id); self.active.discard(u.id); self._look(u, -1)
@@ -1491,8 +1500,9 @@ class Game:
                 del c[u.owner]
                 if not c: del self.grid[u.bk]; del self.gown[u.bk]
             else: c[u.owner] -= 1
-            p = self.players[u.owner]; p.losses += 1; p.upkeep -= u.st["upkeep"]; p.n_units -= 1
-            self.event(u.owner, "lost", "%s#%d at P%d" % (u.type, u.id, u.prov))
+            p = self.players[u.owner]; p.upkeep -= u.st["upkeep"]; p.n_units -= 1
+            if quiet: return None                          # disbanded, not lost
+            p.losses += 1; self.event(u.owner, "lost", "%s#%d at P%d" % (u.type, u.id, u.prov))
             if shock:                                      # the units beside it see it destroyed
                 for o in self.pos[u.prov]:
                     if o.owner == u.owner: o.mor = max(0.0, o.mor - D.MOR_SHOCK * (1.0 - D.MOR_VET * o.xp / 100.0))

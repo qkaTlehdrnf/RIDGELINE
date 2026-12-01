@@ -664,6 +664,19 @@ def test_v15_people_policies_and_rule():
     finally: D.ADMIN = (80, 110, 150, 210, 290, 380, 480)
 
 
+def test_v15_disband_cities_and_refit_reason():
+    from ridgeline.iface import PolicyApi
+    g = Game(seed=5, max_ticks=50); s = Session(g, 0); p = g.players[0]
+    u = next(iter(g.punits[0].values())); n0 = p.n_units; up0 = p.upkeep; mp0 = p.mp; l0 = p.losses
+    r = s.act("disband %d" % u.id); assert r.startswith("ok (1 disbanded"), r
+    assert p.n_units == n0 - 1 and p.losses == l0 and u.id not in g.units
+    assert abs(p.upkeep - (up0 - u.st["upkeep"])) < 1e-6 and p.mp > mp0
+    api = PolicyApi(s, {})
+    assert api.cities and all(g.provs[i].city and g.owner[i] == 0 for i in api.cities)
+    assert all("can_refit" in row for row in api.units) and not any(row["can_refit"] for row in api.units)      # nothing is outdated at the start
+    v = next(iter(g.punits[0].values())); assert g.refit_block(0, v) == "is already the current model"
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)

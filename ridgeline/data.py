@@ -237,6 +237,7 @@ SLICES = 8                              # calm units are updated every SLICES ho
 # re-equipping a unit in the field to its type's current model: share of the unit's price (res and special resources), and the readiness lost while it retrains
 REFIT_COST = 0.35
 REFIT_RDY = 30
+DISBAND_MP = 0.5                    # share of a unit's manpower (scaled by its strength) that goes back to the pool when it is disbanded
 
 # diplomacy (mechanics only; what to offer, accept or break is each faction's business)
 GIVE = ("res", "mp", "steel", "oil", "rare", "coal", "rubber")     # what can change hands in a gift or a trade

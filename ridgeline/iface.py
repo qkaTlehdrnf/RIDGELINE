@@ -298,6 +298,7 @@ class Session:
         L.append(" offer <faction> supply <n> <what> .. for <n> <what> .. [hours] | cancel <delivery id>      'q powers': what you know of every faction you met; 'q env': season and climate")
         L.append(" accept <offer id> | reject <offer id> | break <faction>        see DIPLOMACY; 'q dip' shows your dealings")
         L.append(" refit <sel>             re-equip those units to their type's current model (see UPGRADES); units already current are skipped")
+        L.append(" disband <sel>           send those units home for good: their upkeep ends and %d%% of their manpower (scaled by strength) returns to your pool; no res comes back; not while they fight" % round(D.DISBAND_MP * 100))
         L.append(" group <name> <sel>      name a formation; 'group a + <sel>' adds")
         L.append(" trial <hours> <name> [<name>..]   staff wargame: play up to 4 strategies forward (6-240 h) in a private copy built only from")
         L.append("                         what you currently know, and compare the forecasts. Names: 'current' (your running policy), a candidate you")
@@ -856,6 +857,13 @@ class Session:
             err = g.order_revoke(pid, self._fac(toks.pop(0)))
         elif verb == "depot":
             pv = self._prov(toks.pop(0)); err = g.order_depot(pid, pv, float(toks.pop(0)) if toks else 1.0)
+        elif verb == "disband":
+            ids = self._sel(toks.pop(0)); done = 0; err = None
+            for i in sorted(ids):
+                e = g.order_disband(pid, i)
+                if e is None: done += 1
+                else: err = err or e
+            if done: return "ok (%d disbanded%s)" % (done, "; stopped: " + err if err else "")
         elif verb == "refit":
             ids = self._sel(toks.pop(0)); done = 0; err = None; skip = 0
             for i in sorted(ids):
@@ -1262,6 +1270,7 @@ class PolicyApi:
                           works is a list of 3-item lists, e.g. [["dev", 1458, 40], ["infra", 1460, 12]]. Example: for r in api.economy["provs"]:
                           if r["can_dev"] and r["dev"] + 1 <= r["room"]: api.cmd("develop P%d" % r["prov"])
     api.depots            {province: dict(share, weight, opens_in, serves, load, capacity, output, city)}  your depots (see DEPOTS); api.depot_cost; api.enemy_depots {province: faction} seen so far
+    api.cities            [province id, ...] the cities you own: `recruit <type> P<id>` works only in these (api.provs[id]['supplied'] says whether it is supplied)
     api.refit_cost        {type: dict(res, steel, oil, rare)}  price of `refit` per unit of that type; api.old_units = number of your units not on the current model
     api.income            net income per day        api.capital  your capital province id
     api.provs             {id: dict(terrain, elev (0-3), y, mp, fort (last seen), stock, flow (supplies/h), city, nbrs, owner 'me'|'enemy'|'neutral' (last known),
@@ -1306,6 +1315,7 @@ class PolicyApi:
         dv = sess.dip_view(); self.me = p.faction; self.met = dv["met"]; self.pacts = dv["pacts"]; self.offers_in = dv["offers_in"]; self.offers_out = dv["offers_out"]; self.inbox = dv["inbox"]
         self.owner_name = {i: g.players[o].faction for i, o in p.known_owner.items() if o >= 0 and o != p.id}
         self.marks = {c: s["mark"] for c, s in p.stats.items()}; self.refit_cost = {c: g.refit_cost(p.id, c) for c in p.stats}
+        self.cities = sorted(i for i in g.owned[p.id] if i < g.sea0 and g.provs[i].city)
         self.old_units = sum(1 for u in g.punits[p.id].values() if u.st is not p.stats[u.type])
         self.economy = sess.economy_view(); kd = p.known_dev; self.people = SOC.view(g, pid)
         self.links = [[a_, b_, l_] for (a_, b_), l_ in sorted(p.known_link.items())]; self.link_rules = dict(road=dict(res=D.ROAD_COST, hours=D.ROAD_HOURS, speed=D.ROAD_MOVE, supply_step=D.ROAD_HOP, keep=D.ROAD_KEEP, needs=D.LINK_NEED["road"]), rail=dict(res=D.RAIL_COST, steel=D.RAIL_NEED[1], hours=D.RAIL_HOURS, speed=D.RAIL_MOVE, supply_step=D.RAIL_HOP, keep=D.RAIL_KEEP, needs=D.LINK_NEED["rail"]), river_factor=D.LINK_RIVER)
