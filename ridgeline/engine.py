@@ -830,16 +830,26 @@ class Game:
         st = self.players[pid].stats[code]; f = D.REFIT_COST
         return dict(res=max(1, int(math.ceil(st["cost"] * f))), **{k: int(math.ceil(st[k] * f)) for k in ("steel", "oil", "rare")})
 
+    def refit_block(self, pid, u):
+        """Why this unit cannot be re-equipped where it is now (None: it can, if the price can be paid)."""
+        p = self.players[pid]
+        if u.st is p.stats[u.type]: return "is already the current model"
+        if u.fighting or u.rout: return "is in combat"
+        if u.st["dom"] == 1:
+            if not any(self.owner[c] == pid and c in p.supplied for c in self.provs[u.prov].coast): return "must lie off your own supplied coast"
+            return None
+        if u.path: return "is on the move: it must stand still (P%d)" % u.prov
+        if self.owner[u.prov] != pid: return "must stand on your own land (P%d is not yours)" % u.prov
+        if u.prov not in p.supplied: return "must stand on supplied land (P%d is cut off from your depots)" % u.prov
+        return None
+
     def order_refit(self, pid, uid):
         """Bring one unit up to its type's current model. Paid per unit; the unit must be out of the fight on supplied own land."""
         p = self.players[pid]; u = self.units.get(uid)
         if u is None or u.owner != pid: return "no such unit"
         cur = p.stats[u.type]
-        if u.st is cur: return "%s#%d is already the current model" % (u.type, u.id)
-        if u.fighting or u.rout: return "%s#%d is in combat" % (u.type, u.id)
-        if u.st["dom"] == 1:
-            if not any(self.owner[c] == pid and c in p.supplied for c in self.provs[u.prov].coast): return "%s#%d must lie off your own supplied coast" % (u.type, u.id)
-        elif self.owner[u.prov] != pid or u.prov not in p.supplied or u.path: return "%s#%d must stand on your own supplied land" % (u.type, u.id)
+        e = self.refit_block(pid, u)
+        if e: return "%s#%d %s" % (u.type, u.id, e)
         c = self.refit_cost(pid, u.type); b = p.bank
         if p.res < c["res"]: return "need %d res (have %d)" % (c["res"], p.res)
         for k in ("steel", "oil", "rare"):

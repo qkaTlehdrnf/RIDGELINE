@@ -230,7 +230,7 @@ class Session:
                  "A breakthrough on one level says nothing certain about the next. Other factions' results are different from yours and you cannot see them. "
                  "A unit-type breakthrough creates a new model (mark) of that type: units recruited from then on are the new model, but units "
                  "already in the field KEEP THEIR OLD VALUES until you pay to re-equip them: `refit <sel>` costs %d%% of the type's price per unit "
-                 "(res and special resources, no manpower), needs the unit out of combat on your own supplied land, and takes %d readiness off it."
+                 "(res and special resources, no manpower), needs the unit out of combat, standing still (no move order under way) in a province that is yours and supplied from a depot, and takes %d readiness off it. The refusal says which of these failed; api.units rows carry can_refit."
                  % (D.TECH_LEVELS, D.TECH_SLOTS, D.TECH_HOURS, _need(D.TECH_UNIT["weapons"]), _need(D.TECH_UNIT["protection"]),
                     _need(D.TECH_UNIT["mobility"]), "; ".join("%s (%s; %s)" % (k, v["what"], _need(v)) for k, v in D.TECH_GENERAL.items()),
                     D.TECH_LEVELS, round(D.TECH_SIZE[0] * 100), round(D.TECH_SIZE[1] * 100), round(D.REFIT_COST * 100), D.REFIT_RDY))
@@ -1268,7 +1268,7 @@ class PolicyApi:
                           who (owner's player id or -1), visible, supplied, steel, oil, rare (deposit yield per day, 0 if none), harsh (desert/tundra), sea (neighbours across water), river (neighbours on the far bank of a great river), x, y0 (key point, map cells))}   ONLY provinces you have explored (seen at least once); use .get() for anything else
     api.me, api.players   your player id, number of factions (all others are enemies)
     api.units             [dict(id, type, prov, str, rdy, plan (target or -1), bonus, dry, path, fighting, supplied, group, front (under the front
-                          or the expand standing order), expand, explore, xp (experience 0-100), mor (morale 0-100), sup (suppression 0-100), mark (model number), old (True: outdated model, see api.marks),
+                          or the expand standing order), expand, explore, xp (experience 0-100), mor (morale 0-100), sup (suppression 0-100), mark (model number), old (True: outdated model, see api.marks), can_refit (True: `refit` would be accepted here and now if you can pay; the 'supplied' key is about the unit's own stock and is NOT this test),
                           state ('ready' 'moving' 'assault' 'defending' 'pinned' 'routing' 'shaken' 'preparing' 'digging' 'refitting'))]
     api.formations        {group name: formation experience 0-100}
     api.border            {your province touching enemy land: weight}  (before any contact: provinces touching neutral land)
@@ -1337,7 +1337,7 @@ class PolicyApi:
                                   links={b_: p.known_link.get((pr.id, b_) if pr.id < b_ else (b_, pr.id), 0) for b_ in g.lk[pr.id]} if g.lk[pr.id] else {},
                                   supplied=pr.id in p.supplied) for pr in (g.provs[i] for i in sorted(rel)) if pr.terrain != "water"}
         self.units = [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),
-                           supplied=u.supplied, group=u.group, front=u.id in sess.front or u.id in sess.expand, expand=u.id in sess.expand, explore=u.id in sess.explore, rdy=u.rdy, plan=u.plan_t, dom=u.st["dom"], base=u.base, at_sea=u.prov >= g.sea0, xp=u.xp, mor=u.mor, sup=u.sup, state=g.state(u), mark=u.st["mark"], old=u.st is not p.stats[u.type],
+                           supplied=u.supplied, group=u.group, front=u.id in sess.front or u.id in sess.expand, expand=u.id in sess.expand, explore=u.id in sess.explore, rdy=u.rdy, plan=u.plan_t, dom=u.st["dom"], base=u.base, at_sea=u.prov >= g.sea0, xp=u.xp, mor=u.mor, sup=u.sup, state=g.state(u), mark=u.st["mark"], old=u.st is not p.stats[u.type], can_refit=g.refit_block(p.id, u) is None,
                            bonus=u.plan_b, dry=u.dry)
                       for u in g.punits[pid].values()]
         self.formations = dict(p.fxp)
