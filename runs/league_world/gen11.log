@@ -18,3 +18,7 @@
  call haedong hour 28800 (year 1000) #1: Mid-war review (year ~1000): check army size vs income, refit progress, research | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  call cascadia hour 30000 (year 1041) #2: Scheduled review year 1041: provinces 389 (peak 440), units 20650, age great-war | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 31200 of 57600, 148496 units
+ war hour 33600 of 57600, 159894 units
+ war hour 36000 of 57600, 169870 units
+ war hour 38400 of 57600, 181743 units
+ war hour 40800 of 57600, 191202 units
