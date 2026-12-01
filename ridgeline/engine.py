@@ -959,6 +959,8 @@ class Game:
                     if d < r: dev[i] = d = min(D.DEV_MAX, d + D.DEV_GROW * dgm * (self.agg[i] - 1.0) * (1.0 - d / r))
                 m += D.DEV_KEEP * d * d + D.INFRA_KEEP * L
             p.maint = m
+            net = p.income - p.upkeep - m
+            if net < 0: self.event(p.id, "warn", "upkeep is above income: net %d res a day, the treasury (%d res) lasts %d more days" % (round(net), p.res, int(p.res / -net)), key="netneg", gap=240)
         self._wealth()
 
     def _roads(self, prov):

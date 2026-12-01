@@ -302,7 +302,7 @@ class Session:
         L.append(" accept <offer id> | reject <offer id> | break <faction>        see DIPLOMACY; 'q dip' shows your dealings")
         L.append(" refit <sel>             re-equip those units to their type's current model (see UPGRADES); units already current are skipped")
         L.append(" disband <sel>           send those units home for good: their upkeep ends and %d%% of their manpower (scaled by strength) returns to your pool; no res comes back; not while they fight" % round(D.DISBAND_MP * 100))
-        L.append(" group <name> <sel>      name a formation; 'group a + <sel>' adds")
+        L.append(" group <name> <sel>      name a formation; 'group a + <sel>' adds. A name is letters only (no digits, no underscore) and not a unit type or 'all'")
         L.append(" trial <hours> <name> [<name>..]   staff wargame: play up to 4 strategies forward (6-240 h) in a private copy built only from")
         L.append("                         what you currently know, and compare the forecasts. Names: 'current' (your running policy), a candidate you")
         L.append("                         drafted, or a ready-made one: %s. The real game keeps running meanwhile." % " ".join(sorted(f[:-3] for f in __import__("os").listdir(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "policies")) if f.endswith(".py"))))
@@ -438,7 +438,7 @@ class Session:
     def budget_view(self):
         g, p = self.g, self.p; net = p.income - p.upkeep - p.maint; kinds = {}
         for u in g.punits[p.id].values(): kinds[u.type] = kinds.get(u.type, 0.0) + u.st["upkeep"]
-        tied = sum(p.stats[q[0]]["cost"] for q in p.queue if q[0] in p.stats)
+        tied = sum(p.stats[q[0]]["cost"] for q in p.queue if q[0] in p.stats); upq = sum(p.stats[q[0]]["upkeep"] for q in p.queue if q[0] in p.stats)
         tree = {}
         for t in A.TREE:
             if g.ages and A.status(g, p.id, t) == "open":
@@ -447,7 +447,8 @@ class Session:
         return dict(res=round(p.res, 1), income=round(p.income, 1), upkeep_units=round(p.upkeep, 1), upkeep_works=round(p.maint, 1), net=round(net, 1),
                     days_left=round(p.res / -net, 1) if net < 0 else None, upkeep_share=round((p.upkeep + p.maint) / p.income, 3) if p.income > 0 else None,
                     earned=round(p.earned), spent={k: round(v) for k, v in p.spent.items()}, upkeep_by_kind={k: round(v, 1) for k, v in sorted(kinds.items())},
-                    units=len(g.punits[p.id]), in_training=len(p.queue), res_in_training=tied, research=[r[0] for r in p.research],
+                    units=len(g.punits[p.id]), in_training=len(p.queue), res_in_training=tied,
+                    upkeep_in_training=round(upq, 1), net_after_training=round(net - upq, 1), upkeep_per_unit={c: round(st["upkeep"], 3) for c, st in sorted(p.stats.items())}, research=[r[0] for r in p.research],
                     stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
 
     def sea_view(self, around=None, steps=3):
@@ -907,7 +908,7 @@ class Session:
         elif verb == "group":
             name = toks.pop(0); add = False
             if toks and toks[0] in ("+", "="): add = toks.pop(0) == "+"
-            if not name.isalpha() or name in CODES + ("all",): raise CmdError("bad group name")
+            if not name.isalpha() or name in CODES + ("all",): raise CmdError("bad group name '%s': letters only, and not a unit type or 'all'" % name[:20])
             ids = self._sel(",".join(toks))
             for s in self.p.groups.values(): s.difference_update(ids)
             cur = self.p.groups.setdefault(name, set()); old = set(i for i in cur if i in g.units)
@@ -1335,7 +1336,8 @@ class PolicyApi:
     api.tree              {discovery: dict(status 'known'|'researching'|'open'|'locked', age, needs [..], missing [..], opens [kinds], new_models [kinds], effect, cost (dict, your price now), res_now (res it takes in all if started now, buying what you lack), hours (still needed), seeped (0..1 share already come in from abroad), known_to_met)}
                           api.known = [discoveries you have]; start one with api.cmd("research <discovery>"). api.fort_cap = highest fort level you can build.
     api.budget            dict(res, income, upkeep_units, upkeep_works, net (per day), days_left (None unless net < 0), upkeep_share (upkeep / income), earned, spent {units, research, works, refit, depots, missiles},
-                          upkeep_by_kind {kind: res per day}, units, in_training, res_in_training, research, stock, income_by, fuel_per_day,
+                          upkeep_by_kind {kind: res per day}, units, in_training, res_in_training, upkeep_in_training (res per day the units now in training will cost once they stand),
+                          net_after_training (net per day once they do), upkeep_per_unit {type: res per day for one more unit of that type}, research, stock, income_by, fuel_per_day,
                           open_discoveries {discovery: dict(cost, res_now, bought (res of it that buys lacking resources), can_pay_now, lacking [resources], days_of_net_income)})      see CAPITAL
     api.sea               {sea zone id: dict(nbrs [zones], coast [land provinces on its shore], deep, x, y0, visible, reach (zones from your coast, None = beyond your shipping), closed (an enemy fleet shuts it to you), mine (your units there))}
                           only zones you have seen. api.provs[id]['coast'] = the zones a land province touches. api.transport_speed (0 = your troops cannot go by sea), api.overseas = {id: zones away} coastal provinces not yours that your shipping reaches (see PREPARED ATTACK), api.sea_reach, api.ocean
