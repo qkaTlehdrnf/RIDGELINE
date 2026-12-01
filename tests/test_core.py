@@ -675,6 +675,17 @@ def test_v15_disband_cities_and_refit_reason():
     assert api.cities and all(g.provs[i].city and g.owner[i] == 0 for i in api.cities)
     assert all("can_refit" in row for row in api.units) and not any(row["can_refit"] for row in api.units)      # nothing is outdated at the start
     v = next(iter(g.punits[0].values())); assert g.refit_block(0, v) == "is already the current model"
+    g2 = Game("world", seed=1, max_ticks=24 * 30); s2 = Session(g2, 0); p2 = g2.players[0]
+    mine = [i for i in g2.owned[0] if i < g2.sea0 and i != p2.capital]
+    for i in mine: g2.integ[i] = 0.05                  # newly taken land: it stays at risk for the length of the test
+    us = [u.id for u in g2.punits[0].values() if u.type != "rec" and not u.st["dom"]][:12]
+    for u in [u for u in g2.punits[0].values() if u.id not in us]: assert g2.order_disband(0, u.id) is None      # nobody else holds the land
+    assert s2.act("garrison " + ",".join(str(i) for i in us)).startswith("ok"), "garrison refused"
+    for _ in range(24 * 12):
+        s2.pre_tick(); g2.step()
+    held = set((g2.units[i].path[-1] if g2.units[i].path else g2.units[i].prov) for i in us if i in g2.units)
+    assert len(held) >= min(len(us), len(mine)) - 2, (len(held), len(us), len(mine))        # one to a province, not a heap
+    assert s2.act("hold %d" % us[0]).startswith("ok") and us[0] not in s2.garrison
 
 
 if __name__ == "__main__":

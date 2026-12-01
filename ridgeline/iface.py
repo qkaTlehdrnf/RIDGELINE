@@ -70,6 +70,7 @@ class Session:
         self.policies = {}
         self.model = {}             # learned parameters (plain JSON data) handed to policies as api.model
         self.front = set()          # unit ids under the automatic front-line order
+        self.garrison = set()       # unit ids under the standing order to hold your own land, one to a province, the most restless first
         self.resting = set()        # front units pulled back to recover
         self.counters = {}          # the policy's own tallies (api.count): shown back to the faction in its review
         self.calls_left = Session.CALLS; self.call_req = None; self.call_log = []      # the policy may call its author back in during the war (api.call_home); served by whoever runs the war
@@ -282,6 +283,8 @@ class Session:
         L.append("                         enemy units: the nearest one, or with P<id> the reachable one closest to the province you picked.")
         L.append("                         When no neutral land is in reach the unit joins the front order. Scouts (rec) cannot take land.")
         L.append("                         Units go in parties: a province counts as dealt with once the strength sent there is x<r> times the local people's as last seen (r stays as set, 3 at first; see LOCAL PEOPLES).")
+        L.append(" garrison <sel>          standing order: those units spread over your OWN land, one to a province that none of your troops hold, the most restless and least integrated first,")
+        L.append("                         and move on when their province is calm and fully yours (see RULING A REALM: only troops standing in a province stop it from rising). Any other order to a unit ends it.")
         L.append(" explore <sel>           standing order: go to the nearest province you have never seen, look, go on to the next; turns away")
         L.append("                         from enemy units; ends when nothing unexplored is in reach. Any unit can do it; rec is the fast one.")
         L.append(" recruit <type> [n] [P<city>]     default city: capital")
@@ -717,7 +720,7 @@ class Session:
                                    unsupplied=sh(sum(1 for u in us if not u.supplied)), old_models=sum(1 for u in us if u.st is not p.stats[u.type]))
         if level < 1: return out
         use = lambda u: D.USE_ASSAULT if u.fighting == 1 else D.USE_DEFEND if u.fighting == 2 else D.USE_CONTACT if u.contact and not u.path else D.USE_IDLE
-        order = lambda u: "front" if u.id in self.front else "expand" if u.id in self.expand else "explore" if u.id in self.explore else "direct"
+        order = lambda u: "front" if u.id in self.front else "expand" if u.id in self.expand else "explore" if u.id in self.explore else "garrison" if u.id in self.garrison else "direct"
         bt = {}; bo = {}; bp = {}
         for u in us: bt.setdefault(u.type, []).append(u); bo.setdefault(order(u), []).append(u); bp.setdefault(u.prov, []).append(u)
         out["by_type"] = {k: cond(v) for k, v in sorted(bt.items())}; out["by_order"] = {k: cond(v) for k, v in sorted(bo.items())}
@@ -790,10 +793,13 @@ class Session:
         g, pid = self.g, self.pid
         toks = line.split(); verb = toks.pop(0).lower()
         if verb == "q": return self.query(" ".join(toks))
-        if verb in ("expand", "explore", "front") and toks:
+        if verb in ("expand", "explore", "front", "garrison") and toks:
             ids = [i for i in self._sel(toks[0]) if not g.units[i].st["dom"] and g.units[i].prov < g.sea0]
             if not ids: raise CmdError("ships, aircraft and troops at sea take no standing orders")
             toks[0] = ",".join(str(i) for i in ids)
+        if verb in ("move", "attack", "atk", "hold", "stop", "prepare", "prep", "expand", "explore", "front", "disband") and toks and self.garrison:
+            try: self.garrison.difference_update(self._sel(toks[0]))
+            except CmdError: pass
         if verb == "declare": return g.order_declare(pid, self._fac(toks.pop(0)))
         if verb == "strike": return g.order_strike(pid, self._prov(toks.pop(0)))
         if verb in ("move", "attack", "atk"):
@@ -821,6 +827,10 @@ class Session:
         elif verb == "explore":
             ids = self._sel(toks.pop(0)); g.order_hold(pid, ids); self.front.difference_update(ids); self.expand.difference_update(ids)
             self.explore.update(ids); self._run_explore(); err = None
+        elif verb == "garrison":
+            ids = [i for i in self._sel(toks.pop(0)) if g.units[i].type != "rec"]
+            if not ids: raise CmdError("scouts cannot hold a province")
+            self.front.difference_update(ids); self.expand.difference_update(ids); self.explore.difference_update(ids); self.garrison.update(ids); self._run_garrison(); err = None
         elif verb == "front":
             ids = self._sel(toks.pop(0)); self.expand.difference_update(ids); self.explore.difference_update(ids); self.front.update(ids); self._run_front(); err = None
         elif verb == "research":
@@ -1158,6 +1168,30 @@ class Session:
             if g.order_move(pid, [i], goal, known=ex): self.no_go.add(goal)        # water or no way in
             else: taken.add(goal)
 
+    def _run_garrison(self):
+        """One garrison-order unit to each of your own land provinces that no troops of yours hold, the most restless first. A unit whose province is calm and fully yours moves on to one that is not."""
+        g = self.g; pid = self.pid; sea0 = g.sea0; own = g.owner; P = g.provs; pos = g.pos
+        self.garrison = set(i for i in self.garrison if i in g.units)
+        if not self.garrison: return
+        unrest = getattr(g, "unrest", None); integ = getattr(g, "integ", None)
+        risk = (lambda i: unrest[i] + (1.0 - integ[i])) if unrest else (lambda i: 0.0)
+        gar = self.garrison; taken = set(); spare = []
+        for i in sorted(gar):
+            u = g.units[i]
+            if u.fighting or u.rout or u.prov >= sea0: continue
+            d = u.path[-1] if u.path else u.prov
+            if own[d] == pid and d not in taken and risk(d) > 0: taken.add(d)
+            else: spare.append(u)
+        if not spare: return
+        cap = self.p.capital
+        need = sorted(((-risk(i), i) for i in g.owned[pid] if i < sea0 and i != cap and i not in taken and risk(i) > 0
+                       and not any(u.owner == pid and u.type != "rec" and u.id not in gar for u in pos[i])))[:len(spare)]
+        for r, b in need:
+            if not spare: break
+            bx, by = P[b].cx, P[b].cy
+            u = min(spare, key=lambda x: ((P[x.prov].cx - bx) ** 2 + (P[x.prov].cy - by) ** 2, x.id)); spare.remove(u)
+            if u.prov != b: g.order_move(pid, [u.id], b, own_only=True)
+
     def _run_front(self):
         """Spread the front-order units along the border, more where more enemy is seen. Units in battle stay."""
         g = self.g
@@ -1207,6 +1241,7 @@ class Session:
         g = self.g
         if g.over or not self.p.alive: return
         if g.tick % 6 == 3: self._run_front(); self._run_expand()
+        if g.tick % 24 == 9 and self.garrison: self._run_garrison()
         if g.tick % 2 == 1: self._run_explore()
         for name, sc in list(self.policies.items()):
             if g.tick % sc["every"]: continue
@@ -1277,7 +1312,7 @@ class PolicyApi:
                           who (owner's player id or -1), visible, supplied, steel, oil, rare (deposit yield per day, 0 if none), harsh (desert/tundra), sea (neighbours across water), river (neighbours on the far bank of a great river), x, y0 (key point, map cells))}   ONLY provinces you have explored (seen at least once); use .get() for anything else
     api.me, api.players   your player id, number of factions (all others are enemies)
     api.units             [dict(id, type, prov, str, rdy, plan (target or -1), bonus, dry, path, fighting, supplied, group, front (under the front
-                          or the expand standing order), expand, explore, xp (experience 0-100), mor (morale 0-100), sup (suppression 0-100), mark (model number), old (True: outdated model, see api.marks), can_refit (True: `refit` would be accepted here and now if you can pay; the 'supplied' key is about the unit's own stock and is NOT this test),
+                          or the expand standing order), expand, explore, garrison (under the garrison standing order), xp (experience 0-100), mor (morale 0-100), sup (suppression 0-100), mark (model number), old (True: outdated model, see api.marks), can_refit (True: `refit` would be accepted here and now if you can pay; the 'supplied' key is about the unit's own stock and is NOT this test),
                           state ('ready' 'moving' 'assault' 'defending' 'pinned' 'routing' 'shaken' 'preparing' 'digging' 'refitting'))]
     api.formations        {group name: formation experience 0-100}
     api.border            {your province touching enemy land: weight}  (before any contact: provinces touching neutral land)
@@ -1347,7 +1382,7 @@ class PolicyApi:
                                   links={b_: p.known_link.get((pr.id, b_) if pr.id < b_ else (b_, pr.id), 0) for b_ in g.lk[pr.id]} if g.lk[pr.id] else {},
                                   supplied=pr.id in p.supplied) for pr in (g.provs[i] for i in sorted(rel)) if pr.terrain != "water"}
         self.units = [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),
-                           supplied=u.supplied, group=u.group, front=u.id in sess.front or u.id in sess.expand, expand=u.id in sess.expand, explore=u.id in sess.explore, rdy=u.rdy, plan=u.plan_t, dom=u.st["dom"], base=u.base, at_sea=u.prov >= g.sea0, xp=u.xp, mor=u.mor, sup=u.sup, state=g.state(u), mark=u.st["mark"], old=u.st is not p.stats[u.type], can_refit=g.refit_block(p.id, u) is None,
+                           supplied=u.supplied, group=u.group, front=u.id in sess.front or u.id in sess.expand, garrison=u.id in sess.garrison, expand=u.id in sess.expand, explore=u.id in sess.explore, rdy=u.rdy, plan=u.plan_t, dom=u.st["dom"], base=u.base, at_sea=u.prov >= g.sea0, xp=u.xp, mor=u.mor, sup=u.sup, state=g.state(u), mark=u.st["mark"], old=u.st is not p.stats[u.type], can_refit=g.refit_block(p.id, u) is None,
                            bonus=u.plan_b, dry=u.dry)
                       for u in g.punits[pid].values()]
         self.formations = dict(p.fxp)
