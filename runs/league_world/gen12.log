@@ -19,3 +19,9 @@
  call haedong hour 28800 (year 1000) #1: Mid-war review (year ~1000): target=germania, check conquest progress, refit sha | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  call cascadia hour 30000 (year 1041) #2: Scheduled review year 1041: provinces 412 (peak 452), units 16508, age great-war | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 31200 of 57600, 147338 units
+ war hour 33600 of 57600, 151884 units
+ call haedong hour 33696 (year 1170) #2: Net income negative for 10 days; res 208420, units 8791. Rebalance upkeep. | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 36000 of 57600, 155954 units
+ war hour 38400 of 57600, 162424 units
+ call amazonia hour 38400 (year 1333) #1: Checkpoint t38400: upkeep_units 1242 of income 2068, old units 8066/13479, net 7 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 40800 of 57600, 168190 units
