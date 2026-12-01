@@ -69,13 +69,37 @@ def _map(seed, n, small=False):
 ENDPOINT = os.environ.get("RIDGELINE_ENDPOINT", "http://127.0.0.1:8000/v1")     # set by --endpoint; used by models named local:<name>
 
 
-def ask_local(model, system, prompt):
+def _count(model, system, prompt):
+    """Tokens the local server will see for this request (its /tokenize endpoint), and its context length."""
     import urllib.request
-    body = json.dumps(dict(model=model, messages=[dict(role="system", content=system), dict(role="user", content=prompt)],
-                           max_tokens=int(os.environ.get("RIDGELINE_MAX_TOKENS", 12000)), temperature=0.6)).encode()
-    req = urllib.request.Request(ENDPOINT.rstrip("/") + "/chat/completions", body, {"Content-Type": "application/json"})
+    body = json.dumps(dict(model=model, messages=[dict(role="system", content=system), dict(role="user", content=prompt)])).encode()
+    r = json.loads(urllib.request.urlopen(urllib.request.Request(ENDPOINT.rstrip("/").rsplit("/v1", 1)[0] + "/tokenize", body, {"Content-Type": "application/json"}), timeout=120).read())
+    return int(r["count"]), int(r.get("max_model_len") or 65536)
+
+
+def _fit(model, system, prompt, want):
+    """Make prompt + answer fit the context: shorten the answer budget, and if the prompt alone is too long cut its middle
+    (the review of the wars sits there; the rules at the start and the current policy and instructions at the end stay)."""
+    for _ in range(6):
+        n, ctx = _count(model, system, prompt)
+        if n + 2000 <= ctx - 64: return prompt, max(1000, min(want, ctx - n - 64))
+        r = len(prompt) / max(1, n)                                       # characters per token of this prompt
+        keep = int(len(prompt) - (n + 2000 + 128 - ctx) * r * 1.05)      # drop the characters of the tokens over the limit, and a little more
+        h = int(keep * 0.55); t = keep - h
+        prompt = prompt[:h] + "\n\n[... this part of the review was cut to fit the model's context ...]\n\n" + prompt[-t:]
+    return prompt, 1000
+
+
+def ask_local(model, system, prompt):
+    import urllib.request, urllib.error
+    want = int(os.environ.get("RIDGELINE_MAX_TOKENS", 12000))
     for wait in range(60):                  # the server may be restarting or busy: wait up to an hour rather than lose the league
-        try: j = json.loads(urllib.request.urlopen(req, timeout=1800).read()); break
+        try:
+            prompt, mt = _fit(model, system, prompt, want)
+            body = json.dumps(dict(model=model, messages=[dict(role="system", content=system), dict(role="user", content=prompt)],
+                                   max_tokens=mt, temperature=0.6)).encode()
+            req = urllib.request.Request(ENDPOINT.rstrip("/") + "/chat/completions", body, {"Content-Type": "application/json"})
+            j = json.loads(urllib.request.urlopen(req, timeout=1800).read()); break
         except Exception as ex:
             if wait == 59: raise
             print("local model not answering (%s); retrying in 60 s" % str(ex)[:80], flush=True); time.sleep(60)
