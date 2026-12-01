@@ -12,3 +12,4 @@ node_modules/
 *.rlr
 *.ckpt
 *.ckpt.tmp
+gen*_answer.json

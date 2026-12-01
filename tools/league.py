@@ -421,11 +421,19 @@ def main():
         for i in range(min(n, len(e["policies"]))): cur[i] = os.path.join(ROOT, e.get("next_policies", e["policies"])[i]); hist[i].append(e["summary"][i])
 
     def write(pid, gen, prompt):
+        """One paid rewrite. Its answer is kept on disk until the generation is in the log, so that a league cut off between the answers does not pay for them twice."""
+        d = os.path.join(OUT, factions[pid]); os.makedirs(d, exist_ok=True); done = os.path.join(d, "gen%d_answer.json" % gen)
+        if os.path.exists(done):
+            j = json.load(open(done, encoding="utf-8")); log["cost"] += j["cost"]; return j["f"], j["text"], j["how"]
+        c0 = [0.0]; f, text, how = _write(pid, gen, prompt, c0)
+        json.dump(dict(f=f, text=text, how=how, cost=c0[0]), open(done, "w", encoding="utf-8"), ensure_ascii=False); return f, text, how
+
+    def _write(pid, gen, prompt, c0):
         sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"])
-        d = os.path.join(OUT, factions[pid]); os.makedirs(d, exist_ok=True); err = None; text = ""
+        d = os.path.join(OUT, factions[pid]); err = None; text = ""
         for attempt in range(3):
             text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour previous file was rejected by the test run: %s\nSend a corrected complete file." % err)
-            log["cost"] += cost
+            log["cost"] += cost; c0[0] += cost
             if "```python" not in text and "KEEP" in text and cur[pid]: return cur[pid], text, "kept"
             m = re.search(r"```python\n(.*?)```", text, re.S)
             if not m: err = "no ```python block"; continue
@@ -513,6 +521,9 @@ def main():
         entry["next_policies"] = [os.path.relpath(f, ROOT) for f in cur]; entry["cost_so_far"] = round(log["cost"], 2)
         json.dump(log, open(logf, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         for c in cks:
+            if os.path.exists(c): os.remove(c)
+        for f_ in factions:
+            c = os.path.join(OUT, f_, "gen%d_answer.json" % gen)
             if os.path.exists(c): os.remove(c)
     print("cost $%.2f; current policies: %s" % (log["cost"], [os.path.relpath(f, ROOT) for f in cur]))
 
