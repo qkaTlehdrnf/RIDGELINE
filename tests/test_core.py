@@ -688,6 +688,21 @@ def test_v15_disband_cities_and_refit_reason():
     assert s2.act("hold %d" % us[0]).startswith("ok") and us[0] not in s2.garrison
 
 
+def test_front_limit_per_border_province():
+    g = Game("world", seed=1, max_ticks=24 * 40); s = Session(g, 0)
+    us = [u.id for u in g.punits[0].values() if u.type != "rec" and not u.st["dom"] and u.prov < g.sea0]
+    assert s.act("front land max3").startswith("ok"), "front with a limit refused"
+    assert s.front_cap == 3 and s.act("front land maxx").startswith("E")
+    for _ in range(24 * 20):
+        s.pre_tick(); g.step()
+    bd = s.border(); n = {}
+    for i in s.front:
+        u = g.units[i]
+        if not u.path and u.prov in bd and i not in s.resting: n[u.prov] = n.get(u.prov, 0) + 1
+    assert n and max(n.values()) <= 3 + 1, sorted(n.values())[-5:]          # +1: a unit may be passing through
+    assert s.act("front land max0").startswith("ok") and s.front_cap == 0
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)

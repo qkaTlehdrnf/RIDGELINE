@@ -72,6 +72,7 @@ class Session:
         self.front = set()          # unit ids under the automatic front-line order
         self.garrison = set()       # unit ids under the standing order to hold your own land, one to a province, the most restless first
         self.resting = set()        # front units pulled back to recover
+        self.front_cap = 0          # 0 = no limit; else the most front-order units that stand in one border province (the rest wait one step behind)
         self.counters = {}          # the policy's own tallies (api.count): shown back to the faction in its review
         self.calls_left = Session.CALLS; self.call_req = None; self.call_log = []      # the policy may call its author back in during the war (api.call_home); served by whoever runs the war
         self.expand = set()         # unit ids under the standing order to keep taking neutral land
@@ -279,6 +280,8 @@ class Session:
         L.append(" fortify <sel>           dig in where they stand (own province); a later move/hold stops the digging")
         L.append(" front <sel>             standing order: spread along your border, heavier where more enemy is seen, dig in, and keep")
         L.append("                         re-spreading as the border moves; units under 40 strength rotate to the rear until 85. A later move/hold takes a unit off the front.")
+        L.append("                         'front <sel> max<n>' also sets a limit of n front-order units per border province for your whole front order (max0 = no limit, the start value);")
+        L.append("                         units over the limit wait in your own supplied land behind the border (if you have any) and fill gaps as they open.")
         L.append(" expand <sel> [P<id>] [x<r>]  standing order: keep taking free neutral provinces you have explored, one after another, away from")
         L.append("                         enemy units: the nearest one, or with P<id> the reachable one closest to the province you picked.")
         L.append("                         When no neutral land is in reach the unit joins the front order. Scouts (rec) cannot take land.")
@@ -848,7 +851,13 @@ class Session:
             if not ids: raise CmdError("scouts cannot hold a province")
             self.front.difference_update(ids); self.expand.difference_update(ids); self.explore.difference_update(ids); self.garrison.update(ids); self._run_garrison(); err = None
         elif verb == "front":
-            ids = self._sel(toks.pop(0)); self.expand.difference_update(ids); self.explore.difference_update(ids); self.front.update(ids); self._run_front(); err = None
+            ids = self._sel(toks.pop(0))
+            if toks and toks[0].lower().startswith("max"):
+                try: cap = int(toks.pop(0)[3:])
+                except ValueError: raise CmdError("write the limit as max<n>, for example max40")
+                if cap < 0: raise CmdError("the limit cannot be negative")
+                self.front_cap = cap
+            self.expand.difference_update(ids); self.explore.difference_update(ids); self.front.update(ids); self._run_front(); err = None
         elif verb == "research":
             err = g.order_research(pid, toks.pop(0))
         elif verb == "policy":
@@ -1230,10 +1239,12 @@ class Session:
         if not us: return
         tot = sum(bd.values()); n = len(us)
         want = {b: max(1 if n >= len(bd) else 0, int(n * w / tot)) for b, w in bd.items()}
+        cap = self.front_cap
+        if cap: want = {b: min(w, cap) for b, w in want.items()}
         have = {b: [] for b in bd}; spare = []
         for u in us:
             d = u.path[-1] if u.path else u.prov
-            if d in have and (len(have[d]) < want[d] * 1.5 + 2 or u.fighting):     # a unit in the line stays there: only a clear surplus is moved on
+            if d in have and (len(have[d]) < (min(want[d] * 1.5 + 2, cap) if cap else want[d] * 1.5 + 2) or u.fighting):     # a unit in the line stays there: only a clear surplus is moved on
                 have[d].append(u)
                 if not u.path and not u.dig and g.fort_level(d) < D.FORT_MAX and g.owner[d] == self.pid: u.dig = True
             elif not u.fighting: spare.append(u)
@@ -1243,12 +1254,22 @@ class Session:
         for frac, b in need:
             bx, by = P[b].cx, P[b].cy
             for _ in range(want[b] - len(have[b])):
-                if not spare: return
+                if not spare: break
                 u = min(spare, key=lambda x: ((P[x.prov].cx - bx) ** 2 + (P[x.prov].cy - by) ** 2, x.id)); spare.remove(u)
                 if u.prov != b: g.order_move(self.pid, [u.id], b, own_only=True)
                 else: g.order_hold(self.pid, [u.id])
+        inner = None
         for u in spare:                       # leftovers: stop wandering once they are on any border province
             d = u.path[-1] if u.path else u.prov
+            if cap:                           # with a limit: wait in own supplied land one step behind the border
+                if d in bd:
+                    rear = sorted(b for b in P[d].nbrs if b < g.sea0 and g.owner[b] == self.pid and b not in bd and b in self.p.supplied)
+                    if not rear:              # the border is two provinces deep here: the nearest own supplied land that is not border
+                        if inner is None: inner = [b for b in g.owned[self.pid] if b < g.sea0 and b not in bd and b in self.p.supplied]
+                        ux, uy = P[d].cx, P[d].cy
+                        rear = [min(inner, key=lambda b: ((P[b].cx - ux) ** 2 + (P[b].cy - uy) ** 2, b))] if inner else []
+                    if rear: g.order_move(self.pid, [u.id], rear[0], own_only=True)
+                continue
             if d not in bd:
                 ux, uy = P[u.prov].cx, P[u.prov].cy
                 b = min(bd, key=lambda b: ((P[b].cx - ux) ** 2 + (P[b].cy - uy) ** 2, b)); g.order_move(self.pid, [u.id], b, own_only=True)
