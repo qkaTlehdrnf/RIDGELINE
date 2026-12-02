@@ -784,7 +784,11 @@ class Session:
 
     def act(self, text):
         ok = 0; out = []; n = 0
-        for raw in text.replace(";", "\n").split("\n"):
+        rows = []
+        for ln in text.split("\n"):          # ';' separates commands, except inside the free text of `say`
+            if ln.strip().strip("`").strip().lower().startswith("say "): rows.append(ln)
+            else: rows.extend(ln.split(";"))
+        for raw in rows:
             line = raw.strip().strip("`").strip()
             if not line or line.startswith(("#", "//")): continue
             n += 1; self.stats["cmds"] += 1; vb = line.split()[0].lower()
