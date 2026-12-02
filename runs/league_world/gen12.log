@@ -29,3 +29,41 @@
  call cascadia hour 45000 (year 1562) #3: Scheduled review year 1562: provinces 510 (peak 518), units 23519, age modern, i | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 45600 of 57600, 174329 units
  war hour 48000 of 57600, 178420 units
+ war hour 50400 of 57600, 183342 units
+ war hour 52800 of 57600, 187305 units
+ war taken up again at hour 52800
+ war hour 55200 of 57600, 190777 units
+ war hour 57600 of 57600, 191558 units
+{"gen": 12, "summary": ["war 12 with gen11 policy: places 3, final provinces 513", "war 12 with gen11 policy: places 22, final provinces 0", "war 12 with gen11 policy: places 10, final provinces 100", "war 12 with gen11 policy: places 8, final provinces 154", "war 12 with gen11 policy: places 15, final provinces 60", "war 12 with gen11 policy: places 7, final provinces 161", "war 12 with gen11 policy: places 12, final provinces 83", "war 12 with gen11 policy: places 23, final provinces 0", "war 12 with gen11 policy: places 24, final provinces 0", "war 12 with gen11 policy: places 13, final provinces 80", "war 12 with gen11 policy: places 1, final provinces 640", "war 12 with gen11 policy: places 17, final provinces 33", "war 12 with gen11 policy: places 25, final provinces 0", "war 12 with gen11 policy: places 21, final provinces 2", "war 12 with gen11 policy: places 16, final provinces 35", "war 12 with gen11 policy: places 14, final provinces 68", "war 12 with gen11 policy: places 26, final provinces 0", "war 12 with gen11 policy: places 6, final provinces 174", "war 12 with gen11 policy: places 27, final provinces 0", "war 12 with gen11 policy: places 2, final provinces 532", "war 12 with gen11 policy: places 28, final provinces 0", "war 12 with gen11 policy: places 29, final provinces 0", "war 12 with gen11 policy: places 30, final provinces 0", "war 12 with gen11 policy: places 20, final provinces 6", "war 12 with gen11 policy: places 9, final provinces 107", "war 12 with gen11 policy: places 4, final provinces 399", "war 12 with gen11 policy: places 31, final provinces 0", "war 12 with gen11 policy: places 19, final provinces 9", "war 12 with gen11 policy: places 18, final provinces 15", "war 12 with gen11 policy: places 5, final provinces 285", "war 12 with gen11 policy: places 11, final provinces 100"], "secs": 5355}
+ cascadia: written
+ laurentia: written
+ anahuac: written
+ granada: written
+ andea: written
+ amazonia: written
+ platina: written
+ albion: written
+ gallia: written
+ iberia: written
+ germania: written
+ scandia: written
+ sarmatia: written
+ muscovy: written
+ anatolia: written
+ maghreb: written
+ nilotica: written
+ sahelia: written
+ abyssinia: written
+ kongo: written
+ austral: written
+ persia: written
+ arabia: written
+ hindustan: written
+ turan: written
+ siberia: written
+ zhongyuan: written
+ yamato: written
+ nusantara: written
+ oceania: written
+ haedong: written
+cost $42.03; current policies: ['runs/league_world/cascadia/gen12.py', 'runs/league_world/laurentia/gen12.py', 'runs/league_world/anahuac/gen12.py', 'runs/league_world/granada/gen12.py', 'runs/league_world/andea/gen12.py', 'runs/league_world/amazonia/gen12.py', 'runs/league_world/platina/gen12.py', 'runs/league_world/albion/gen12.py', 'runs/league_world/gallia/gen12.py', 'runs/league_world/iberia/gen12.py', 'runs/league_world/germania/gen12.py', 'runs/league_world/scandia/gen12.py', 'runs/league_world/sarmatia/gen12.py', 'runs/league_world/muscovy/gen12.py', 'runs/league_world/anatolia/gen12.py', 'runs/league_world/maghreb/gen12.py', 'runs/league_world/nilotica/gen12.py', 'runs/league_world/sahelia/gen12.py', 'runs/league_world/abyssinia/gen12.py', 'runs/league_world/kongo/gen12.py', 'runs/league_world/austral/gen12.py', 'runs/league_world/persia/gen12.py', 'runs/league_world/arabia/gen12.py', 'runs/league_world/hindustan/gen12.py', 'runs/league_world/turan/gen12.py', 'runs/league_world/siberia/gen12.py', 'runs/league_world/zhongyuan/gen12.py', 'runs/league_world/yamato/gen12.py', 'runs/league_world/nusantara/gen12.py', 'runs/league_world/oceania/gen12.py', 'runs/league_world/haedong/gen12.py']
