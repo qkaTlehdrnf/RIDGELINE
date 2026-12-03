@@ -22,3 +22,10 @@
  war hour 36000 of 57600, 167385 units
  war hour 38400 of 57600, 175064 units
  call amazonia hour 38400 (year 1333) #2: Checkpoint t38400: upkeep_units 553 of income 11063, old units 2320/6543, net 97 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 40800 of 57600, 178145 units
+ war hour 43200 of 57600, 178210 units
+ call haedong hour 43200 (year 1500) #3: Scheduled review (year 1500): own 245 (peak 296), units 3933, net 1635, res 1844 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 45000 (year 1562) #3: Scheduled review year 1562: provinces 521 (peak 551), units 35242, age modern, i | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 45600 of 57600, 186978 units
+ call haedong hour 46218 (year 1604) #4: Crisis: provinces 236, down from peak 296. year 1604, target siberia | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 48000 of 57600, 185124 units
