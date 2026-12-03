@@ -81,7 +81,7 @@ function draw(){const cs=cam.s*2/RES;if(lastPaint!==fr||lastSel!==sel)paintMap()
  if(selP>=0){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx(DATA.px[selP]),sy(DATA.py[selP]),9,0,7);ctx.stroke()}
  ui()}
 const ERA=['고대','중세','화약','산업','세계대전','현대','우주'];
-function ui(){const t=DATA.t[fr];document.getElementById('day').textContent=Math.min(Math.floor(t/24)+1,Math.ceil(DATA.t[F-1]/24))+'일차 / '+Math.ceil(DATA.t[F-1]/24)+'일'+(DATA.years?' · 서기 '+Math.round(t*DATA.years/DATA.t[F-1])+'년':'');
+function ui(){const t=DATA.t[fr];document.getElementById('day').textContent=Math.min(Math.floor(t/24)+1,Math.ceil(DATA.t[F-1]/24))+'일차 / '+Math.ceil(DATA.t[F-1]/24)+'일'+(DATA.years?' · 서기 '+(DATA.yr?DATA.yr[fr]:Math.round(t*DATA.years/DATA.t[F-1]))+'년':'');
  const o=own[fr],pc=new Array(NF).fill(0),uc=new Array(NF).fill(0);for(let p=0;p<P;p++){const w=o[p];if(w>=0){pc[w]++;uc[w]+=cnt[fr*P+p]*DATA.div}}
  const alive=pc.filter(v=>v>0).length,dp=DATA.depots[Math.min(DATA.depots.length-1,fr)]||[];const st=DATA.side[Math.min(DATA.side.length-1,fr)]||{};
  document.getElementById('stats').textContent='남은 진영 '+alive+' · 불가침 협정 '+(st.pacts||0)+(DATA.years?' · 전쟁 중인 관계 '+(st.wars||0):'')+' · 지금까지 실제 공격 '+(st.att||0)+'회 (성공 '+(st.won||0)+')'+(st.popw?' · 세계 인구 '+PF(st.popw):'')+(st.free!==undefined&&st.free!==null?' · 토착 세력의 땅 '+st.free:'');
@@ -117,6 +117,22 @@ def colors(n):
     for i in range(n):
         h = (i * 0.61803398875) % 1.0; s = 0.55 + 0.25 * ((i * 7) % 3) / 2; v = 0.62 + 0.3 * ((i * 5) % 4) / 3
         out.append([int(255 * c) for c in colorsys.hsv_to_rgb(h, s, v)])
+    return out
+
+
+def _years(curve, T):
+    """The year of each frame when the war was played on an uneven calendar (None otherwise)."""
+    if not curve: return None
+    tot = 0.0; y0 = 0.0
+    for y1, w in curve: tot += (y1 - y0) * w; y0 = y1
+    k = T[-1] / tot; out = []
+    for t in T:
+        h = 0.0; y0 = 0.0; y = curve[-1][0]
+        for y1, w in curve:
+            h1 = h + (y1 - y0) * w * k
+            if t < h1: y = y0 + (t - h) / (w * k); break
+            h = h1; y0 = y1
+        out.append(int(y))
     return out
 
 
@@ -162,7 +178,7 @@ def main():
                 models=[("Opus" if "opus" in x else "Haiku" if "haiku" in x else x) for x in ml], colors=colors(nf),
                 px=[round(p["cx"] / k, 1) for p in sc["provs"]], py=[round(p["cy"] / k, 1) for p in sc["provs"]], land=[int(p["terrain"] != "water") for p in sc["provs"]],
                 names={str(p["id"]): p["name"] for p in sc["provs"] if p.get("name")}, capitals=sc["capitals"], cities=side.get("cities") or [p["id"] for p in sc["provs"] if p.get("city")], city=side.get("city") or [], links=side.get("links") or [], cityRef=max(1.0, float(np.median([v for r in (side.get("city") or [[0, 1]])[:1] for v in r[1:]] or [1]))), t=T, owner0=owner0, changes=changes,
-                years=2000 if any(x.get("era") for x in st) else 0, counts=base64.b64encode(np.concatenate(counts).tobytes()).decode(), div=4, battles=battles, depots=dep, side=st, events=events)
+                years=2000 if any(x.get("era") for x in st) else 0, yr=_years(side.get("curve"), T), counts=base64.b64encode(np.concatenate(counts).tobytes()).decode(), div=4, battles=battles, depots=dep, side=st, events=events)
     html = PAGE.replace("__TITLE__", title).replace("__DATA__", json.dumps(data, separators=(",", ":"), ensure_ascii=False))
     open(out, "w", encoding="utf-8").write(html); print("wrote", out, "%.2f MB" % (os.path.getsize(out) / 1e6), len(T), "frames")
 

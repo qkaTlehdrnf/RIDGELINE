@@ -586,7 +586,7 @@ class Game:
             if p.res < res: return "need %d res (have %d)%s" % (res, p.res, " (of which %d res to buy the strategic resources you lack, at %d res each)" % (extra, A.MARKET) if extra else "")
             p.res -= res; p.spent["research"] += res
             for k, v in pay.items(): p.bank[k] -= v
-            p.research.append([line, 0, A.hours(p, line)]); return None
+            p.research.append([line, 0, A.hours(p, line, self.tick)]); return None
         if line not in p._depth: return "unknown line '%s' (see 'q tech')" % line
         if "." in line and line.split(".")[0] not in p.stats: return "you cannot raise %s yet, so there is nothing to improve" % line.split(".")[0]
         lv, st = self.tech_status(pid, line)
@@ -1591,7 +1591,7 @@ class Game:
             if own[i] < 0 and loc[i] < l0[i] and not any(u.type != "rec" and not u.st["dom"] for u in pos[i]): loc[i] = min(l0[i], loc[i] + D.LOCAL_HEAL * l0[i])
         if not self.ages: return
         # free land next to a faction is drawn into it: trade, settlers, marriages, the wish for its tools. Faster the further ahead the faction is.
-        yd = 24.0 * A.CAL_YEARS / A.CAL_HOURS / D.LOCAL_JOIN; le = self.local_era; P = self.provs; sea0 = self.sea0; join = self.join; sh = D.LOCAL_JOIN_SHARE
+        yd = 24.0 * A.CAL_YEARS / A.CAL_HOURS * A.pace(self.tick) / D.LOCAL_JOIN; le = self.local_era; P = self.provs; sea0 = self.sea0; join = self.join; sh = D.LOCAL_JOIN_SHARE
         era = [A.era_of(p) if p.alive else -1 for p in self.players]; done = []
         for i in range(sea0):
             if own[i] >= 0 or P[i].terrain == "water": continue
@@ -1616,7 +1616,7 @@ class Game:
             self.event(o, "locals", "the people of P%d have joined you" % i, key="joined", gap=24)
         # land cut off from its owner's supply (no way to any depot by land, by its shipping or over a partner's roads) does not stay loyal for ever:
         # after LOCAL_CUT years with no garrison it goes over to the faction that holds most of the land around it, or back to its own people.
-        yc = 24.0 * A.CAL_YEARS / A.CAL_HOURS / D.LOCAL_CUT; cut = self.cut; lost = []
+        yc = 24.0 * A.CAL_YEARS / A.CAL_HOURS * A.pace(self.tick) / D.LOCAL_CUT; cut = self.cut; lost = []
         for p in self.players:
             if not p.alive or not p.supplied: continue
             sup = p.supplied

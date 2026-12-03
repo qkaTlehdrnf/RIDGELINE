@@ -27,6 +27,7 @@ def main():
     seed = int(opt("--seed", 1)); hours = int(opt("--hours", 2400)); out = opt("--out", "runs/replays/war"); pol = opt("--pol-dir", "runs/league_world"); top = int(opt("--gen", 10 ** 6)); every = int(opt("--every", 1))
     from ridgeline.worldgen import gen_world
     if "--calendar" in a: A.set_calendar(int(opt("--calendar", 9216)))      # game hours that stand for the 2,000 years (default 9216)
+    if opt("--curve", "") == "civ": A.set_curve(A.CIV)                      # the years pass unevenly: early centuries in big steps, the last ones in detail
     import league as LG
     factions = tuple(w[0] for w in D.WORLD); bm = os.path.join(ROOT, "policies", "model.json"); used = []
     ck = out + ".ckpt"; back = None; rw = None            # the war is written to disk every 2,400 hours; started again with the same command it goes on from there
@@ -64,7 +65,7 @@ def main():
                          pop=[int(p.pop) if p.alive else 0 for p in g.players], popw=int(sum(g.pop)), pol=["/".join(p.policy[k] for k in D.POLICIES) if p.alive else "" for p in g.players], over=[p.realm["over"] for p in g.players], free=sum(1 for i in range(g.sea0) if g.owner[i] < 0 and g.provs[i].terrain != "water"),
                          wars=sum(1 for (x, y) in g.hostile if g.war(x, y)), sat=[int(p.sat) for p in g.players],
                          attacks=sum(1 for b in new if b.get("aimed", 1) > 0), won=sum(1 for b in new if b.get("aimed", 1) > 0 and b.get("won"))))
-    dump = lambda res, f=None: json.dump(dict(result=res, gens=used, cities=cities, city=city, links=links, side=side, falls=sorted(set((t, x) for p in g.players for t, k, x in p.events if k == "fall")),
+    dump = lambda res, f=None: json.dump(dict(result=res, curve=A.CURVE, gens=used, cities=cities, city=city, links=links, side=side, falls=sorted(set((t, x) for p in g.players for t, k, x in p.events if k == "fall")),
                                       tech=[[(x["t"], x["line"]) for x in p.tech_log if x["line"] in A.TREE] for p in g.players], strikes=[(t, p.faction, x) for p in g.players for t, k, x in p.events if "issile hit" in x],
                                       spent=[{k: round(v) for k, v in p.spent.items()} for p in g.players], earned=[round(p.earned) for p in g.players],
                                       depot_events=[(t, p.faction, x) for p in g.players for t, k, x in p.events if k == "depot"]), open(f or out + ".json", "w"))

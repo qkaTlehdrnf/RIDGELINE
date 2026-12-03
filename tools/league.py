@@ -290,7 +290,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
             if "main" in s.policies and s.policies["main"]["err"]: errs[s.pid] = s.policies["main"]["err"]
             if s.hung: errs[s.pid] = s.hung
         if on_call:
-            if Session.CALL_EVERY and g.ages and g.tick and g.tick % max(1, int(round(Session.CALL_EVERY * _AG.CAL_HOURS / float(_AG.CAL_YEARS)))) == 0:      # the scheduled check-in or review
+            if Session.CALL_EVERY and g.ages and g.tick and _AG.year(g.tick) // Session.CALL_EVERY != _AG.year(g.tick - 1) // Session.CALL_EVERY:      # the scheduled check-in or review
                 for s in sess:
                     if g.players[s.pid].alive and "main" in s.policies and s.call_req is None and (Session.CALL_MODE == "full" or s.calls_left > 0):
                         s.call_req = "scheduled review, year %d" % _AG.year(g.tick); s.call_sched = True
@@ -403,6 +403,7 @@ def main():
     if "--calendar" in a:
         from ridgeline import ages as _A
         _A.set_calendar(int(opt("--calendar", 9216)))             # game hours that stand for the 2,000 years
+        if opt("--curve", "") == "civ": _A.set_curve(_A.CIV)       # the years pass unevenly: early centuries in big steps, the last ones in detail
     max_ticks = int(opt("--max-ticks", 3000)); bmodel = os.path.join(ROOT, "policies", "model.json")
     Session.CALL_EVERY = int(opt("--call-every", 0)); Session.CALL_MODE = opt("--call-mode", "ask")      # every so many years each living faction is asked whether to step in ("ask", uses its --calls) or is given a full review ("full", on top of --calls)
     Session.CALLS = int(opt("--calls", 0)); call_budget = float(opt("--call-budget", 100.0))      # api.call_home: calls per faction and war, and the most all calls of one war may cost (US dollars)

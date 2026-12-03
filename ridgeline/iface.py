@@ -321,6 +321,13 @@ class Session:
     def _brief_ages(self):
         g, p = self.g, self.p; L = []
         L.append("THE CALENDAR IS COMPRESSED: this one war stands for the years 0 to %d (%d game hours; a game day is about %.1f years). The year shows in every observation." % (A.CAL_YEARS, A.CAL_HOURS, A.CAL_YEARS / (A.CAL_HOURS / 24.0)))
+        if A.CURVE:
+            y0 = 0; rows = []
+            for y1, w in A.CURVE: rows.append("years %d-%d: hours %d-%d, %.2f years a day" % (y0, y1, A.tick_of(y0), A.tick_of(y1), 24.0 * (y1 - y0) / max(1, A.tick_of(y1) - A.tick_of(y0)))); y0 = y1
+            L.append("THE YEARS DO NOT PASS EVENLY: the early centuries go by in big steps, the last ones in detail (%s). Marching, fighting, supply, building, income and upkeep go by the HOUR as always. "
+                     "What is counted in years goes by the YEAR: people, integration, unrest, the locals, policy locks, seeping knowledge, and discoveries (a discovery takes the same years whenever you begin it, "
+                     "so fewer hours and a proportionally lower price in the early centuries; the hours and prices quoted below are for an even calendar, api.tree shows yours now). "
+                     "So an early century gives you few hours to march and fight in, a late one many. api.year is the year now." % "; ".join(rows))
         L.append("AGES: everyone starts in the ancient world. You can raise only %s. Every other kind of unit, bigger forts, ships, aircraft, missiles and satellites must be DISCOVERED, "
                  "in the order the tree below allows: `research <discovery>` (uses one of your %d research slots; res cost and hours by age: %s; from the %s age on also strategic resources: %s). "
                  "Strategic resources a discovery needs and you do not have are bought abroad at %d res each, automatically (for discoveries only, not for units or upgrades). "

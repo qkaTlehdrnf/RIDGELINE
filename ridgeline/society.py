@@ -12,7 +12,7 @@ from . import data as D, ages as A
 AXES = D.POLICIES
 
 
-def dt_years(): return 24.0 * A.CAL_YEARS / A.CAL_HOURS
+def dt_years(tick=0): return 24.0 * A.CAL_YEARS / A.CAL_HOURS * A.pace(tick)
 
 
 def init(g):
@@ -93,8 +93,8 @@ def order_policy(g, pid, ax, opt):
     if row is None: return "no such choice '%s' for %s (%s)" % (opt, ax, ", ".join(r[0] for r in AXES[ax]))
     if row[1] is not None and row[1] not in p.known: return "%s %s needs the discovery %s" % (ax, opt, row[1])
     if p.policy[ax] == opt: return "%s is already %s" % (ax, opt)
-    lock = int(D.POLICY_LOCK * A.CAL_HOURS / A.CAL_YEARS); t0 = p.policy_t.get(ax)
-    if t0 is not None and g.tick - t0 < lock: return "%s was changed in the year %d and cannot change again before the year %d" % (ax, A.year(t0), A.year(t0 + lock) + 1)
+    t0 = p.policy_t.get(ax)
+    if t0 is not None and A.year_f(g.tick) - A.year_f(t0) < D.POLICY_LOCK: return "%s was changed in the year %d and cannot change again before the year %d" % (ax, A.year(t0), A.year(t0) + D.POLICY_LOCK + 1)
     p.policy[ax] = opt; p.policy_t[ax] = g.tick; p.policy_w[ax] = 0.0
     g.event(pid, "policy", "%s policy is now %s; it takes full effect over %d years" % (ax, opt, D.POLICY_PHASE))
     return None
@@ -103,7 +103,7 @@ def order_policy(g, pid, ax, opt):
 def day(g):
     """Once a day, before the day's yields are worked out."""
     if not g.ages: return
-    dt = dt_years(); P = g.provs; sea0 = g.sea0; own = g.owner; pop = g.pop; pop0 = g.pop0; dev = g.dev; integ = g.integ; unrest = g.unrest; pos = g.pos
+    dt = dt_years(g.tick); P = g.provs; sea0 = g.sea0; own = g.owner; pop = g.pop; pop0 = g.pop0; dev = g.dev; integ = g.integ; unrest = g.unrest; pos = g.pos
     fought = set(k for k in g.battles if k < sea0); soc_y = g.soc_y; soc_mp = g.soc_mp
     lcap = D.POP_LOCAL_CAP[min(len(D.POP_LOCAL_CAP) - 1, g.local_era)]
     for i in range(sea0):                                    # peoples under no faction
@@ -167,9 +167,9 @@ def view(g, pid):
     p = g.players[pid]; sea0 = g.sea0
     if not g.ages: return None
     own = [i for i in g.owned[pid] if i < sea0]; n = len(own)
-    lock = int(D.POLICY_LOCK * A.CAL_HOURS / A.CAL_YEARS)
+    yn = A.year_f(g.tick)
     return dict(people=int(p.pop * 1000), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy),
                 phase={ax: round(p.policy_w[ax], 2) for ax in AXES if p.policy_w[ax] < 1.0},
-                can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or g.tick - p.policy_t[ax] >= lock},
+                can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or yn - A.year_f(p.policy_t[ax]) >= D.POLICY_LOCK},
                 health_cost=round(p.health_cost, 1), provinces=n, admin=p.realm["admin"], over=p.realm["over"],
                 integrated=sum(1 for i in own if g.integ[i] >= 1.0), restless=sorted(((round(g.unrest[i], 2), i) for i in own if g.unrest[i] >= 0.5), reverse=True)[:12])

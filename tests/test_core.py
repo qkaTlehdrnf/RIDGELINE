@@ -717,6 +717,20 @@ def test_refusal_code_losses_and_depot_exposure():
     assert api.refusals and api.last_refusal["text"]
 
 
+def test_uneven_calendar():
+    from ridgeline import ages as A, society
+    try:
+        A.set_calendar(57600); A.set_curve(A.CIV)
+        assert A.year(0) == 0 and A.year(57600) == 2000 and abs(A.year_f(A.tick_of(1500)) - 1500) < 1
+        assert A.pace(100) > 3 and A.pace(57000) < 0.3 and A.year(4000) > A.year(57600) - A.year(53600)       # the early hours cover more years
+        assert society.dt_years(100) > 2 * society.dt_years(57000)
+        g = Game("world", seed=1, max_ticks=40); p = g.players[0]
+        h0 = A.hours(p, "iron_working", 0); c0 = A.cost(g, 0, "iron_working")["res"]
+        A.set_curve(None); assert A.hours(p, "iron_working", 0) > 3 * h0 and A.cost(g, 0, "iron_working")["res"] > 3 * c0 and A.pace(5) == 1.0
+    finally:
+        A.set_curve(None); A.set_calendar(9216)
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)

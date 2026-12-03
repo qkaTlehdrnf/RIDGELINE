@@ -108,22 +108,68 @@ def set_calendar(hours):
     NEEDS = tuple(tuple((r, int(round(v * k))) for r, v in row) for row in _BASE[5])
 
 
-def year(tick): return int(tick * CAL_YEARS / CAL_HOURS)
+CURVE = None; _CUM = None        # None: the years pass evenly. Else ((year_to, weight), ...): game hours per year in each stretch of years, in proportion to the weight
+CIV = ((500, 0.33), (1000, 0.5), (1500, 1.0), (1800, 1.6), (1900, 3.0), (2000, 4.5))     # early centuries in big steps, the last ones in detail
+
+
+def set_curve(curve):
+    """Let the years pass unevenly over the same CAL_HOURS (None = evenly). Call after set_calendar and before a Game is made.
+    Everything that is counted in years (people, integration, unrest, locals, policy locks, discoveries, seeping knowledge) follows the year;
+    everything physical (marching, fighting, supply, building, upkeep and income per hour) follows the hour."""
+    global CURVE, _CUM
+    CURVE = tuple((float(y), float(w)) for y, w in curve) if curve else None; _CUM = None
+    if not CURVE: return
+    tot = 0.0; y0 = 0.0
+    for y1, w in CURVE: tot += (y1 - y0) * w; y0 = y1
+    k = CAL_HOURS / tot; rows = []; h = 0.0; y0 = 0.0
+    for y1, w in CURVE:                                # (hour from, hour to, year from, years per hour)
+        h1 = h + (y1 - y0) * w * k; rows.append((h, h1, y0, 1.0 / (w * k))); h = h1; y0 = y1
+    _CUM = tuple(rows)
+
+
+def _row(tick):
+    for r in _CUM:
+        if tick < r[1]: return r
+    return _CUM[-1]
+
+
+def year_f(tick):
+    """The year (a float) at a game hour."""
+    if not _CUM: return tick * CAL_YEARS / float(CAL_HOURS)
+    r = _row(tick); return min(float(CAL_YEARS), r[2] + (tick - r[0]) * r[3])
+
+
+def pace(tick):
+    """How fast the years pass at this hour, compared with an even calendar (1.0 = even; 3 = three times as many years per hour)."""
+    if not _CUM: return 1.0
+    return _row(tick)[3] * CAL_HOURS / float(CAL_YEARS)
+
+
+def tick_of(y):
+    """The first game hour of a year."""
+    if not _CUM: return int(y * CAL_HOURS / float(CAL_YEARS))
+    for h0, h1, y0, ypH in _CUM:
+        if y <= y0 + (h1 - h0) * ypH: return int(h0 + (y - y0) / ypH)
+    return CAL_HOURS
+
+
+def year(tick): return int(year_f(tick))
 
 
 def seeped(p, name): return min(1.0, getattr(p, "seep", None) and p.seep.get(name, 0.0) or 0.0)
 
 
-def hours(p, name):
-    """Hours the discovery still takes this faction: what has seeped in from abroad need not be worked out again."""
-    return max(6, int(round(HOURS[TREE[name][0]] * (1.0 - seeped(p, name)))))
+def hours(p, name, tick=0):
+    """Hours the discovery still takes this faction: what has seeped in from abroad need not be worked out again.
+    On an uneven calendar a discovery takes the same number of YEARS whenever it is begun."""
+    return max(6, int(round(HOURS[TREE[name][0]] * (1.0 - seeped(p, name)) / pace(tick))))
 
 
 def cost(game, pid, name):
     """What the discovery costs this faction now: cheaper for every met faction that already knows it, and cheaper by the share of it that has already seeped in."""
     e = TREE[name][0]; p = game.players[pid]
     k = sum(1 for o in p.met if name in game.players[o].known)
-    f = (1.0 - min(DIFFUSE_MAX, DIFFUSE * k)) * (1.0 - seeped(p, name))
+    f = (1.0 - min(DIFFUSE_MAX, DIFFUSE * k)) * (1.0 - seeped(p, name)) / pace(game.tick)       # uneven calendar: the price follows the hours it takes
     c = dict(res=int(round(COST[e] * f)))
     for r, v in NEEDS[e]: c[r] = int(round(v * f))
     return c
@@ -217,7 +263,7 @@ def finish(game, p, name):
 def leak(game):
     """Once a day: knowledge seeps in from the peoples you have met. Each discovery whose prerequisites you have fills up a little for every met
     faction that has it (more the longer they have had it); the filled share comes off its price and its hours, and at 100% it is yours."""
-    t = game.tick; ps = game.players
+    t = game.tick; ps = game.players; pc = pace(t)
     for p in ps:
         if not p.alive or not hasattr(p, "known_t"): continue
         met = [ps[q] for q in game.met(p.id) if q != p.id and hasattr(ps[q], "known_t")]
@@ -225,9 +271,9 @@ def leak(game):
         busy = set(r[0] for r in p.research)
         for name, v in TREE.items():
             if name in p.known or name in busy or any(r not in p.known for r in v[1]): continue
-            w = min(SEEP_CAP, sum(min(1.0, (t - q.known_t[name]) / SEEP_FULL) for q in met if name in q.known_t))
+            w = min(SEEP_CAP, sum(min(1.0, (t - q.known_t[name]) * pc / SEEP_FULL) for q in met if name in q.known_t))
             if w <= 0: continue
-            x = p.seep[name] = p.seep.get(name, 0.0) + SEEP * w
+            x = p.seep[name] = p.seep.get(name, 0.0) + SEEP * w * pc
             if x >= 1.0:
                 text = finish(game, p, name)
                 p.tech_log.append(dict(t=t, line=name, level=0, ok=True, gain=0.0, text=text, leak=True))
