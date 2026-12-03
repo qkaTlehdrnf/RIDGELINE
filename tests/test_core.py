@@ -703,6 +703,20 @@ def test_front_limit_per_border_province():
     assert s.act("front land max0").startswith("ok") and s.front_cap == 0
 
 
+def test_refusal_code_losses_and_depot_exposure():
+    from ridgeline.iface import PolicyApi
+    g = Game("world", seed=1, max_ticks=50); s = Session(g, 0); p = g.players[0]
+    assert s.last_refusal is None and s.act("recruit zzz").startswith("E")
+    assert s.last_refusal["verb"] == "recruit" and s.last_refusal["code"] == "unknown_unit_zzz"
+    q = next(i for i in g.owned[0] if i < g.sea0 and i != p.capital)
+    g.land_lost(0, q, "rising"); g.land_lost(0, q, "assault", 1)
+    api = PolicyApi(s, {})
+    assert api.losses["by_cause"] == {"rising": 1, "assault": 1} and api.losses["by_taker"] == {g.players[1].faction: 1}
+    assert api.losses["recent"][-1] == dict(tick=g.tick, prov=q, cause="assault", to=g.players[1].faction)
+    assert set(api.city_dist) == set(api.cities) and all("exposed" in v for v in api.depots.values())
+    assert api.refusals and api.last_refusal["text"]
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)

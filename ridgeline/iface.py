@@ -82,7 +82,7 @@ class Session:
         self.no_go = set()          # unexplored provinces that turned out unreachable (water)
         self.neutral_border = []
         self.policy_budget_ms = 25.0; self.policy_hang_s = 120; self.hung = None      # wall-clock limit for one call of tick(api)
-        self.stats = dict(cmds=0, errors=0); self.rejects = {}; self.verbs = {}
+        self.stats = dict(cmds=0, errors=0); self.rejects = {}; self.verbs = {}; self.last_refusal = None
         self.multi = len(game.players) > 2
         self.sources = {}           # installed policy name -> (code, every)
         self.candidates = {}        # strategies a commander has drafted for trials: name -> (code, every)
@@ -707,20 +707,24 @@ class Session:
         for b, d in g.hub[p.id].items(): served[d] = served.get(d, 0) + 1
         for d in sorted(p.depots):
             cap = D.HUB_LOAD_CITY if g.provs[d].city else D.HUB_LOAD
-            ko = p.known_owner; seen = {d}; ring = [d]; dist = None                 # steps to the nearest land you know to be another faction's (1 = next door), looked for up to 3 steps
-            for k in (1, 2, 3):
-                nxt = []
-                for a_ in ring:
-                    for b_ in g.provs[a_].nbrs:
-                        if b_ in seen or b_ >= g.sea0: continue
-                        seen.add(b_); nxt.append(b_)
-                        if ko.get(b_, -1) >= 0 and ko[b_] != p.id: dist = k
-                if dist: break
-                ring = nxt
+            dist = self.foreign_dist(d)
             out[d] = dict(share=round(p.depots[d], 3), weight=p.depot_want.get(d, 0.0), opens_in=p.depot_build.get(d, 0), serves=served.get(d, 0),
                           load=round(g.load[p.id].get(d, 0.0), 1), capacity=cap, output=round(g.throttle[p.id].get(d, 1.0), 2), city=bool(g.provs[d].city),
-                          res_held=int(p.res * p.depots[d]), foreign_dist=dist)
+                          res_held=int(p.res * p.depots[d]), foreign_dist=dist, exposed=dist == 1)
         return out
+
+    def foreign_dist(self, d):
+        """Steps from province d to the nearest land you know to be another faction's (1 = next door), looked for up to 3 steps; None = further."""
+        g, p = self.g, self.p; ko = p.known_owner; seen = {d}; ring = [d]
+        for k in (1, 2, 3):
+            nxt = []
+            for a_ in ring:
+                for b_ in g.provs[a_].nbrs:
+                    if b_ in seen or b_ >= g.sea0: continue
+                    seen.add(b_); nxt.append(b_)
+                    if ko.get(b_, -1) >= 0 and ko[b_] != p.id: return k
+            ring = nxt
+        return None
 
     def army_view(self, level=0):
         """The state of this faction's own army and supply, at the detail asked for.
@@ -803,6 +807,7 @@ class Session:
             except CmdError as ex:
                 self.stats["errors"] += 1; out.append("E%d %s: %s" % (n, line.split()[0], ex))
                 key = "%s: %s" % (vb, re.sub(r"\d+", "N", str(ex)))[:90]
+                self.last_refusal = dict(verb=vb, code=re.sub(r"[^a-z]+", "_", re.sub(r"\d+", "", str(ex).lower())).strip("_")[:48], text=str(ex)[:160])
                 if key in self.rejects or len(self.rejects) < 200: self.rejects[key] = self.rejects.get(key, 0) + 1
             except Exception as ex:
                 self.stats["errors"] += 1; out.append("E%d %s: bad syntax (%s)" % (n, line.split()[0], type(ex).__name__))
@@ -1370,7 +1375,14 @@ class PolicyApi:
                           api.units rows also have dom (0 land, 1 sea, 2 air), base (aircraft: its base province), at_sea (True for ships and for troops on transports; their prov is then a sea zone id, which is in api.sea, not in api.provs)
     api.mem               dict kept between calls
     api.model             learned parameters loaded from a JSON file for this side ({} if none); see tools/fit_battle_model.py
-    api.cmd(line)         run a command line, returns the result text
+    api.cmd(line)         run a command line, returns the result text ("ok N" or lines "E<n> <verb>: <reason>")
+    api.last_refusal      None, or dict(verb, code, text) for the last command of yours that was refused: code is the reason with numbers removed and
+                          words joined by _ (the same refusal always gives the same code), text is the full reason.
+    api.refusals          {"<verb>: <reason with numbers as N>": times refused so far in this war}
+    api.losses            dict(by_cause {assault, rising, cut_off, handed_over: provinces}, by_taker {faction: provinces}, recent [dict(tick, prov, cause, to)] last 40)
+                          your own record of land lost: a rising is the province's people throwing off your rule (see UNREST), cut_off is land cut from all your depots.
+    api.city_dist         {city of yours: steps to the nearest land you know to be another faction's (1, 2, 3, None = further)}, the same measure as api.depots foreign_dist;
+                          api.depots[d]['exposed'] is True when that distance is 1.
     api.q(text)           run a query            api.path(a, b)  list of provinces or None
     """
 
@@ -1389,6 +1401,12 @@ class PolicyApi:
         self.owner_name = {i: g.players[o].faction for i, o in p.known_owner.items() if o >= 0 and o != p.id}
         self.marks = {c: s["mark"] for c, s in p.stats.items()}; self.refit_cost = {c: g.refit_cost(p.id, c) for c in p.stats}
         self.cities = sorted(i for i in g.owned[p.id] if i < g.sea0 and g.provs[i].city)
+        self.city_dist = {i: sess.foreign_dist(i) for i in self.cities}
+        ll = getattr(p, "lost_land", {}); by_c = {}; by_t = {}
+        for (c, t), n in ll.items():
+            by_c[c] = by_c.get(c, 0) + n
+            if t: by_t[t] = by_t.get(t, 0) + n
+        self.losses = dict(by_cause=by_c, by_taker=by_t, recent=[dict(tick=t, prov=q, cause=c, to=to or None) for t, q, c, to in getattr(p, "lost_recent", [])])
         self.old_units = sum(1 for u in g.punits[p.id].values() if u.st is not p.stats[u.type])
         self.economy = sess.economy_view(); kd = p.known_dev; self.people = SOC.view(g, pid)
         self.links = [[a_, b_, l_] for (a_, b_), l_ in sorted(p.known_link.items())]; self.link_rules = dict(road=dict(res=D.ROAD_COST, hours=D.ROAD_HOURS, speed=D.ROAD_MOVE, supply_step=D.ROAD_HOP, keep=D.ROAD_KEEP, needs=D.LINK_NEED["road"]), rail=dict(res=D.RAIL_COST, steel=D.RAIL_NEED[1], hours=D.RAIL_HOURS, speed=D.RAIL_MOVE, supply_step=D.RAIL_HOP, keep=D.RAIL_KEEP, needs=D.LINK_NEED["rail"]), river_factor=D.LINK_RIVER)
@@ -1442,6 +1460,10 @@ class PolicyApi:
         if s.calls_left <= 0 or s.call_req is not None: return False
         s.call_req = str(why)[:400]; return True
     def cmd(self, line): return self._s.act(line)
+    @property
+    def last_refusal(self): return self._s.last_refusal
+    @property
+    def refusals(self): return dict(self._s.rejects)
     def q(self, text): return self._s.query(text)
     def path(self, a, b): return self._s.known_path(a, b)
 

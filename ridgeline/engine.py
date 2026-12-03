@@ -57,6 +57,7 @@ class Player:
         self.events = []; self.throttle = {}; self.groups = {}
         self.supplied = set(); self.income = 0.0; self.upkeep = 0.0; self.mp_income = 0.0
         self.kills = 0; self.losses = 0; self.n_units = 0
+        self.lost_land = {}; self.lost_recent = []      # provinces lost: {(cause, taker faction or ''): count}; the last 40 as (tick, province, cause, taker)
         self.explored = set()                        # provinces ever seen: the only part of the map this player knows
         self.alive = True; self.known_caps = {}      # other players' capitals found so far {pid: prov}
         self.bank = {k: 0.0 for k in D.STRAT}      # stockpiles of the special resources (res stays in self.res)
@@ -319,6 +320,12 @@ class Game:
         for u in self.pos[prov]:
             if u.owner != owner and (u.owner, owner) not in self.peace: return True
         return False
+
+    def land_lost(self, old, q, cause, to=-1):
+        """Keep the loser's own record of a province lost: cause is assault, rising, cut_off or handed_over."""
+        p = self.players[old]; name = self.players[to].faction if to >= 0 else ""
+        ll = p.__dict__.setdefault("lost_land", {}); ll[(cause, name)] = ll.get((cause, name), 0) + 1
+        lr = p.__dict__.setdefault("lost_recent", []); lr.append((self.tick, q, cause, name)); del lr[:-40]
 
     def event(self, pid, kind, text, key=None, gap=48):
         p = self.players[pid]
@@ -750,7 +757,7 @@ class Game:
                 for k, v in d.items():
                     if k.startswith("P"):
                         i = int(k[1:]); self._set_owner(i, y.id); self.stock[i] *= 0.25
-                        self.event(y.id, "took", "P%d handed over by %s" % (i, x.faction)); self.event(x.id, "lostprov", "P%d handed over to %s" % (i, y.faction))
+                        self.event(y.id, "took", "P%d handed over by %s" % (i, x.faction)); self.event(x.id, "lostprov", "P%d handed over to %s" % (i, y.faction)); self.land_lost(x.id, i, "handed_over", y.id)
                     else: self._res_add(x, k, -v); self._res_add(y, k, v)
             if land and key not in self.pacts:                # time to march out: a short truce comes with any land that changes hands by agreement
                 self.pacts[key] = dict(since=self.tick, until=self.tick + D.TRUCE_HOURS, ends=None, by=None, truce=True); self._peace()
@@ -1627,6 +1634,7 @@ class Game:
             if o >= 0 and any(u.owner != o and u.type != "rec" and not u.st["dom"] for u in pos[i]): continue
             self._set_owner(i, o)
             if o < 0: self.local[i] = self.local0[i] * D.LOCAL_HEAL
+            self.land_lost(old, i, "cut_off", o)
             self.event(old, "cut", "P%d, cut off from you for %d years, has gone its own way" % (i, D.LOCAL_CUT), key="cutlost", gap=24)
             if o >= 0: self.event(o, "locals", "the people of P%d, cut off from %s, have joined you" % (i, self.players[old].faction), key="joined", gap=24)
 
@@ -1659,7 +1667,7 @@ class Game:
             if old >= 0 and (side, old) in self.access: self._access_end(side, old)
             self.event(side, "took", "P%d" % q)
             if old >= 0:
-                self.event(old, "lostprov", "P%d" % q)
+                self.event(old, "lostprov", "P%d" % q); self.land_lost(old, q, "assault", side)
                 for b in pr.nbrs:                                # the neighbours' flank is suddenly open
                     if self.owner[b] == old:
                         for u in self.pos[b]:

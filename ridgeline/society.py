@@ -156,6 +156,7 @@ def day(g):
     for i, o in revolts:
         if own[i] != o or any(u.owner == o and u.type != "rec" for u in pos[i]): continue
         g._set_owner(i, -1); g.local[i] = g.local0[i] * D.REVOLT_MILITIA; pop[i] *= 1.0 - D.POP_REVOLT
+        g.land_lost(o, i, "rising")
         g.event(o, "revolt", "P%d has risen and thrown off your rule" % i, key="revolt%d" % i, gap=24)
         for b in P[i].nbrs:
             if b < sea0 and own[b] == o and integ[b] < 1.0: unrest[b] = min(0.99, unrest[b] + D.REVOLT_SPREAD)
