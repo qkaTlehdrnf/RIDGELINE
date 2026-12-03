@@ -14,7 +14,10 @@ html,body{margin:0;height:100%;background:#0d1117;color:#e6edf3;font:14px/1.35 -
 #wrap{display:flex;flex-direction:column;height:100%}
 #top{padding:8px 12px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #top b{font-size:15px}#day{font-variant-numeric:tabular-nums;color:#9da7b3;white-space:nowrap}
-#mapbox{position:relative;flex:0 0 46%;min-height:150px;touch-action:none;background:#0a1622}
+#mapbox{position:relative;flex:0 0 62%;min-height:150px;touch-action:none;background:#0a1622;overflow:hidden}
+#zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#zb button{width:40px;min-width:40px;height:40px;padding:0;font-size:20px;background:rgba(33,38,45,.9)}
+body.wide #mapbox{flex:1 1 0}body.wide #list,body.wide #legend,body.wide #stats{display:none}
+@media(min-width:900px){#wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%}#top{grid-column:1/3}#mapbox{grid-column:1;grid-row:2;min-height:0}#ctl{grid-column:1;grid-row:3}#legend{grid-column:1;grid-row:4;padding-bottom:8px}#stats{grid-column:2;grid-row:3/5;padding-top:8px}#list{grid-column:2;grid-row:2;border-top:0;border-left:1px solid #21262d;font-size:14px}body.wide #wrap{grid-template-columns:minmax(0,1fr) 0}}
 canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 #tip{position:absolute;left:8px;top:8px;max-width:75%;background:rgba(13,17,23,.88);border:1px solid #30363d;border-radius:8px;padding:6px 9px;font-size:13px;display:none}
 #ev{position:absolute;left:8px;bottom:6px;right:8px;font-size:12px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
@@ -24,16 +27,16 @@ button.on{background:#1f6feb;border-color:#1f6feb}
 input[type=range]{flex:1;height:32px;accent-color:#58a6ff}
 #stats{padding:0 12px 4px;color:#9da7b3;font-size:12.5px;font-variant-numeric:tabular-nums}
 #list{flex:1 1 0;overflow-y:auto;padding:2px 12px 10px;font-size:13px;border-top:1px solid #21262d;-webkit-overflow-scrolling:touch}
-.row{display:flex;align-items:center;gap:8px;padding:3px 0}.sw{width:12px;height:12px;border-radius:3px;flex:none}
-.row span.n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row span.v{color:#9da7b3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:flex;align-items:center;gap:2px 8px;padding:4px 0;flex-wrap:wrap}.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.row span.n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row span.v{color:#9da7b3;font-variant-numeric:tabular-nums;flex:1 1 100%;padding-left:20px;font-size:12.5px}
 .dead{opacity:.45;text-decoration:line-through}.sel{background:#161b22;border-radius:6px}
 #legend{font-size:11.5px;color:#9da7b3;padding:0 12px 4px}
 </style></head><body><div id="wrap">
 <div id="top"><b>__TITLE__</b><span id="day"></span></div>
-<div id="mapbox"><canvas id="c"></canvas><div id="tip"></div><div id="ev"></div></div>
-<div id="ctl"><button id="play">▶</button><input id="sl" type="range" min="0" value="0"><button id="spd">1x</button><button id="fit">⤢</button></div>
+<div id="mapbox"><canvas id="c"></canvas><div id="tip"></div><div id="ev"></div><div id="zb"><button id="zi">+</button><button id="zo">−</button><button id="fit">⤢</button><button id="wide">☰</button></div></div>
+<div id="ctl"><button id="play">▶</button><input id="sl" type="range" min="0" value="0"><button id="spd">1x</button></div>
 <div id="stats"></div>
-<div id="legend">점 = 그 지역의 유닛 수, 빨간 고리 = 돌격 중, 흰 네모 = 보급 거점, 주황 마름모 = 도시(클수록 산출이 큼, 확대하면 이름), ★ = 수도, 연한 갈색 선 = 도로, 검고 흰 점선 = 철도. 지도는 끌고 두 손가락으로 확대, 지역이나 진영을 누르면 자세히.</div>
+<details id="legend"><summary>지도 보는 법</summary>점 = 그 지역의 유닛 수, 빨간 고리 = 돌격 중, 흰 네모 = 보급 거점, 주황 마름모 = 도시(클수록 산출이 큼, 확대하면 이름), ★ = 수도, 연한 갈색 선 = 도로, 검고 흰 점선 = 철도. 지도는 끌어서 옮기고 두 손가락, 휠, + − 단추로 확대합니다. ⤢ = 화면에 꽉 채움과 세계 전체 보기 전환, ☰ = 목록 숨기고 지도만 크게. 지역이나 진영을 누르면 자세히 나옵니다.</details>
 <div id="list"></div></div>
 <script>
 function PF(v){v=v*1000;return v>=1e8?(v/1e8).toFixed(1)+'억':v>=1e4?Math.round(v/1e4).toLocaleString()+'만':Math.round(v)+''}
@@ -42,7 +45,7 @@ function POLK(s){return s.split('/').map(x=>POLW[x]).filter(Boolean).join(', ')}
 
 const DATA=__DATA__;
 const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
-const GW=DATA.gw,GH=DATA.gh,P=DATA.px.length,NF=DATA.factions.length,F=DATA.t.length;
+const RES=DATA.res||1,GW=DATA.gw,GH=DATA.gh,P=DATA.px.length,NF=DATA.factions.length,F=DATA.t.length;
 const cellsB=b64(DATA.cells),cells=new Int16Array(cellsB.buffer);
 const cnt=b64(DATA.counts);                       // F x P unit counts (0-255, x COUNT_DIV)
 const COL=DATA.colors;const land=DATA.land;
@@ -54,24 +57,27 @@ let fr=0,playing=false,speed=1,sel=-1,selP=-1,cam={x:GW/2,y:GH/2,s:1},lastPaint=
 function paintMap(){const o=own[fr],d=img.data;for(let i=0;i<GW*GH;i++){const p=cells[i];let r=10,g=22,b=34;if(p>=0&&land[p]){const w=o[p];if(w<0){r=58;g=62;b=66}else{const k=COL[w];r=k[0];g=k[1];b=k[2];if(sel>=0&&w!==sel){r=r*.3+30;g=g*.3+32;b=b*.3+34}}
  const x=i%GW;if((x+1<GW&&cells[i+1]!==p&&cells[i+1]>=0&&o[cells[i+1]]!==w)||(i+GW<GW*GH&&cells[i+GW]!==p&&cells[i+GW]>=0&&o[cells[i+GW]]!==w)){r*=.45;g*=.45;b*=.45}}
  d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=255}octx.putImageData(img,0,0);lastPaint=fr;lastSel=sel}
-function fit(){const w=box.clientWidth,h=box.clientHeight;cam.s=Math.min(w/GW,h/GH);cam.x=GW/2;cam.y=GH/2}
+let cover=true;function fit(){const w=box.clientWidth,h=box.clientHeight;cam.s=cover?Math.max(w/GW,h/GH):Math.min(w/GW,h/GH);cam.x=GW/2;cam.y=GH/2}
 function resize(){const r=devicePixelRatio||1;c.width=box.clientWidth*r;c.height=box.clientHeight*r;draw()}
 function sx(x){return (x-cam.x)*cam.s+box.clientWidth/2}function sy(y){return (y-cam.y)*cam.s+box.clientHeight/2}
-function draw(){if(lastPaint!==fr||lastSel!==sel)paintMap();const r=devicePixelRatio||1,w=box.clientWidth,h=box.clientHeight;ctx.setTransform(r,0,0,r,0,0);ctx.fillStyle='#0a1622';ctx.fillRect(0,0,w,h);
- ctx.imageSmoothingEnabled=cam.s<3;ctx.drawImage(off,sx(0),sy(0),GW*cam.s,GH*cam.s);
- ctx.strokeStyle='rgba(70,150,235,.9)';ctx.lineWidth=Math.max(1,cam.s*.35);ctx.lineJoin='round';for(const rv of DATA.rivers||[]){ctx.beginPath();for(let i=0;i<rv.length;i+=2){const x=sx(rv[i]),y=sy(rv[i+1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
- const base=fr*P,o=own[fr],k=Math.max(.6,Math.min(3,cam.s*.9));
+function draw(){const cs=cam.s*2/RES;if(lastPaint!==fr||lastSel!==sel)paintMap();const r=devicePixelRatio||1,w=box.clientWidth,h=box.clientHeight;ctx.setTransform(r,0,0,r,0,0);ctx.fillStyle='#0a1622';ctx.fillRect(0,0,w,h);
+ ctx.imageSmoothingEnabled=cam.s<1;ctx.drawImage(off,sx(0),sy(0),GW*cam.s,GH*cam.s);
+ ctx.strokeStyle='rgba(70,150,235,.9)';ctx.lineWidth=Math.max(1,cs*.35);ctx.lineJoin='round';for(const rv of DATA.rivers||[]){ctx.beginPath();for(let i=0;i<rv.length;i+=2){const x=sx(rv[i]),y=sy(rv[i+1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+ const base=fr*P,o=own[fr],k=Math.max(.6,Math.min(3,cs*.9));
  {const LK=DATA.links||[];if(LK.length){const tt=DATA.t[fr];let j=-1;while(j+1<LK.length&&LK[j+1][0]<=tt)j++;if(j>=0){const r=LK[j];for(const lv of [1,2]){ctx.beginPath();for(let i=1;i<r.length;i+=3){if(r[i+2]!==lv)continue;ctx.moveTo(sx(DATA.px[r[i]]),sy(DATA.py[r[i]]));ctx.lineTo(sx(DATA.px[r[i+1]]),sy(DATA.py[r[i+1]]))}
-   if(lv===1){ctx.setLineDash([]);ctx.strokeStyle='rgba(235,205,150,.9)';ctx.lineWidth=Math.max(.8,cam.s*.25);ctx.stroke()}else{ctx.setLineDash([]);ctx.strokeStyle='#111';ctx.lineWidth=Math.max(1.6,cam.s*.5);ctx.stroke();ctx.setLineDash([Math.max(2,cam.s),Math.max(2,cam.s)]);ctx.strokeStyle='#f2f2f2';ctx.lineWidth=Math.max(.8,cam.s*.25);ctx.stroke();ctx.setLineDash([])}}}}}
+   if(lv===1){ctx.setLineDash([]);ctx.strokeStyle='rgba(235,205,150,.9)';ctx.lineWidth=Math.max(.8,cs*.25);ctx.stroke()}else{ctx.setLineDash([]);ctx.strokeStyle='#111';ctx.lineWidth=Math.max(1.6,cs*.5);ctx.stroke();ctx.setLineDash([Math.max(2,cs),Math.max(2,cs)]);ctx.strokeStyle='#f2f2f2';ctx.lineWidth=Math.max(.8,cs*.25);ctx.stroke();ctx.setLineDash([])}}}}}
  for(let p=0;p<P;p++){const n=cnt[base+p];if(!n||!land[p])continue;const x=sx(DATA.px[p]),y=sy(DATA.py[p]);if(x<-9||y<-9||x>w+9||y>h+9)continue;const rad=k*(0.35+Math.sqrt(n*DATA.div)*.2);
   ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fillStyle=(sel>=0&&o[p]!==sel)?'rgba(255,255,255,.2)':'rgba(255,255,255,.75)';ctx.fill();ctx.lineWidth=.5;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke()}
  const bt=DATA.battles[fr]||[];ctx.strokeStyle='#ff3b30';ctx.lineWidth=Math.max(1.5,k);for(const p of bt){ctx.beginPath();ctx.arc(sx(DATA.px[p]),sy(DATA.py[p]),4+3*k,0,7);ctx.stroke()}
  const dp=DATA.depots[Math.min(DATA.depots.length-1,fr)]||[];for(let f=0;f<NF;f++){const m=dp[f]||{};for(const d in m){const x=sx(DATA.px[d]),y=sy(DATA.py[d]),q=5+2.5*k;ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.fillRect(x-q/2,y-q/2,q,q);ctx.strokeRect(x-q/2,y-q/2,q,q)}}
- {const q0=2.2+1.6*k;let q=q0;ctx.lineWidth=1;ctx.strokeStyle='#1a1205';ctx.fillStyle='#ff9f0a';const CY=DATA.city||[];let row=null;if(CY.length){const tt=DATA.t[fr];let j=0;while(j+1<CY.length&&CY[j+1][0]<=tt)j++;row=CY[j]}
+ {const q0=1.5+1.0*k;let q=q0;ctx.lineWidth=1;ctx.strokeStyle='#1a1205';ctx.fillStyle='#ff9f0a';const CY=DATA.city||[];let row=null;if(CY.length){const tt=DATA.t[fr];let j=0;while(j+1<CY.length&&CY[j+1][0]<=tt)j++;row=CY[j]}
   for(let ci=0;ci<(DATA.cities||[]).length;ci++){const c=DATA.cities[ci];const x=sx(DATA.px[c]),y=sy(DATA.py[c]);if(x<-9||y<-9||x>w+9||y>h+9)continue;if(row)q=q0*(0.55+0.5*Math.sqrt(Math.max(0,row[ci+1])/DATA.cityRef));ctx.beginPath();ctx.moveTo(x,y-q);ctx.lineTo(x+q,y);ctx.lineTo(x,y+q);ctx.lineTo(x-q,y);ctx.closePath();ctx.fill();ctx.stroke()}
-  q=q0;if(cam.s>=5){ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.fillStyle='#ffd9a0';for(const c of DATA.cities||[]){const nm=DATA.names[c];if(!nm)continue;const x=sx(DATA.px[c]),y=sy(DATA.py[c]);if(x<-40||y<-9||x>w+40||y>h+9)continue;ctx.strokeText(nm,x,y+q+1);ctx.fillText(nm,x,y+q+1)}}}
+  q=q0;if(cs>=5){ctx.font='10px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.fillStyle='#ffd9a0';for(const c of DATA.cities||[]){const nm=DATA.names[c];if(!nm)continue;const x=sx(DATA.px[c]),y=sy(DATA.py[c]);if(x<-40||y<-9||x>w+40||y>h+9)continue;ctx.strokeText(nm,x,y+q+1);ctx.fillText(nm,x,y+q+1)}}}
  ctx.fillStyle='#ffd60a';ctx.fillStyle='#b8860b';ctx.font=(5+2.5*k)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';for(let f=0;f<NF;f++){const cp=DATA.capitals[f];if(o[cp]===f)ctx.fillText('★',sx(DATA.px[cp]),sy(DATA.py[cp]))}
  {const st=DATA.side[Math.min(DATA.side.length-1,fr)]||{};for(const z of st.sea||[]){const x=sx(DATA.px[z[0]]),y=sy(DATA.py[z[0]]),q=(z[2]===1?3:2)+1.2*k+Math.sqrt(z[3])*.5,cl=COL[z[1]];ctx.fillStyle='rgb('+cl.join(',')+')';ctx.strokeStyle=z[2]===1?'#fff':'#000';ctx.lineWidth=1;ctx.beginPath();if(z[2]===1){ctx.moveTo(x,y-q);ctx.lineTo(x+q,y);ctx.lineTo(x,y+q);ctx.lineTo(x-q,y)}else if(z[2]===2){ctx.moveTo(x,y-q);ctx.lineTo(x+q,y+q);ctx.lineTo(x-q,y+q)}else ctx.rect(x-q*.7,y-q*.7,q*1.4,q*1.4);ctx.closePath();ctx.fill();ctx.stroke()}}
+ {const n=new Float64Array(NF),ax=new Float64Array(NF),ay=new Float64Array(NF);for(let p=0;p<P;p++){const f=o[p];if(f>=0&&land[p]){n[f]++;ax[f]+=DATA.px[p];ay[f]+=DATA.py[p]}}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';for(let f=0;f<NF;f++){if(n[f]<6)continue;const cx=ax[f]/n[f],cy=ay[f]/n[f];let bp=-1,bd=1e18;for(let p=0;p<P;p++){if(o[p]!==f||!land[p])continue;const d=(DATA.px[p]-cx)**2+(DATA.py[p]-cy)**2;if(d<bd){bd=d;bp=p}}
+   const fs=Math.max(10,Math.min(30,Math.sqrt(n[f])*cs*.55));const x=sx(DATA.px[bp]),y=sy(DATA.py[bp]);if(x<-60||y<-20||x>w+60||y>h+20)continue;ctx.font='600 '+fs+'px sans-serif';ctx.lineWidth=Math.max(2.5,fs/5);ctx.strokeStyle='rgba(0,0,0,.7)';ctx.fillStyle=(sel>=0&&sel!==f)?'rgba(255,255,255,.35)':'#fff';ctx.strokeText(DATA.factions[f],x,y);ctx.fillText(DATA.factions[f],x,y)}}
  if(selP>=0){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx(DATA.px[selP]),sy(DATA.py[selP]),9,0,7);ctx.stroke()}
  ui()}
 const ERA=['고대','중세','화약','산업','세계대전','현대','우주'];
@@ -86,7 +92,9 @@ function ui(){const t=DATA.t[fr];document.getElementById('day').textContent=Math
 const sl=document.getElementById('sl');sl.max=F-1;sl.oninput=()=>{fr=+sl.value;draw()};
 const pb=document.getElementById('play');pb.onclick=()=>{playing=!playing;if(playing&&fr>=F-1)fr=0;pb.textContent=playing?'❚❚':'▶';pb.classList.toggle('on',playing)};
 const sb=document.getElementById('spd');sb.onclick=()=>{speed=speed===1?2:speed===2?4:speed===4?.5:1;sb.textContent=speed+'x'};
-document.getElementById('fit').onclick=()=>{fit();draw()};
+document.getElementById('fit').onclick=()=>{cover=!cover;fit();draw()};const zc=k=>{const r=box.getBoundingClientRect();zoom(k,r.left+r.width/2,r.top+r.height/2);draw()};document.getElementById('zi').onclick=()=>zc(1.5);document.getElementById('zo').onclick=()=>zc(1/1.5);document.getElementById('wide').onclick=()=>{document.body.classList.toggle('wide');resize()};
+document.getElementById('zb').addEventListener('pointerdown',e=>e.stopPropagation());
+addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();pb.click()}else if(e.key==='ArrowRight'&&fr<F-1){fr++;sl.value=fr;draw()}else if(e.key==='ArrowLeft'&&fr>0){fr--;sl.value=fr;draw()}else if(e.key==='+'||e.key==='=')zc(1.5);else if(e.key==='-')zc(1/1.5)});
 document.getElementById('list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const f=+r.dataset.f;sel=sel===f?-1:f;draw()};
 let acc=0,last=0;function loop(ts){if(playing){acc+=(ts-last)*speed;const step=250;while(acc>step){acc-=step;if(fr<F-1){fr++;sl.value=fr}else{playing=false;pb.textContent='▶';pb.classList.remove('on')}}draw()}last=ts;requestAnimationFrame(loop)}
 // touch / mouse: drag to pan, pinch or wheel to zoom, tap to inspect
@@ -97,7 +105,7 @@ box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=p
 function up(e){if(pts.has(e.pointerId)&&pts.size===1&&moved<8){const r=box.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-box.clientWidth/2)/cam.s+cam.x),y=Math.floor((e.clientY-r.top-box.clientHeight/2)/cam.s+cam.y);
  const p=(x>=0&&y>=0&&x<GW&&y<GH)?cells[y*GW+x]:-1;selP=(p>=0&&land[p]&&p!==selP)?p:-1;draw()}pts.delete(e.pointerId);pd=0}
 box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
-function zoom(k,px,py){const r=box.getBoundingClientRect(),mx=px-r.left-box.clientWidth/2,my=py-r.top-box.clientHeight/2,wx=mx/cam.s+cam.x,wy=my/cam.s+cam.y;cam.s=Math.max(.2,Math.min(24,cam.s*k));cam.x=wx-mx/cam.s;cam.y=wy-my/cam.s}
+function zoom(k,px,py){const r=box.getBoundingClientRect(),mx=px-r.left-box.clientWidth/2,my=py-r.top-box.clientHeight/2,wx=mx/cam.s+cam.x,wy=my/cam.s+cam.y;cam.s=Math.max(.2,Math.min(48,cam.s*k));cam.x=wx-mx/cam.s;cam.y=wy-my/cam.s}
 box.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY);draw()},{passive:false});
 addEventListener('resize',()=>{resize()});fit();resize();requestAnimationFrame(loop);
 </script></body></html>"""
@@ -119,7 +127,7 @@ def main():
     h = R.read_header(src + ".rlr"); side = json.load(open(src + ".json")); sc = h["scene"]; gw, gh = sc["gw"], sc["gh"]; nf = len(h["factions"]); P = len(sc["provs"])
     with open(src + ".rlr", "rb") as f:
         f.seek(h["cells"][0]); cells = np.frombuffer(zlib.decompress(f.read(h["cells"][1])), np.int16).reshape(gh, gw)
-    k = 2; small = cells[::k, ::k]                                   # half resolution is plenty for a phone
+    k = int(opt("--shrink", 1)); small = cells[::k, ::k]             # 1 = the map at the engine's full resolution; 2 = half (smaller file)
     pcell = np.full(P, -1)
     T = []; counts = []; changes = []; battles = []; events = []; prev = None; owner0 = None; evbuf = []; names = {}
     for t, ids, cols, prov, vis, shots, meta, G in R.frames(src + ".rlr"):
@@ -150,7 +158,7 @@ def main():
             deg = 360.0 / gw
             rivers = [[round(v, 1) for lat, lon in line for v in ((lon + 180.0) / deg / k, (W.LAT_N - lat) / deg / k)] for line in W.RIVERS.values()]
     except Exception: pass
-    data = dict(rivers=rivers, gw=gw // k, gh=gh // k, cells=base64.b64encode(small.astype("<i2").tobytes()).decode(), factions=h["factions"],
+    data = dict(res=k, rivers=rivers, gw=gw // k, gh=gh // k, cells=base64.b64encode(small.astype("<i2").tobytes()).decode(), factions=h["factions"],
                 models=[("Opus" if "opus" in x else "Haiku" if "haiku" in x else x) for x in ml], colors=colors(nf),
                 px=[round(p["cx"] / k, 1) for p in sc["provs"]], py=[round(p["cy"] / k, 1) for p in sc["provs"]], land=[int(p["terrain"] != "water") for p in sc["provs"]],
                 names={str(p["id"]): p["name"] for p in sc["provs"] if p.get("name")}, capitals=sc["capitals"], cities=side.get("cities") or [p["id"] for p in sc["provs"] if p.get("city")], city=side.get("city") or [], links=side.get("links") or [], cityRef=max(1.0, float(np.median([v for r in (side.get("city") or [[0, 1]])[:1] for v in r[1:]] or [1]))), t=T, owner0=owner0, changes=changes,
