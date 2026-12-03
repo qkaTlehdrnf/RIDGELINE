@@ -11,3 +11,10 @@
  war hour 19200 of 57600, 109897 units
  call amazonia hour 19200 (year 666) #1: Checkpoint t19200: upkeep_units 553 of income 8043, old units 1511/6543, net 677 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 21600 of 57600, 126702 units
+ war hour 24000 of 57600, 137533 units
+ war hour 26400 of 57600, 149957 units
+ war hour 28800 of 57600, 154397 units
+ call austral hour 28800 (year 1000) #2: Scheduled mid-war review year 1000: 165 provinces, age great-war, income 1752. | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call haedong hour 28800 (year 1000) #2: Scheduled review (year 1000): own 296 (peak 296), units 4569, net 1840, res 9861 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 30000 (year 1041) #2: Scheduled review year 1041: provinces 519 (peak 551), units 29391, age great-war | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 31200 of 57600, 159479 units
