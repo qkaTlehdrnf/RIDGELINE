@@ -27,7 +27,7 @@ def main():
     seed = int(opt("--seed", 1)); hours = int(opt("--hours", 2400)); out = opt("--out", "runs/replays/war"); pol = opt("--pol-dir", "runs/league_world"); top = int(opt("--gen", 10 ** 6)); every = int(opt("--every", 1))
     from ridgeline.worldgen import gen_world
     if "--calendar" in a: A.set_calendar(int(opt("--calendar", 9216)))      # game hours that stand for the 2,000 years (default 9216)
-    if opt("--curve", "") == "civ": A.set_curve(A.CIV)                      # the years pass unevenly: early centuries in big steps, the last ones in detail
+    if opt("--curve", "") in A.CURVES: A.set_curve(opt("--curve", ""))                      # the years pass unevenly: early centuries in big steps, the last ones in detail
     import league as LG
     factions = tuple(w[0] for w in D.WORLD); bm = os.path.join(ROOT, "policies", "model.json"); used = []
     ck = out + ".ckpt"; back = None; rw = None            # the war is written to disk every 2,400 hours; started again with the same command it goes on from there

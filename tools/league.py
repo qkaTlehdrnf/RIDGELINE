@@ -403,7 +403,7 @@ def main():
     if "--calendar" in a:
         from ridgeline import ages as _A
         _A.set_calendar(int(opt("--calendar", 9216)))             # game hours that stand for the 2,000 years
-        if opt("--curve", "") == "civ": _A.set_curve(_A.CIV)       # the years pass unevenly: early centuries in big steps, the last ones in detail
+        if opt("--curve", "") in _A.CURVES: _A.set_curve(opt("--curve", ""))       # the years pass unevenly: early centuries in big steps, the last ones in detail
     max_ticks = int(opt("--max-ticks", 3000)); bmodel = os.path.join(ROOT, "policies", "model.json")
     Session.CALL_EVERY = int(opt("--call-every", 0)); Session.CALL_MODE = opt("--call-mode", "ask")      # every so many years each living faction is asked whether to step in ("ask", uses its --calls) or is given a full review ("full", on top of --calls)
     Session.CALLS = int(opt("--calls", 0)); call_budget = float(opt("--call-budget", 100.0))      # api.call_home: calls per faction and war, and the most all calls of one war may cost (US dollars)

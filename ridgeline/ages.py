@@ -112,11 +112,16 @@ CURVE = None; _CUM = None        # None: the years pass evenly. Else ((year_to, 
 CIV = ((500, 0.33), (1000, 0.5), (1500, 1.0), (1800, 1.6), (1900, 3.0), (2000, 4.5))     # early centuries in big steps, the last ones in detail
 
 
+MONTH = ((500, 6), (1000, 8), (1500, 12), (1800, 24), (1900, 86), (2000, 288))      # the last century at one month a day (288 h a year on the 57,600 h calendar); 4 years a day at the start
+CURVES = dict(civ=CIV, month=MONTH)
+
+
 def set_curve(curve):
     """Let the years pass unevenly over the same CAL_HOURS (None = evenly). Call after set_calendar and before a Game is made.
     Everything that is counted in years (people, integration, unrest, locals, policy locks, discoveries, seeping knowledge) follows the year;
     everything physical (marching, fighting, supply, building, upkeep and income per hour) follows the hour."""
     global CURVE, _CUM
+    if isinstance(curve, str): curve = CURVES.get(curve)
     CURVE = tuple((float(y), float(w)) for y, w in curve) if curve else None; _CUM = None
     if not CURVE: return
     tot = 0.0; y0 = 0.0
