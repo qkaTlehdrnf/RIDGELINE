@@ -33,3 +33,37 @@
  war taken up again at hour 50400
  war hour 52800 of 57600, 193288 units
  war hour 55200 of 57600, 199953 units
+ war hour 57600 of 57600, 204821 units
+{"gen": 13, "summary": ["war 13 with gen12 policy: places 2, final provinces 492", "war 13 with gen12 policy: places 20, final provinces 1", "war 13 with gen12 policy: places 11, final provinces 112", "war 13 with gen12 policy: places 9, final provinces 172", "war 13 with gen12 policy: places 16, final provinces 38", "war 13 with gen12 policy: places 7, final provinces 178", "war 13 with gen12 policy: places 14, final provinces 73", "war 13 with gen12 policy: places 15, final provinces 51", "war 13 with gen12 policy: places 22, final provinces 0", "war 13 with gen12 policy: places 12, final provinces 75", "war 13 with gen12 policy: places 4, final provinces 289", "war 13 with gen12 policy: places 23, final provinces 0", "war 13 with gen12 policy: places 24, final provinces 0", "war 13 with gen12 policy: places 25, final provinces 0", "war 13 with gen12 policy: places 26, final provinces 0", "war 13 with gen12 policy: places 13, final provinces 75", "war 13 with gen12 policy: places 27, final provinces 0", "war 13 with gen12 policy: places 10, final provinces 159", "war 13 with gen12 policy: places 28, final provinces 0", "war 13 with gen12 policy: places 3, final provinces 305", "war 13 with gen12 policy: places 8, final provinces 176", "war 13 with gen12 policy: places 29, final provinces 0", "war 13 with gen12 policy: places 30, final provinces 0", "war 13 with gen12 policy: places 17, final provinces 24", "war 13 with gen12 policy: places 31, final provinces 0", "war 13 with gen12 policy: places 1, final provinces 894", "war 13 with gen12 policy: places 21, final provinces 1", "war 13 with gen12 policy: places 19, final provinces 9", "war 13 with gen12 policy: places 18, final provinces 16", "war 13 with gen12 policy: places 5, final provinces 284", "war 13 with gen12 policy: places 6, final provinces 197"], "secs": 8670}
+ cascadia: written
+ laurentia: written
+ anahuac: written
+ granada: written
+ andea: written
+ amazonia: written
+ platina: written
+ albion: written
+ gallia: written
+ iberia: written
+ germania: written
+ scandia: written
+ sarmatia: written
+ muscovy: written
+ anatolia: written
+ maghreb: written
+ nilotica: written
+ sahelia: written
+ abyssinia: written
+ kongo: written
+ austral: written
+ persia: written
+ arabia: written
+ hindustan: written
+ turan: written
+ siberia: written
+ zhongyuan: written
+ yamato: written
+ nusantara: written
+ oceania: written
+ haedong: written
+cost $47.88; current policies: ['runs/league_world/cascadia/gen13.py', 'runs/league_world/laurentia/gen13.py', 'runs/league_world/anahuac/gen13.py', 'runs/league_world/granada/gen13.py', 'runs/league_world/andea/gen13.py', 'runs/league_world/amazonia/gen13.py', 'runs/league_world/platina/gen13.py', 'runs/league_world/albion/gen13.py', 'runs/league_world/gallia/gen13.py', 'runs/league_world/iberia/gen13.py', 'runs/league_world/germania/gen13.py', 'runs/league_world/scandia/gen13.py', 'runs/league_world/sarmatia/gen13.py', 'runs/league_world/muscovy/gen13.py', 'runs/league_world/anatolia/gen13.py', 'runs/league_world/maghreb/gen13.py', 'runs/league_world/nilotica/gen13.py', 'runs/league_world/sahelia/gen13.py', 'runs/league_world/abyssinia/gen13.py', 'runs/league_world/kongo/gen13.py', 'runs/league_world/austral/gen13.py', 'runs/league_world/persia/gen13.py', 'runs/league_world/arabia/gen13.py', 'runs/league_world/hindustan/gen13.py', 'runs/league_world/turan/gen13.py', 'runs/league_world/siberia/gen13.py', 'runs/league_world/zhongyuan/gen13.py', 'runs/league_world/yamato/gen13.py', 'runs/league_world/nusantara/gen13.py', 'runs/league_world/oceania/gen13.py', 'runs/league_world/haedong/gen13.py']
