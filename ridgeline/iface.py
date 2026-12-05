@@ -329,6 +329,9 @@ class Session:
                      "What is counted in years goes by the YEAR: people, integration, unrest, the locals, policy locks, seeping knowledge, and discoveries (a discovery takes the same years whenever you begin it, "
                      "so fewer hours and a proportionally lower price in the early centuries; the hours and prices quoted below are for an even calendar, api.tree shows yours now). "
                      "So an early century gives you few hours to march and fight in, a late one many. api.year is the year now." % "; ".join(rows))
+        L.append("AN AGE RESTS ON THE ONE BEFORE: a discovery can only be begun (or seep in from abroad) once you hold %d%% of the discoveries of the age before it (api.tree[name]['gate'] says how many are still missing). "
+                 "Towns grow with the age: the highest development a faction can build is %s and the highest infrastructure %s, by age (%s); what already stands is kept." % (
+                     int(A.GATE * 100), "/".join("%g" % v for v in D.DEV_AGE), "/".join("%g" % v for v in D.INFRA_AGE), ", ".join(A.ERAS)))
         L.append("DISCOVERIES TAKE GENERATIONS: a discovery of the %s takes about %s years of work at ordinary speed, so a faction that keeps both slots busy comes to each age about when our own history did. "
                  "Your speed is between %g and %g: it follows your people and your income against the average of yourself and the factions you have met (api.budget['research_speed'], worked out once a day; 1.0 if you have met nobody). "
                  "The hours left that you see for a running discovery are at speed 1.0; api.tree gives the hours at your speed now." % (" / ".join(A.ERAS), " / ".join("%g" % y for y in A.YEARS), A.SPEED_MIN, A.SPEED_MAX))
@@ -451,7 +454,7 @@ class Session:
         g, p = self.g, self.p; out = {}
         for t, (e, req, un, fx, word) in A.TREE.items():
             st = A.status(g, p.id, t)
-            out[t] = dict(status=st, age=A.ERAS[e], needs=list(req), missing=[r for r in req if r not in p.known], opens=[c for c, n in un if A.OPENED_BY[c] == t],
+            out[t] = dict(status=st, age=A.ERAS[e], needs=list(req), missing=[r for r in req if r not in p.known], opens=[c for c, n in un if A.OPENED_BY[c] == t], gate=A.gate(p, t),
                           new_models=[c for c, n in un if A.OPENED_BY[c] != t], effect=word, cost=A.cost(g, p.id, t) if st != "known" else None, res_now=A.price(g, p.id, t)[1] if st != "known" else None, hours=int(round(A.hours(p, t, g.tick) / getattr(p, "rspeed", 1.0))) if st != "known" else 0, seeped=round(A.seeped(p, t), 2),
                           known_to_met=sum(1 for o in p.met if t in g.players[o].known))
         return out
@@ -707,13 +710,13 @@ class Session:
         """Your developed or road-built provinces (richest first), what is being built, upkeep, and who shares roads with you."""
         g, p = self.g, self.p; rows = []
         ct = lambda c: "%d res + %d %s" % (c[0], c[2], c[1]); cd = lambda c: {"res": c[0], c[1]: c[2]}
-        can = lambda c: p.res >= c[0] and p.bank[c[1]] >= c[2]
+        can = lambda c: p.res >= c[0] and p.bank[c[1]] >= c[2]; dt = g.dev_top(p.id); it = g.dev_top(p.id, "infra")
         for i in g.owned[p.id]:
             if g.dev[i] > 0 or g.infra[i] > 0:
                 rows.append(dict(prov=i, dev=round(g.dev[i], 2), room=g.room(i), infra=round(g.infra[i], 2), agg=round(g.agg[i], 3), yield_now=round(g.prod[i], 2), base=g.provs[i].y, city=g.provs[i].city,
-                                 dev_cost=cd(g.dev_cost(i)) if g.dev[i] + 1 <= D.DEV_MAX else None, infra_cost=cd(g.infra_cost(i)) if g.infra[i] + 1 <= D.INFRA_MAX else None,
-                                 dev_text=ct(g.dev_cost(i)) if g.dev[i] + 1 <= D.DEV_MAX else "top", infra_text=ct(g.infra_cost(i)) if g.infra[i] + 1 <= D.INFRA_MAX else "top",
-                                 can_dev=g.dev[i] + 1 <= D.DEV_MAX and can(g.dev_cost(i)), can_infra=g.infra[i] + 1 <= D.INFRA_MAX and can(g.infra_cost(i))))
+                                 dev_cost=cd(g.dev_cost(i)) if g.dev[i] + 1 <= dt else None, infra_cost=cd(g.infra_cost(i)) if g.infra[i] + 1 <= it else None,
+                                 dev_text=ct(g.dev_cost(i)) if g.dev[i] + 1 <= dt else "top", infra_text=ct(g.infra_cost(i)) if g.infra[i] + 1 <= it else "top",
+                                 can_dev=g.dev[i] + 1 <= dt and can(g.dev_cost(i)), can_infra=g.infra[i] + 1 <= it and can(g.infra_cost(i))))
         rows.sort(key=lambda r: (-r["yield_now"], r["prov"]))
         return dict(income=round(p.income, 1), upkeep=round(p.upkeep, 1), maint=round(p.maint, 1), works=[list(w) for w in p.works],
                     roads=sum(1 for i in g.owned[p.id] for b, l in g.lk[i].items() if l == 1 and (b > i or g.owner[b] != p.id)), rails=sum(1 for i in g.owned[p.id] for b, l in g.lk[i].items() if l == 2 and (b > i or g.owner[b] != p.id)),
@@ -1387,7 +1390,7 @@ class PolicyApi:
     api.enemy             {prov: dict(n, str, exact, types, who)}   enemy units you can currently see
     api.enemy_capital     nearest known enemy capital (province id or None)      api.enemy_capitals  {player id: province}
     api.year, api.age     the calendar year (0-2000) and the age of your latest discovery      api.can_raise  [unit kinds you can raise now]; api.stats / api.costs / api.unit_costs hold only those
-    api.tree              {discovery: dict(status 'known'|'researching'|'open'|'locked', age, needs [..], missing [..], opens [kinds], new_models [kinds], effect, cost (dict, your price now), res_now (res it takes in all if started now, buying what you lack), hours (still needed), seeped (0..1 share already come in from abroad), known_to_met)}
+    api.tree              {discovery: dict(status 'known'|'researching'|'open'|'locked', age, needs [..], missing [..], gate (how many more discoveries of the age before it you still need; 0 = none), opens [kinds], new_models [kinds], effect, cost (dict, your price now), res_now (res it takes in all if started now, buying what you lack), hours (still needed), seeped (0..1 share already come in from abroad), known_to_met)}
                           api.known = [discoveries you have]; start one with api.cmd("research <discovery>"). api.fort_cap = highest fort level you can build.
     api.budget            dict(res, income, upkeep_units, upkeep_works, net (per day), days_left (None unless net < 0), upkeep_share (upkeep / income), earned, spent {units, research, works, refit, depots, missiles},
                           upkeep_by_kind {kind: res per day}, units, in_training, res_in_training, upkeep_in_training (res per day the units now in training will cost once they stand),

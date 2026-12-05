@@ -585,7 +585,13 @@ def test_v11_ages_sea_air_and_budget():
     for p in (a, b): p.bank = dict.fromkeys(D.STRAT, 1e5)
     assert sa.act("research galleys").startswith("ok")
     for _ in range(A.HOURS[0] + 1): g.step()
-    assert "galleys" in a.known and "shp" in a.stats and a.sail > 0 and PolicyApi(sa, {}).tree["sailing"]["status"] == "open"
+    assert "galleys" in a.known and "shp" in a.stats and a.sail > 0
+    # v16: an age rests on the one before; sailing stays locked until 60% of the ancient discoveries are known
+    tv = PolicyApi(sa, {}).tree["sailing"]; assert tv["status"] == "locked" and tv["gate"] == A.gate(a, "sailing") > 0 and "more discoveries of the ancient age" in g.order_research(H, "sailing")
+    for p in (a, b):
+        for t in ("iron_working", "roads", "masonry", "irrigation"):
+            if t not in p.known: A.finish(g, p, t)
+    assert PolicyApi(sa, {}).tree["sailing"]["status"] == "open" and g.dev_top(H) == D.DEV_AGE[0]
     # the hidden quality of a model never shows before it exists
     api = PolicyApi(sa, {}); assert "art" not in api.stats and api.budget["net"] == round(a.income - a.upkeep - a.maint, 1) and api.sea and api.year >= 0
     def give(p, ts):

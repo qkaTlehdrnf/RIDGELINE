@@ -252,7 +252,19 @@ def status(game, pid, name):
     p = game.players[pid]
     if name in p.known: return "known"
     if any(r[0] == name for r in p.research): return "researching"
-    return "open" if all(r in p.known for r in TREE[name][1]) else "locked"
+    return "open" if all(r in p.known for r in TREE[name][1]) and not gate(p, name) else "locked"
+
+
+GATE = 0.6                                                 # v16: a discovery of an age can only be begun (or seep in) once you hold this share of the age before it
+_PER_AGE = [sum(1 for v in TREE.values() if v[0] == e) for e in range(len(ERAS))]
+
+
+def gate(p, name):
+    """How many more discoveries of the age before this one the faction still needs before it can begin it (0: none). No age rested on one invention."""
+    e = TREE[name][0]
+    if e == 0: return 0
+    need = int(GATE * _PER_AGE[e - 1] + 0.999); have = sum(1 for t in p.known if TREE[t][0] == e - 1)
+    return max(0, need - have)
 
 
 def era_of(p):
@@ -300,7 +312,7 @@ def leak(game):
         if not met: continue
         busy = set(r[0] for r in p.research)
         for name, v in TREE.items():
-            if name in p.known or name in busy or any(r not in p.known for r in v[1]): continue
+            if name in p.known or name in busy or any(r not in p.known for r in v[1]) or gate(p, name): continue
             w = min(SEEP_CAP, sum(min(1.0, (t - q.known_t[name]) * pc / SEEP_FULL) for q in met if name in q.known_t))
             if w <= 0: continue
             x = p.seep[name] = p.seep.get(name, 0.0) + SEEP * w * pc

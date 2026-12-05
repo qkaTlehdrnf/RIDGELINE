@@ -283,6 +283,7 @@ SEA_HOPS = 4            # a sea link counts as this many steps for supply (shipp
 
 # ---- economy (v9): cities grow, wealth follows how developed and how well connected a region is -------------------------
 DEV_MAX = 6.0; INFRA_MAX = 3.0
+DEV_AGE = (3.0, 3.0, 4.0, 5.0, 6.0, 6.0, 6.0); INFRA_AGE = (1.0, 1.0, 2.0, 3.0, 3.0, 3.0, 3.0)   # v16: the highest level a faction of each age can build (what stands is kept)
 DEV_COST = 50; DEV_NEED = ("coal", 8); DEV_HOURS = 72       # one more level of development: cost and need are multiplied by the level being built
 INFRA_COST = 30; INFRA_NEED = ("steel", 6); INFRA_HOURS = 48  # one more level of roads and rail, likewise
 DEV_START_CITY = 1.0; DEV_START_CAPITAL = 2.0

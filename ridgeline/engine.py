@@ -582,6 +582,7 @@ class Game:
         p = self.players[pid]
         if line in A.TREE:
             st = A.status(self, pid, line)
+            if st == "locked" and all(r in p.known for r in A.TREE[line][1]): return "%s is locked: it needs %d more discoveries of the %s age first" % (line, A.gate(p, line), A.ERAS[A.TREE[line][0] - 1])
             if st != "open": return "%s is %s" % (line, "locked: it needs %s first" % ", ".join(r for r in A.TREE[line][1] if r not in p.known) if st == "locked" else st)
             if len(p.research) >= D.TECH_SLOTS: return "all %d research slots are busy" % D.TECH_SLOTS
             pay, res, extra = A.price(self, pid, line)
@@ -954,7 +955,7 @@ class Game:
             if fort[i] > 0.0 and own[i] >= 0 and not any(u.owner == own[i] for u in pos[i]): fort[i] = max(0.0, fort[i] - D.FORT_DECAY)
         for p in self.players:
             if not p.alive: p.maint = 0.0; continue
-            m = getattr(p, "health_cost", 0.0); broke = p.res <= 0.0 and p.income < p.upkeep + p.maint; dgm = SOC.mult(p, "dev_grow") if self.ages else 1.0
+            m = getattr(p, "health_cost", 0.0); broke = p.res <= 0.0 and p.income < p.upkeep + p.maint; dgm = SOC.mult(p, "dev_grow") if self.ages else 1.0; dtop = self.dev_top(p.id)
             for i in self.owned[p.id]:
                 if lk[i]:
                     for l_ in lk[i].values(): m += KL[l_]            # each end pays half of a stretch's upkeep
@@ -965,7 +966,7 @@ class Game:
                 elif d > 0 and i in fought: dev[i] = d = max(0.0, d - D.DEV_BATTLE * 24)
                 elif d > 0 and i in p.supplied and i not in fought:
                     r = self.room(i)
-                    if d < r: dev[i] = d = min(D.DEV_MAX, d + D.DEV_GROW * dgm * (self.agg[i] - 1.0) * (1.0 - d / r))
+                    if d < r and d < dtop: dev[i] = d = min(dtop, d + D.DEV_GROW * dgm * (self.agg[i] - 1.0) * (1.0 - d / r))
                 m += D.DEV_KEEP * d * d + D.INFRA_KEEP * L
             p.maint = m
             net = p.income - p.upkeep - m
@@ -987,14 +988,19 @@ class Game:
     def infra_cost(self, prov):
         k = int(self.infra[prov]) + 1; return D.INFRA_COST * k, D.INFRA_NEED[0], D.INFRA_NEED[1] * k
 
+    def dev_top(self, pid, kind="dev"):
+        """Highest level of development (or infrastructure) this faction's age can build: towns of the year 0 were not industrial cities."""
+        if not self.ages: return D.DEV_MAX if kind == "dev" else D.INFRA_MAX
+        return (D.DEV_AGE if kind == "dev" else D.INFRA_AGE)[A.era_of(self.players[pid])]
+
     def order_develop(self, pid, prov, kind="dev"):
         """Invest in a province of yours: kind 'dev' raises its development by one level, 'infra' its roads and rail."""
         p = self.players[pid]
         if not (0 <= prov < self.n) or self.owner[prov] != pid: return "P%d is not yours" % prov
         if prov not in p.supplied: return "P%d is cut off from your depots" % prov
         if any(w[0] == kind and w[1] == prov for w in p.works): return "already building that at P%d" % prov
-        cur = self.dev[prov] if kind == "dev" else self.infra[prov]; top = D.DEV_MAX if kind == "dev" else D.INFRA_MAX
-        if cur + 1.0 > top + 1e-9: return "P%d is already at the top level" % prov
+        cur = self.dev[prov] if kind == "dev" else self.infra[prov]; top = self.dev_top(pid, kind)
+        if cur + 1.0 > top + 1e-9: return "P%d is already at the top level%s" % (prov, "" if top >= (D.DEV_MAX if kind == "dev" else D.INFRA_MAX) else " your age can build (%g)" % top)
         res, k, n = self.dev_cost(prov) if kind == "dev" else self.infra_cost(prov)
         if p.res < res: return "need %d res (have %d)" % (res, p.res)
         if p.bank[k] < n: return "need %d %s (have %d)" % (n, k, p.bank[k])
