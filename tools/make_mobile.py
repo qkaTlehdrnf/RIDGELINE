@@ -3,7 +3,7 @@ plain 2D canvas, half-day steps, territory colours, unit dots per province, batt
 
   python tools/make_mobile.py runs/replays/war out.html [--title "..."] [--step 12]
 """
-import base64, json, os, sys, zlib
+import base64, json, os, re, sys, zlib
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rlr_tools as R
@@ -17,7 +17,7 @@ html,body{margin:0;height:100%;background:#0d1117;color:#e6edf3;font:14px/1.35 -
 #mapbox{position:relative;flex:0 0 62%;min-height:150px;touch-action:none;background:#0a1622;overflow:hidden}
 #zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#zb button{width:40px;min-width:40px;height:40px;padding:0;font-size:20px;background:rgba(33,38,45,.9)}
 body.wide #mapbox{flex:1 1 0}body.wide #list,body.wide #legend,body.wide #stats{display:none}
-@media(min-width:900px){#wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%}#top{grid-column:1/3}#mapbox{grid-column:1;grid-row:2;min-height:0}#ctl{grid-column:1;grid-row:3}#legend{grid-column:1;grid-row:4;padding-bottom:8px}#stats{grid-column:2;grid-row:3/5;padding-top:8px}#list{grid-column:2;grid-row:2;border-top:0;border-left:1px solid #21262d;font-size:14px}body.wide #wrap{grid-template-columns:minmax(0,1fr) 0}}
+@media(min-width:900px){#wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:100%}#top{grid-column:1/3}#mapbox{grid-column:1;grid-row:3;min-height:0}#ctl{grid-column:1;grid-row:4}#legend{grid-column:1;grid-row:5;padding-bottom:8px}#stats{grid-column:2;grid-row:4/6;padding-top:8px}#list{grid-column:2;grid-row:3;border-top:0;border-left:1px solid #21262d;font-size:14px}body.wide #wrap{grid-template-columns:minmax(0,1fr) 0}}
 canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 #tip{position:absolute;left:8px;top:8px;max-width:75%;background:rgba(13,17,23,.88);border:1px solid #30363d;border-radius:8px;padding:6px 9px;font-size:13px;display:none}
 #ev{position:absolute;left:8px;bottom:6px;right:8px;font-size:12px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
@@ -30,15 +30,20 @@ input[type=range]{flex:1;height:32px;accent-color:#58a6ff}
 .row{display:flex;align-items:center;gap:2px 8px;padding:4px 0;flex-wrap:wrap}.sw{width:12px;height:12px;border-radius:3px;flex:none}
 .row span.n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row span.v{color:#9da7b3;font-variant-numeric:tabular-nums;flex:1 1 100%;padding-left:20px;font-size:12.5px}
 .dead{opacity:.45;text-decoration:line-through}.sel{background:#161b22;border-radius:6px}
+#log{position:relative;padding:2px 12px 6px;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#e6edf3}#logn{flex:1;min-height:34px;max-height:52px;overflow:hidden}#logn div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#logn div:first-child{color:#ffd33d}#logn small{color:#9da7b3}#logb{font-size:12px;padding:5px 8px;white-space:nowrap}#logall{display:none;position:absolute;z-index:9;left:12px;right:12px;top:100%;max-height:60vh;overflow-y:auto;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:6px 10px}#logall.on{display:block}#logall div{padding:3px 0;cursor:pointer;border-bottom:1px solid #21262d}#logall div.fut{color:#6e7681}
+@media(min-width:900px){#log{grid-column:1/3;grid-row:2}}
 #legend{font-size:11.5px;color:#9da7b3;padding:0 12px 4px}
 </style></head><body><div id="wrap">
 <div id="top"><b>__TITLE__</b><span id="day"></span></div>
+<div id="log"><div id="logn"></div><button id="logb">기록 전체</button><div id="logall"></div></div>
 <div id="mapbox"><canvas id="c"></canvas><div id="tip"></div><div id="ev"></div><div id="zb"><button id="zi">+</button><button id="zo">−</button><button id="fit">⤢</button><button id="wide">☰</button></div></div>
 <div id="ctl"><button id="play">▶</button><input id="sl" type="range" min="0" value="0"><button id="spd">1x</button></div>
 <div id="stats"></div>
 <details id="legend"><summary>지도 보는 법</summary>점 = 그 지역의 유닛 수, 빨간 고리 = 돌격 중, 흰 네모 = 보급 거점, 주황 마름모 = 도시(클수록 산출이 큼, 확대하면 이름), ★ = 수도, 연한 갈색 선 = 도로, 검고 흰 점선 = 철도. 지도는 끌어서 옮기고 두 손가락, 휠, + − 단추로 확대합니다. ⤢ = 화면에 꽉 채움과 세계 전체 보기 전환, ☰ = 목록 숨기고 지도만 크게. 지역이나 진영을 누르면 자세히 나옵니다.</details>
 <div id="list"></div></div>
 <script>
+function YR(i){return DATA.years?(DATA.yr?DATA.yr[i]:Math.round(DATA.t[i]*DATA.years/DATA.t[DATA.t.length-1]))+'년':Math.floor(DATA.t[i]/24+1)+'일차'}
+function MEN(v){return v>=1e4?(v/1e4).toFixed(v>=1e5?0:1)+'만':Math.round(v).toLocaleString()}
 function PF(v){v=v*1000;return v>=1e8?(v/1e8).toFixed(1)+'억':v>=1e4?Math.round(v/1e4).toLocaleString()+'만':Math.round(v)+''}
 const POLW={natalist:'다산 장려',equality:'남녀평등',planning:'가족계획',light:'가벼운 병역',mass:'대규모 징집',total:'총동원',urban:'도시 집중',rural:'농촌 유지',open:'국경 개방',public:'공공 보건',autonomy:'자치 허용',assimilate:'동화 정책'};
 function POLK(s){return s.split('/').map(x=>POLW[x]).filter(Boolean).join(', ')}
@@ -84,11 +89,13 @@ const ERA=['고대','중세','화약','산업','세계대전','현대','우주']
 function ui(){const t=DATA.t[fr];document.getElementById('day').textContent=Math.min(Math.floor(t/24)+1,Math.ceil(DATA.t[F-1]/24))+'일차 / '+Math.ceil(DATA.t[F-1]/24)+'일'+(DATA.years?' · 서기 '+(DATA.yr?DATA.yr[fr]:Math.round(t*DATA.years/DATA.t[F-1]))+'년':'');
  const o=own[fr],pc=new Array(NF).fill(0),uc=new Array(NF).fill(0);for(let p=0;p<P;p++){const w=o[p];if(w>=0){pc[w]++;uc[w]+=cnt[fr*P+p]*DATA.div}}
  const alive=pc.filter(v=>v>0).length,dp=DATA.depots[Math.min(DATA.depots.length-1,fr)]||[];const st=DATA.side[Math.min(DATA.side.length-1,fr)]||{};
- document.getElementById('stats').textContent='남은 진영 '+alive+' · 불가침 협정 '+(st.pacts||0)+(DATA.years?' · 전쟁 중인 관계 '+(st.wars||0):'')+' · 지금까지 실제 공격 '+(st.att||0)+'회 (성공 '+(st.won||0)+')'+(st.popw?' · 세계 인구 '+PF(st.popw):'')+(st.free!==undefined&&st.free!==null?' · 토착 세력의 땅 '+st.free:'');
- const ord=[...Array(NF).keys()].sort((a,b)=>pc[b]-pc[a]);let incw=0;if(st.inc)for(let f=0;f<NF;f++)if(pc[f])incw+=st.inc[f];let h='';for(const f of ord){const nd=Object.keys(dp[f]||{}).length;h+='<div class="row'+(pc[f]?'':' dead')+(sel===f?' sel':'')+'" data-f="'+f+'"><span class="sw" style="background:rgb('+COL[f].join(',')+')"></span><span class="n">'+DATA.factions[f]+' <small style="color:#6e7681">'+DATA.models[f]+(st.pol&&st.pol[f]&&POLK(st.pol[f])?' · '+POLK(st.pol[f]):'')+'</small></span><span class="v">'+(st.era?ERA[st.era[f]]+' · ':'')+'땅 '+pc[f]+(st.pop&&st.pop[f]?' · 인구 '+PF(st.pop[f]):'')+(st.inc&&pc[f]?' · 경제력 '+st.inc[f].toLocaleString()+(incw?' ('+Math.round(st.inc[f]*100/incw)+'%)':''):'')+' · 유닛 '+uc[f]+(st.over&&st.over[f]>0?' · 과잉 확장 '+Math.round(st.over[f]*100)+'%':'')+(st.ships&&st.ships[f]?' · 함선 '+st.ships[f]:'')+(st.air&&st.air[f]?' · 항공기 '+st.air[f]:'')+'</span></div>'}
+ document.getElementById('stats').textContent='남은 진영 '+alive+' · 불가침 협정 '+(st.pacts||0)+(DATA.years?' · 전쟁 중인 관계 '+(st.wars||0):'')+' · 지금까지 실제 공격 '+(st.att||0)+'회 (성공 '+(st.won||0)+')'+(st.popw?' · 세계 인구 '+PF(st.popw):'')+(st.deals!==undefined&&st.deals!==null?' · 진행 중인 거래 '+st.deals+'건':'')+(st.free!==undefined&&st.free!==null?' · 토착 세력의 땅 '+st.free:'');
+ const ord=[...Array(NF).keys()].sort((a,b)=>pc[b]-pc[a]);let incw=0;if(st.inc)for(let f=0;f<NF;f++)if(pc[f])incw+=st.inc[f];let h='';for(const f of ord){const nd=Object.keys(dp[f]||{}).length;h+='<div class="row'+(pc[f]?'':' dead')+(sel===f?' sel':'')+'" data-f="'+f+'"><span class="sw" style="background:rgb('+COL[f].join(',')+')"></span><span class="n">'+DATA.factions[f]+' <small style="color:#6e7681">'+DATA.models[f]+(st.pol&&st.pol[f]&&POLK(st.pol[f])?' · '+POLK(st.pol[f]):'')+'</small></span><span class="v">'+(st.era?ERA[st.era[f]]+' · ':'')+'땅 '+pc[f]+(st.pop&&st.pop[f]?' · 인구 '+PF(st.pop[f]):'')+(st.inc&&pc[f]?' · 경제력 '+st.inc[f].toLocaleString()+(incw?' ('+Math.round(st.inc[f]*100/incw)+'%)':''):'')+(st.men?' · 병력 '+MEN(st.men[f])+'명 (유닛 '+uc[f]+')':' · 유닛 '+uc[f])+(st.kill&&st.kill.length&&(st.kill[f]||st.lost[f])?'<br>교환비 '+(st.lost[f]?(st.kill[f]/st.lost[f]).toFixed(2):'∞')+' (격파 '+st.kill[f].toLocaleString()+' / 손실 '+st.lost[f].toLocaleString()+' 유닛)':'')+(st.over&&st.over[f]>0?' · 과잉 확장 '+Math.round(st.over[f]*100)+'%':'')+(st.ships&&st.ships[f]?' · 함선 '+st.ships[f]:'')+(st.air&&st.air[f]?' · 항공기 '+st.air[f]:'')+'</span></div>'}
  document.getElementById('list').innerHTML=h;
+ {const L=DATA.log||[];let k=-1;for(let i=0;i<L.length&&L[i][0]<=fr;i++)k=i;let x='';for(let i=k;i>=0&&i>k-3;i--)x+='<div><small>'+YR(L[i][0])+'</small> '+L[i][1]+'</div>';document.getElementById('logn').innerHTML=x||'<div><small>주요 사건이 여기에 나옵니다</small></div>';if(document.getElementById('logall').classList.contains('on'))document.querySelectorAll('#logall div').forEach((d,i)=>d.classList.toggle('fut',L[i][0]>fr))}
  let e='';for(let i=Math.max(0,fr-5);i<=fr;i++)for(const x of (DATA.events[i]||[]))e=x;document.getElementById('ev').textContent=e;
  if(selP>=0){const w=o[selP],tip=document.getElementById('tip');let d='';if(w>=0&&dp[w]&&dp[w][selP]!==undefined)d='<br>보급 거점 (재산의 '+Math.round(dp[w][selP]*100)+'% 보관)';tip.style.display='block';tip.innerHTML='<b>P'+selP+'</b> '+(DATA.names[selP]||'')+'<br>'+(w>=0?DATA.factions[w]:'주인 없음')+' · 유닛 약 '+cnt[fr*P+selP]*DATA.div+d}else document.getElementById('tip').style.display='none'}
+document.getElementById('logb').onclick=()=>{const a=document.getElementById('logall');if(!a.innerHTML)a.innerHTML=(DATA.log||[]).map((x,i)=>'<div data-i="'+i+'"><small>'+YR(x[0])+'</small> '+x[1]+'</div>').join('')||'<div>기록 없음</div>';a.classList.toggle('on');ui()};document.getElementById('logall').onclick=e=>{const d=e.target.closest('div[data-i]');if(d){fr=DATA.log[+d.dataset.i][0];document.getElementById('sl').value=fr;document.getElementById('logall').classList.remove('on');draw()}};
 const sl=document.getElementById('sl');sl.max=F-1;sl.oninput=()=>{fr=+sl.value;draw()};
 const pb=document.getElementById('play');pb.onclick=()=>{playing=!playing;if(playing&&fr>=F-1)fr=0;pb.textContent=playing?'❚❚':'▶';pb.classList.toggle('on',playing)};
 const sb=document.getElementById('spd');sb.onclick=()=>{speed=speed===1?2:speed===2?4:speed===4?.5:1;sb.textContent=speed+'x'};
@@ -146,11 +153,23 @@ def main():
     k = int(opt("--shrink", 1)); small = cells[::k, ::k]             # 1 = the map at the engine's full resolution; 2 = half (smaller file)
     pcell = np.full(P, -1)
     T = []; counts = []; changes = []; battles = []; events = []; prev = None; owner0 = None; evbuf = []; names = {}
+    fn = h["factions"]; nf = len(fn); major = []; wseen = set(); pids = None; pown = None; lost = np.zeros(nf, np.int64); men = []; lostl = []; killl = []
     for t, ids, cols, prov, vis, shots, meta, G in R.frames(src + ".rlr"):
         m = json.loads(meta.tobytes() if hasattr(meta, "tobytes") else meta)
         for i, kind, text in m["ev"]:
-            if kind == "fall": evbuf.append("%d일차: %s" % (t // 24 + 1, text))
+            if kind == "fall":
+                evbuf.append("%d일차: %s" % (t // 24 + 1, text)); mm = re.findall(r"\((\w+)\) capitulated to P(\d+)", text)
+                if mm and ("fall", mm[0][0]) not in wseen: wseen.add(("fall", mm[0][0])); major.append((int(t), "%s 멸망 (%s에 항복)" % (mm[0][0], fn[int(mm[0][1])] if int(mm[0][1]) < nf else "?")))
+            elif kind == "news" and "now at war with" in text:
+                mm = re.findall(r"\((\w+)\)", text)
+                if mm and 0 <= i < nf and (min(fn[i], mm[0]), max(fn[i], mm[0]), t // 240) not in wseen:
+                    wseen.add((min(fn[i], mm[0]), max(fn[i], mm[0]), t // 240)); major.append((int(t), "%s 와 %s 전쟁 시작" % (fn[i], mm[0])))
+        o_ = cols[4]
+        if pids is not None and len(pids):
+            gone = ~np.isin(pids, ids); lost += np.bincount(pown[gone], minlength=nf + 1)[:nf]
+        pids = ids; pown = o_
         if t % step: continue
+        men.append([int(v) for v in np.bincount(o_, weights=cols[6], minlength=nf + 1)[:nf]]); lostl.append([int(v) for v in lost]); killl.append([int(p_.get("kills", 0)) for p_ in m.get("players", [])][:nf])
         own = prov[0].astype(np.int64) - 1
         x = (cols[0] + cols[1] * 256) // 20; y = (cols[2] + cols[3] * 256) // 20
         pid = cells[np.clip(y, 0, gh - 1), np.clip(x, 0, gw - 1)]; c = np.bincount(pid[pid >= 0], minlength=P)[:P]
@@ -163,8 +182,15 @@ def main():
     for t in T:
         while j < len(ss) and ss[j]["t"] <= t: att += ss[j]["attacks"]; won += ss[j]["won"]; j += 1
         s = sd.get(t) or ss[min(len(ss) - 1, j - 1)]
-        dep.append(s["depots"]); st.append(dict(pacts=s["pacts"], att=att, won=won, era=s.get("era"), inc=s.get("income"), pop=s.get("pop"), popw=s.get("popw"), pol=s.get("pol"), over=s.get("over"), free=s.get("free"), ships=s.get("ships"), air=s.get("air"), wars=s.get("wars", 0),
+        dep.append(s["depots"]); st.append(dict(pacts=s["pacts"], att=att, won=won, era=s.get("era"), inc=s.get("income"), pop=s.get("pop"), popw=s.get("popw"), pol=s.get("pol"), over=s.get("over"), free=s.get("free"), ships=s.get("ships"), air=s.get("air"), wars=s.get("wars", 0), deals=s.get("deals"), men=men[len(st)], lost=lostl[len(st)], kill=killl[len(st)],
                                                   sea=[[int(v) for v in k_.split(":")] + [c_] for k_, c_ in (s.get("sea") or {}).items()]))
+    EK = ("고대", "중세", "화약", "산업", "대전", "현대", "우주")
+    for e in range(1, 7):
+        for fi, x in enumerate(st):
+            w = [f for f, v in enumerate(x.get("era") or []) if v >= e]
+            if w: major.append((T[fi], "%s, 처음으로 %s 시대 진입" % (fn[w[0]], EK[e]))); break
+    major.sort(); import bisect
+    log = [[max(0, bisect.bisect_left(T, t)), x] for t, x in major]; log = [[min(len(T) - 1, a), b] for a, b in log]
     ml = models.split(",") if models else [""] * nf
     rivers = []
     try:
@@ -178,7 +204,7 @@ def main():
                 models=[("Opus" if "opus" in x else "Haiku" if "haiku" in x else x) for x in ml], colors=colors(nf),
                 px=[round(p["cx"] / k, 1) for p in sc["provs"]], py=[round(p["cy"] / k, 1) for p in sc["provs"]], land=[int(p["terrain"] != "water") for p in sc["provs"]],
                 names={str(p["id"]): p["name"] for p in sc["provs"] if p.get("name")}, capitals=sc["capitals"], cities=side.get("cities") or [p["id"] for p in sc["provs"] if p.get("city")], city=side.get("city") or [], links=side.get("links") or [], cityRef=max(1.0, float(np.median([v for r in (side.get("city") or [[0, 1]])[:1] for v in r[1:]] or [1]))), t=T, owner0=owner0, changes=changes,
-                years=2000 if any(x.get("era") for x in st) else 0, yr=_years(side.get("curve"), T), counts=base64.b64encode(np.concatenate(counts).tobytes()).decode(), div=4, battles=battles, depots=dep, side=st, events=events)
+                years=2000 if any(x.get("era") for x in st) else 0, yr=_years(side.get("curve"), T), counts=base64.b64encode(np.concatenate(counts).tobytes()).decode(), div=4, battles=battles, depots=dep, side=st, events=events, log=log)
     html = PAGE.replace("__TITLE__", title).replace("__DATA__", json.dumps(data, separators=(",", ":"), ensure_ascii=False))
     open(out, "w", encoding="utf-8").write(html); print("wrote", out, "%.2f MB" % (os.path.getsize(out) / 1e6), len(T), "frames")
 
