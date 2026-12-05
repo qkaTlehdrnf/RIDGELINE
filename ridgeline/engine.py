@@ -125,7 +125,7 @@ class Game:
             lr = random.Random(seed * 104729 + 17)
             for pr in self.provs:
                 if pr.terrain != "water" and pr.id < self.sea0:
-                    v = 100.0 * (D.LOCAL_BASE + (D.LOCAL_CITY if pr.city else 0.0)) * (D.LOCAL_HARSH if pr.biome else 1.0) * lr.uniform(*D.LOCAL_SPREAD)
+                    v = 100.0 * (D.LOCAL_BASE + (D.LOCAL_CITY if pr.city else 0.0)) * (D.LOCAL_HARSH if pr.biome else 1.0) * lr.uniform(*D.LOCAL_SPREAD) * getattr(pr, "fert", 1.0) ** D.FERT_LOCAL
                     self.local0[pr.id] = v
                     if self.owner[pr.id] < 0: self.local[pr.id] = v
         SOC.init(self)
@@ -1053,7 +1053,7 @@ class Game:
         provs = self.provs
         if self.tick % 24 == 0:
             SOC.day(self); self._econ_day(); self._locals_day()
-            if self.ages: A.leak(self)
+            if self.ages: A.daily(self); A.leak(self)
         for p in self.players:
             if not p.alive: continue
             y = mp = 0; dep = dict.fromkeys(D.STRAT, 0); prod = self.prod; pmp = self.prod_mp
@@ -1089,7 +1089,7 @@ class Game:
             elif p.nofuel and b["oil"] > p.fuel: p.nofuel = False
             if p.depot_build or len(p.depots) > 1: self._depots(p)
             for r in list(p.research):
-                r[2] -= 1
+                r[2] -= getattr(p, "rspeed", 1.0) if r[0] in A.TREE else 1
                 if r[2] <= 0: p.research.remove(r); self._finish_research(p, r[0], r[1])
             for q in list(p.queue):
                 q[2] -= 1

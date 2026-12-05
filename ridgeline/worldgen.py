@@ -54,6 +54,12 @@ FIELDS = dict(
     rare=[(-10, 26, 6), (-26, 27, 5), (26, 112, 7), (-18, -67, 7), (40, -110, 7), (45, 68, 7), (58, 110, 9), (39, 35, 4), (32, -6, 4), (-30, 137, 6)])
 DESERTS = [(23, 10, 7.5, 28), (22, 48, 7.5, 8), (32.5, 40, 2.5, 4), (32, 56.5, 3, 4), (41, 61, 4, 7), (39, 83, 2.6, 7), (43, 105, 3.5, 10),
            (27, 71, 2.5, 2.5), (-23, 19, 5.5, 5.5), (-25, 131, 7, 13), (-23, -69.6, 5, 1.2), (30.5, -109, 4, 5), (39, -116, 3, 3)]   # lat, lon, half-height, half-width (degrees)
+# lat, lon, half-height, half-width (degrees), fertility: where people lived thick and thin around the year 0 to 1500 (the densest wins where rich lands overlap, the thinnest where thin ones do)
+FERTILE = [(36, 115, 6, 6, 2.2), (29, 114, 5, 8, 2.0), (30, 104, 2.5, 3, 1.8), (26, 82, 4, 9, 2.2), (30, 73, 4, 4, 1.6), (15, 78, 7, 5, 1.6), (28, 31, 5, 2.2, 2.2),
+           (33, 44.5, 3, 3, 1.7), (37, 33, 3, 8, 1.4), (42, 13, 4.5, 4, 1.6), (40, -4, 4, 5, 1.3), (40, 23, 3, 4, 1.4), (47, 2, 4, 5, 1.4), (51, 7, 3, 5, 1.4), (52.5, -1.5, 2.5, 3, 1.2),
+           (-7, 110, 2, 6, 1.8), (36.5, 127.5, 3, 2.5, 1.5), (35, 137, 3, 5, 1.5), (15, 102, 6, 6, 1.3), (19, -99, 4, 6, 1.5), (-12, -75, 6, 4, 1.2), (11, 3, 4, 10, 1.2), (10, 39, 3.5, 3.5, 1.2)]
+THIN = [(60, 100, 12, 62, 0.35), (47, 65, 6, 22, 0.4), (58, 45, 6, 16, 0.55), (64, 16, 7, 12, 0.5), (47, -98, 20, 34, 0.35), (-27, 134, 14, 22, 0.25), (-40, -66, 12, 9, 0.35),
+        (-24, 24, 11, 11, 0.45), (-5, -58, 12, 18, 0.5), (-41, 172, 6, 6, 0.3)]
 JUNGLE = [(-3, -62, 9, 14), (0, 21, 6, 9), (2, 110, 9, 14), (16, 100, 6, 6)]
 CITIES = [("Chicago", 41.9, -87.6), ("Los Angeles", 34.0, -118.2), ("Houston", 29.8, -95.4), ("Miami", 25.8, -80.2), ("Montreal", 45.5, -73.6),
           ("Denver", 39.7, -105.0), ("Havana", 23.1, -82.4), ("Caracas", 10.5, -66.9), ("Santiago", -33.4, -70.7), ("Sao Paulo", -23.5, -46.6),
@@ -371,6 +377,13 @@ def gen_world(seed=0, scale=1.0, factions=None):
         p.y = rng.randint(0, 1) if p.biome else rng.randint(*tt["y"]); p.mp = 0 if p.biome else rng.randint(*tt["mp"])
         p.sea = tuple(geo["sea"][p.id]); p.nbrs = sorted(set(geo["adj"][p.id]) | set(p.sea))
     land = [p.id for p in m.provs if p.terrain != "water"]
+    for i in land:
+        p = m.provs[i]; lat = LAT_N - p.cy * deg; lon = p.cx * deg - 180.0
+        ins = lambda b: ((lat - b[0]) / b[2]) ** 2 + ((lon - b[1]) / b[3]) ** 2 < 1.0
+        hi = [b[4] for b in FERTILE if ins(b)]; lo = [b[4] for b in THIN if ins(b)]
+        p.fert = max(hi) if hi else min(lo) if lo else 1.0
+        if p.biome: p.fert = min(p.fert, 1.0)
+        if p.terrain == "mountain": p.fert = min(p.fert, 1.0)
     _rivers(m, deg); _sea(m, geo, scale)
 
     def at(lat, lon):
@@ -408,6 +421,7 @@ def gen_world(seed=0, scale=1.0, factions=None):
     claim = {}; q = []
     for pid, c in enumerate(caps): claim[c] = (0, pid); q.append(c)
     size = [int(rng.randint(22, 60) * max(0.3, scale ** 1.5)) for _ in caps]; got = [[] for _ in caps]; j = 0
+    size = [int(D.START_PROVS * max(0.3, scale ** 1.5))] * len(caps)       # v16: no dice on the size of the start; the land itself differs
     while j < len(q):                                   # simultaneous flood from all capitals, each stops at its own size
         a = q[j]; j += 1; d, pid = claim[a]
         if len(got[pid]) > size[pid]: continue
@@ -417,7 +431,7 @@ def gen_world(seed=0, scale=1.0, factions=None):
     kinds = ("inf", "inf", "inf", "inf", "mil", "mil", "mil", "inf", "inf", "mil", "mil", "inf", "rec")       # the year 0: spearmen, levies, runners
     for pid in range(len(caps)):
         mine = got[pid]; m.start_provs.append(mine)
-        k = int(rng.randint(400, 900) * max(0.2, scale ** 1.5))
+        k = int(rng.randint(400, 900) * max(0.2, scale ** 1.5)); k = max(60, int(k * max(0.4, min(1.6, sum(m.provs[q].fert for q in mine) / max(1.0, float(len(mine)))))))       # an army in proportion to the people of the land
         army = ["inf"] * (k // 4) + [rng.choice(kinds) for _ in range(k - k // 4)]
         m.start_units.append([(t, rng.choice(mine)) for t in army])
         m.start_res.append(int(rng.randint(300, 900))); m.start_mp.append(int(rng.randint(500, 1500)))

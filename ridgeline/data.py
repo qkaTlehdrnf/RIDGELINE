@@ -353,6 +353,11 @@ POP_BATTLE = 0.006                                           # share of a provin
 POP_SACK = 0.05                                              # ... when it is taken by force from another faction
 POP_REVOLT = 0.05                                            # ... and in a rising
 POP_EXP_Y = 0.12; POP_EXP_MP = 0.30                          # yields follow (people now / people in the year 0) ^ these
+# how thickly the land was peopled in the old world (McEvedy & Jones, Atlas of World Population History): 1.0 = ordinary farmland. The great river plains and
+# terraced lands fed several times as many; the cold forests and steppes, the prairies, pampas and bush fed few until the steel plough, the railway and the tractor opened them.
+FERT_Y = 0.6; FERT_MP = 0.8; FERT_LOCAL = 0.7                # res yield, manpower yield and the locals' militia follow (fertility) ^ these
+FERT_OPEN = (0.0, 0.0, 0.1, 0.5, 0.8, 1.0, 1.0)              # share of the gap to ordinary farmland that thin land (fertility < 1) has closed, by its owner's age
+START_PROVS = 40                                             # every faction starts with the same number of provinces around its capital; what the land is worth differs
 POP_LOCAL_CAP = (1.0, 1.3, 1.5, 2.0, 3.0, 5.0, 7.0)          # what free peoples' land feeds, by their age
 MIGRATE = 0.002                                              # open borders: share of a foreign neighbour province's people that moves in per year, x the room left
 HEALTH_R = 0.004; HEALTH_COST = 0.02                         # public health: growth added per year; res per day per million people

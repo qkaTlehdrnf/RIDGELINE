@@ -328,6 +328,12 @@ class Session:
                      "What is counted in years goes by the YEAR: people, integration, unrest, the locals, policy locks, seeping knowledge, and discoveries (a discovery takes the same years whenever you begin it, "
                      "so fewer hours and a proportionally lower price in the early centuries; the hours and prices quoted below are for an even calendar, api.tree shows yours now). "
                      "So an early century gives you few hours to march and fight in, a late one many. api.year is the year now." % "; ".join(rows))
+        L.append("DISCOVERIES TAKE GENERATIONS: a discovery of the %s takes about %s years of work at ordinary speed, so a faction that keeps both slots busy comes to each age about when our own history did. "
+                 "Your speed is between %g and %g: it follows your people and your income against the average of yourself and the factions you have met (api.budget['research_speed'], worked out once a day; 1.0 if you have met nobody). "
+                 "The hours left that you see for a running discovery are at speed 1.0; api.tree gives the hours at your speed now." % (" / ".join(A.ERAS), " / ".join("%g" % y for y in A.YEARS), A.SPEED_MIN, A.SPEED_MAX))
+        L.append("LAND IS NOT EQUAL: every province has a fertility ('fert' in api.provs; 1.0 = ordinary farmland, up to about 2.2 in the great river plains, down to 0.25 in cold forest, steppe, prairie and bush). "
+                 "Its people in the year 0, the people it can feed, its res yield (x fert^%g), its manpower (x fert^%g) and the militia of the locals living there (x fert^%g) all follow it. "
+                 "Thin land (fert below 1) opens up with its owner's age: by the %s age it has closed %d%% of the gap to ordinary land, by the %s age all of it." % (D.FERT_Y, D.FERT_MP, D.FERT_LOCAL, A.ERAS[3], D.FERT_OPEN[3] * 100, A.ERAS[5]))
         L.append("AGES: everyone starts in the ancient world. You can raise only %s. Every other kind of unit, bigger forts, ships, aircraft, missiles and satellites must be DISCOVERED, "
                  "in the order the tree below allows: `research <discovery>` (uses one of your %d research slots; res cost and hours by age: %s; from the %s age on also strategic resources: %s). "
                  "Strategic resources a discovery needs and you do not have are bought abroad at %d res each, automatically (for discoveries only, not for units or upgrades). "
@@ -441,7 +447,7 @@ class Session:
         for t, (e, req, un, fx, word) in A.TREE.items():
             st = A.status(g, p.id, t)
             out[t] = dict(status=st, age=A.ERAS[e], needs=list(req), missing=[r for r in req if r not in p.known], opens=[c for c, n in un if A.OPENED_BY[c] == t],
-                          new_models=[c for c, n in un if A.OPENED_BY[c] != t], effect=word, cost=A.cost(g, p.id, t) if st != "known" else None, res_now=A.price(g, p.id, t)[1] if st != "known" else None, hours=A.hours(p, t) if st != "known" else 0, seeped=round(A.seeped(p, t), 2),
+                          new_models=[c for c, n in un if A.OPENED_BY[c] != t], effect=word, cost=A.cost(g, p.id, t) if st != "known" else None, res_now=A.price(g, p.id, t)[1] if st != "known" else None, hours=int(round(A.hours(p, t, g.tick) / getattr(p, "rspeed", 1.0))) if st != "known" else 0, seeped=round(A.seeped(p, t), 2),
                           known_to_met=sum(1 for o in p.met if t in g.players[o].known))
         return out
 
@@ -459,7 +465,7 @@ class Session:
                     earned=round(p.earned), spent={k: round(v) for k, v in p.spent.items()}, upkeep_by_kind={k: round(v, 1) for k, v in sorted(kinds.items())},
                     units=len(g.punits[p.id]), in_training=len(p.queue), res_in_training=tied,
                     upkeep_in_training=round(upq, 1), net_after_training=round(net - upq, 1), upkeep_per_unit={c: round(st["upkeep"], 3) for c, st in sorted(p.stats.items())}, research=[r[0] for r in p.research],
-                    stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
+                    research_speed=round(getattr(p, "rspeed", 1.0), 2), stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
 
     def sea_view(self, around=None, steps=3):
         g, p = self.g, self.p; rz = g.searange[p.id]; blk = g.blockade[p.id]; out = {}
@@ -1433,7 +1439,7 @@ class PolicyApi:
         self.enemy_capitals = dict(p.known_caps); self.enemy_capital = sess._near_cap()
         ko = p.known_owner; rel = p.explored
         self.players = len(g.players); self.me = pid
-        self.provs = {pr.id: dict(terrain=pr.terrain, elev=pr.elev, y=pr.y, mp=pr.mp, city=pr.city, nbrs=pr.nbrs,
+        self.provs = {pr.id: dict(terrain=pr.terrain, elev=pr.elev, y=pr.y, mp=pr.mp, fert=getattr(pr, "fert", 1.0), city=pr.city, nbrs=pr.nbrs,
                                   fort=p.known_fort.get(pr.id, 0), stock=g.stock[pr.id] if g.owner[pr.id] == pid else 0,
                                   flow=g.stock_flow(pid, pr.id),
                                   owner="me" if ko.get(pr.id, -1) == pid else "neutral" if ko.get(pr.id, -1) < 0 else "enemy",

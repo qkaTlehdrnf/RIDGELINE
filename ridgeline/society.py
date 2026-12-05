@@ -15,6 +15,12 @@ AXES = D.POLICIES
 def dt_years(tick=0): return 24.0 * A.CAL_YEARS / A.CAL_HOURS * A.pace(tick)
 
 
+def fert_eff(pr, era):
+    """What the land is worth to a people of that age: rich land is rich from the start, thin land opens up with the plough, the railway and the tractor."""
+    f = getattr(pr, "fert", 1.0)
+    return f if f >= 1.0 else f + (1.0 - f) * D.FERT_OPEN[min(len(D.FERT_OPEN) - 1, era)]
+
+
 def init(g):
     n = g.n; sea0 = g.sea0; P = g.provs
     g.pop = [0.0] * n; g.pop0 = [1.0] * n; g.integ = [1.0] * n; g.core = [-1] * n; g.unrest = [0.0] * n
@@ -27,7 +33,7 @@ def init(g):
     for i in range(sea0):
         pr = P[i]
         if pr.terrain == "water": continue
-        v = (D.POP_LAND + pr.mp + D.POP_Y * pr.y) * (D.POP_CITY if pr.city else 1.0) * (D.POP_HARSH if pr.biome else 1.0) * (D.POP_JUNGLE if i in g.jungle else 1.0)
+        v = (D.POP_LAND + pr.mp + D.POP_Y * pr.y) * (D.POP_CITY if pr.city else 1.0) * (D.POP_HARSH if pr.biome else 1.0) * (D.POP_JUNGLE if i in g.jungle else 1.0) * getattr(pr, "fert", 1.0)
         raw[i] = v; tot += v
     k = D.POP_WORLD0 / max(1e-9, tot)
     for i in range(sea0):
@@ -108,7 +114,7 @@ def day(g):
     lcap = D.POP_LOCAL_CAP[min(len(D.POP_LOCAL_CAP) - 1, g.local_era)]
     for i in range(sea0):                                    # peoples under no faction
         if own[i] >= 0 or pop[i] <= 0: continue
-        K = pop0[i] * D.POP_ROOM0 * lcap; x = pop[i]
+        K = pop0[i] * D.POP_ROOM0 * lcap * fert_eff(P[i], g.local_era) / getattr(P[i], "fert", 1.0); x = pop[i]
         pop[i] = x + D.POP_R * dt * x * (1.0 - x / K) if x < K else x - D.POP_FALL * dt * (x - K)
         soc_y[i] = soc_mp[i] = 1.0
     ey = D.POP_EXP_Y; em = D.POP_EXP_MP; revolts = []
@@ -125,8 +131,8 @@ def day(g):
         tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if D.FEVER_CURE not in p.known else 1.0; wild = D.WILD_REMOTE[era]
         for i in sorted(owned):
             if i >= sea0: continue
-            d = dev[i]; x = pop[i]
-            K = pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr) * (fever if i in jungle else 1.0)
+            d = dev[i]; x = pop[i]; fb = getattr(P[i], "fert", 1.0); fe = fert_eff(P[i], era)
+            K = pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr) * (fever if i in jungle else 1.0) * fe / fb
             r = r0 / (1.0 + D.POP_DEV_DROP * d) * (city_r if d > 0 else 1.0)
             if i in fought: x *= max(0.0, 1.0 - D.POP_BATTLE)
             elif x < K: x += r * dt * x * (1.0 - x / K)
@@ -150,7 +156,8 @@ def day(g):
             f = (D.INTEG_MIN + (1.0 - D.INTEG_MIN) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over))
             if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD
             g_ = x / pop0[i]
-            soc_y[i] = g_ ** ey * wy * f; soc_mp[i] = g_ ** em * wm * f
+            g_ = g_ * fb / fe                                   # people now against what the land held in the year 0 at its present worth
+            soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y; soc_mp[i] = g_ ** em * wm * f * fe ** D.FERT_MP
         p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
     for i, o in revolts:

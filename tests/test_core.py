@@ -639,7 +639,7 @@ def test_v14_locals_join_and_prepared_landing():
     assert g.units[ids[0]].plan_b >= 25 and g.order_move(H, ids, tgt) is None
     us = [g.units[i] for i in ids]; assert all(u.prov >= g.sea0 and u.plan_t == tgt and u.path == [u.prov, tgt] for u in us)
     for _ in range(150): g.step()
-    us = [g.units[i] for i in ids if i in g.units]; assert sum(u.prov == tgt for u in us) >= len(ids) * 0.6 and all(u.supplied for u in us if u.prov == tgt)
+    us = [g.units[i] for i in ids if i in g.units]; assert len(us) >= len(ids) * 0.4 and sum(u.prov == tgt for u in us) >= len(us) * 0.9 and all(u.supplied for u in us if u.prov == tgt)       # (the coast it lands on is thickly peopled since v16: some fall)
 
 
 def test_v15_people_policies_and_rule():

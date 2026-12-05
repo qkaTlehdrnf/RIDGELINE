@@ -20,7 +20,11 @@ POW = (0.06, 0.09, 0.15, 0.30, 0.60, 1.00, 1.50)           # nominal attack and 
 RNG = (0.30, 0.30, 0.45, 0.70, 1.00, 1.00, 1.15)           # range likewise (never below 1.5 cells)
 STEEL = (0.0, 0.3, 0.5, 0.8, 1.0, 1.0, 1.2)                # share of the table's steel a model of that age needs
 QUALITY = (0.85, 1.20)                                     # HIDDEN factor per faction, kind and model
-HOURS = (120, 200, 280, 360, 440, 520, 600)                # research time of a discovery of that age
+# v16: a discovery takes YEARS, set so that a faction of ordinary weight among those it knows, working its two slots without a break, comes to each age
+# about when our own history did (medieval ~600, gunpowder ~1400, industrial ~1780, great war ~1900, modern ~1940, space ~1960). Before, the whole tree took ~700 years.
+YEARS = (195.0, 265.0, 127.0, 31.0, 9.2, 5.2, 18.0)
+SPEED_MIN = 0.7; SPEED_MAX = 1.3                           # ... and faster or slower with your people and income against the factions you have met (see speed)
+HOURS = tuple(int(round(y * CAL_HOURS / CAL_YEARS)) for y in YEARS)                # research time of a discovery of that age, in hours of an even calendar
 COST = (200, 450, 800, 1400, 2100, 3000, 4500)             # its res cost ...
 NEEDS = ((), (("steel", 20),), (("steel", 40),), (("steel", 60), ("coal", 60)), (("steel", 80), ("coal", 60), ("oil", 80)),
          (("steel", 100), ("oil", 120), ("rubber", 60), ("rare", 20)), (("steel", 120), ("oil", 140), ("rubber", 60), ("rare", 60)))   # ... and what else
@@ -104,7 +108,7 @@ def set_calendar(hours):
     global CAL_HOURS, HOURS, COST, NEEDS, SEEP, SEEP_FULL, _BASE
     if _BASE is None: _BASE = (CAL_HOURS, HOURS, COST, SEEP, SEEP_FULL, NEEDS)
     k = hours / float(_BASE[0]); CAL_HOURS = int(hours)
-    HOURS = tuple(int(round(x * k)) for x in _BASE[1]); COST = tuple(int(round(x * k)) for x in _BASE[2]); SEEP = _BASE[3] / k; SEEP_FULL = int(round(_BASE[4] * k))
+    HOURS = tuple(int(round(y * CAL_HOURS / float(CAL_YEARS))) for y in YEARS); COST = tuple(int(round(x * k)) for x in _BASE[2]); SEEP = _BASE[3] / k; SEEP_FULL = int(round(_BASE[4] * k))
     NEEDS = tuple(tuple((r, int(round(v * k))) for r, v in row) for row in _BASE[5])
 
 
@@ -162,6 +166,27 @@ def year(tick): return int(year_f(tick))
 
 
 def seeped(p, name): return min(1.0, getattr(p, "seep", None) and p.seep.get(name, 0.0) or 0.0)
+
+
+def speed(game, p):
+    """How fast this faction's scholars work: more people and more income than the factions it has met make for more of them (Kremer 1993: more heads, more
+    ideas; and somebody must feed them). 1.0 = of ordinary weight among those it knows; a faction that knows nobody works at 1.0."""
+    ps = game.players; oth = [ps[q] for q in game.met(p.id) if q != p.id and ps[q].alive]
+    if not oth: return 1.0
+    mp = (sum(getattr(o, "pop", 0.0) for o in oth) + getattr(p, "pop", 0.0)) / (len(oth) + 1.0); mi = (sum(o.income for o in oth) + p.income) / (len(oth) + 1.0)
+    r = 0.5 * (getattr(p, "pop", 0.0) / mp if mp > 0 else 1.0) + 0.5 * (p.income / mi if mi > 0 else 1.0)
+    return max(SPEED_MIN, min(SPEED_MAX, r ** 0.5))
+
+
+def daily(game):
+    """Once a day: every faction's research speed; and when the calendar changes pace, the hours left of running discoveries change with it."""
+    pc = pace(game.tick); old = getattr(game, "_pace", pc); game._pace = pc
+    for p in game.players:
+        if not p.alive: continue
+        p.rspeed = speed(game, p)
+        if old != pc:
+            for r in p.research:
+                if r[0] in TREE: r[2] = r[2] * old / pc
 
 
 def hours(p, name, tick=0):
