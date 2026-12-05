@@ -58,7 +58,7 @@ def belief_game(sess):
     g.hops = [{} for _ in g0.players]; g.hub = [{} for _ in g0.players]; g.throttle = [{} for _ in g0.players]; g.load = [{} for _ in g0.players]
     g.units = {}; g.next_id = g0.next_id; g.pos = [[] for _ in range(g.n)]
     g.battles = {}; g.contacts = []; g.assaults = {}; g.battle_log = []
-    g.pacts = {}; g.peace = set(); g.offers = {}; g.next_offer = 10 ** 6; g.dip_log = []
+    g.pacts = {}; g.peace = set(); g.offers = {}; g.next_offer = 10 ** 6; g.dip_log = []; g.mkt = {k: 0.0 for k in g0.mkt}; g.market_vol = {}
     g._sight = g0._sight; g._pfree = g0._pfree; g._pown = {}          # sight tables depend only on the map: share them
     g.players = []
     pc = g.provs[p0.capital]

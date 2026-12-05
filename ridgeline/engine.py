@@ -60,6 +60,7 @@ class Player:
         self.lost_land = {}; self.lost_recent = []      # provinces lost: {(cause, taker faction or ''): count}; the last 40 as (tick, province, cause, taker)
         self.explored = set()                        # provinces ever seen: the only part of the map this player knows
         self.alive = True; self.known_caps = {}      # other players' capitals found so far {pid: prov}
+        self.trade = dict(sold=0.0, bought=0.0)     # res earned and spent on the open market so far
         self.bank = {k: 0.0 for k in D.STRAT}      # stockpiles of the special resources (res stays in self.res)
         self.inc = {k: 0.0 for k in D.STRAT}; self.fuel = 0.0; self.nofuel = False   # oil burned per day by engines; True while the oil stock is empty       # their income per day
         self.tech = {}; self.dead = set(); self.research = []; self.tech_log = []   # line -> levels done; closed lines; [line, level, hours left]; results
@@ -98,6 +99,7 @@ class Game:
         self.battles = {}; self.contacts = []
         self.assaults = {}; self.battle_log = []     # open assault episodes; finished ones (training data)
         self._sight = {}
+        self.mkt = {k: 0.0 for k in D.STRAT}; self.market_vol = {}
         self.cut = {}; self.join = {}; self.local = [0.0] * self.n; self.local0 = [0.0] * self.n; self.local_era = 0      # militia of the peoples living on land no faction owns: strength now, full strength; their age
         self._note = ""; self.lk = [dict() for _ in range(self.n)]; self._lkmax = 1.0     # roads (1) and railways (2) to neighbours: lk[a][b] == lk[b][a]
         self.dev = [0.0] * self.n; self.infra = [0.0] * self.n; self.access = set()    # development and infrastructure per province; ordered pairs of factions that opened their roads to each other
@@ -1860,6 +1862,27 @@ class Game:
         self.sdirty[p.id] = True
 
     def depot_cost(self, pid): return int(D.DEPOT_COST)
+
+    def market_price(self, k, stock=None):
+        s = self.mkt.get(k, 0.0) if stock is None else stock
+        return D.MARKET_BASE * max(D.MARKET_MIN, 2.0 * D.MARKET_DEPTH / (s + D.MARKET_DEPTH))
+
+    def order_trade(self, pid, kind, k, n):
+        """Sell n of a strategic resource on the open market, or buy n of what the market holds. Returns (error or None, res paid or got)."""
+        p = self.players[pid]
+        if k not in D.STRAT: return "no such good on the market: %s (goods: %s)" % (k, ", ".join(D.STRAT)), 0
+        if not [q for q in self.met(pid) if q != pid]: return "you have met no other faction yet: no merchants come to you", 0
+        n = int(n)
+        if n <= 0: return "the amount must be at least 1", 0
+        s0 = self.mkt.get(k, 0.0)
+        if kind == "sell":
+            if p.bank[k] < n: return "you hold only %d %s" % (int(p.bank[k]), k), 0
+            pay = n * 0.5 * (self.market_price(k, s0) + self.market_price(k, s0 + n)) * (1.0 - D.MARKET_CUT)
+            p.bank[k] -= n; self.mkt[k] = s0 + n; p.res += pay; p.earned += pay; p.trade["sold"] += pay; self.market_vol[k] = self.market_vol.get(k, 0.0) + n; return None, pay
+        if s0 < n: return "the market holds only %d %s" % (int(s0), k), 0
+        pay = n * 0.5 * (self.market_price(k, s0) + self.market_price(k, s0 - n)) * (1.0 + D.MARKET_CUT)
+        if p.res < pay: return "need %d res, you have %d" % (int(pay) + 1, int(p.res)), 0
+        p.res -= pay; p.bank[k] += n; self.mkt[k] = s0 - n; p.trade["bought"] += pay; self.market_vol[k] = self.market_vol.get(k, 0.0) + n; return None, pay
 
     def order_depot(self, pid, prov, weight=1.0):
         """Open a depot in a province of yours, or change how much of the treasury you want kept there (weight 0 = close it).

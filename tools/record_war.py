@@ -60,6 +60,7 @@ def main():
         side.append(dict(t=g.tick, depots=[{str(d): round(v, 2) for d, v in p.depots.items()} if p.alive else {} for p in g.players],
                          building=[sorted(p.depot_build) for p in g.players], pacts=len(g.pacts),
                          dev=[round(sum(g.dev[i] for i in g.owned[p.id]), 1) for p in g.players], infra=[round(sum(g.infra[i] for i in g.owned[p.id]), 1) for p in g.players],
+                         kills=[p.kills for p in g.players], losses=[p.losses for p in g.players], mkt={k: [int(v), round(g.market_price(k), 2)] for k, v in g.mkt.items()}, trade=[[round(p.trade["sold"]), round(p.trade["bought"])] for p in g.players], rspeed=[round(getattr(p, "rspeed", 1.0), 2) for p in g.players],
                          income=[round(p.income) for p in g.players], access=len(g.access) // 2, deals=len(g.deals), allies=len(g.allies) // 2,
                          era=[A.era_of(p) for p in g.players], known=[len(p.known) for p in g.players], ships=ships, air=air, sea=sea,
                          pop=[int(p.pop) if p.alive else 0 for p in g.players], popw=int(sum(g.pop)), pol=["/".join(p.policy[k] for k in D.POLICIES) if p.alive else "" for p in g.players], over=[p.realm["over"] for p in g.players], free=sum(1 for i in range(g.sea0) if g.owner[i] < 0 and g.provs[i].terrain != "water"),

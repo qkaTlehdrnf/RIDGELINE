@@ -357,6 +357,12 @@ POP_EXP_Y = 0.12; POP_EXP_MP = 0.30                          # yields follow (pe
 # terraced lands fed several times as many; the cold forests and steppes, the prairies, pampas and bush fed few until the steel plough, the railway and the tractor opened them.
 FERT_Y = 0.6; FERT_MP = 0.8; FERT_LOCAL = 0.7                # res yield, manpower yield and the locals' militia follow (fertility) ^ these
 FERT_OPEN = (0.0, 0.0, 0.1, 0.5, 0.8, 1.0, 1.0)              # share of the gap to ordinary farmland that thin land (fertility < 1) has closed, by its owner's age
+# v16 the open market: the long-distance trade in strategic goods (caravans, the Indian Ocean, the Hanse, later the commodity exchanges). Anyone who has met
+# another faction can sell what it has too much of and buy what others have sold; nothing is made from nothing, so the market holds only what was brought to it.
+MARKET_BASE = 6.0       # res per unit when the market holds MARKET_DEPTH of the good
+MARKET_DEPTH = 2000.0   # the price is base x 2 x depth / (stock + depth): twice the base when the market is empty, falling as it fills ...
+MARKET_MIN = 0.25       # ... but never below this share of the base
+MARKET_CUT = 0.10       # the merchants' share: a seller gets the price less this, a buyer pays it more this
 START_PROVS = 40                                             # every faction starts with the same number of provinces around its capital; what the land is worth differs
 POP_LOCAL_CAP = (1.0, 1.3, 1.5, 2.0, 3.0, 5.0, 7.0)          # what free peoples' land feeds, by their age
 MIGRATE = 0.002                                              # open borders: share of a foreign neighbour province's people that moves in per year, x the room left

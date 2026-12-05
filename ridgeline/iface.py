@@ -296,6 +296,7 @@ class Session:
         L.append(" develop P<id> | build P<id>     raise a province's development / its infrastructure by one level (see ECONOMY); 'q economy'")
         L.append(" offer <faction> access | revoke <faction>     open your roads to each other / close them again (see ECONOMY)")
         L.append(" policy <area> <choice>  change a standing policy of your realm (see PEOPLE AND POLICIES); api.people shows what you may choose now")
+        L.append(" sell <good> <n> | buy <good> <n>     trade a strategic resource on the open market for res (see OPEN MARKET); api.market shows stock and prices")
         L.append(" research <line>         start the next level of an upgrade line (see UPGRADES); 'q tech' lists every line with what you know about it")
         L.append(" research <discovery>    start a discovery of the tree (see AGES); 'q tree' lists the tree with what is open to you and what it costs you now")
         L.append(" declare <faction>       be at war with that faction for the next %d days (see WAR)      strike P<id>   fire a missile at a province you can see (needs ballistic_missiles)" % (D.WAR_HOURS // 24))
@@ -331,6 +332,10 @@ class Session:
         L.append("DISCOVERIES TAKE GENERATIONS: a discovery of the %s takes about %s years of work at ordinary speed, so a faction that keeps both slots busy comes to each age about when our own history did. "
                  "Your speed is between %g and %g: it follows your people and your income against the average of yourself and the factions you have met (api.budget['research_speed'], worked out once a day; 1.0 if you have met nobody). "
                  "The hours left that you see for a running discovery are at speed 1.0; api.tree gives the hours at your speed now." % (" / ".join(A.ERAS), " / ".join("%g" % y for y in A.YEARS), A.SPEED_MIN, A.SPEED_MAX))
+        L.append("OPEN MARKET: once you have met another faction, merchants reach you. `sell <good> <n>` puts n of %s on the world market for res; `buy <good> <n>` takes n of what the market holds "
+                 "(it holds only what factions have sold: nothing is made from nothing). The price per unit is %g res x 2 x %d / (stock + %d), so %g when the market is empty and falling as it fills, never below %g; "
+                 "a sale or purchase is priced along the way the stock moves. The merchants keep %d%%: a seller gets the price less that, a buyer pays it more that. "
+                 "api.market = {good: dict(stock, price, sell_price, buy_price)}; api.budget['traded'] = res you earned and spent there." % (", ".join(D.STRAT), D.MARKET_BASE, D.MARKET_DEPTH, D.MARKET_DEPTH, 2 * D.MARKET_BASE, D.MARKET_BASE * D.MARKET_MIN, D.MARKET_CUT * 100))
         L.append("LAND IS NOT EQUAL: every province has a fertility ('fert' in api.provs; 1.0 = ordinary farmland, up to about 2.2 in the great river plains, down to 0.25 in cold forest, steppe, prairie and bush). "
                  "Its people in the year 0, the people it can feed, its res yield (x fert^%g), its manpower (x fert^%g) and the militia of the locals living there (x fert^%g) all follow it. "
                  "Thin land (fert below 1) opens up with its owner's age: by the %s age it has closed %d%% of the gap to ordinary land, by the %s age all of it." % (D.FERT_Y, D.FERT_MP, D.FERT_LOCAL, A.ERAS[3], D.FERT_OPEN[3] * 100, A.ERAS[5]))
@@ -465,7 +470,7 @@ class Session:
                     earned=round(p.earned), spent={k: round(v) for k, v in p.spent.items()}, upkeep_by_kind={k: round(v, 1) for k, v in sorted(kinds.items())},
                     units=len(g.punits[p.id]), in_training=len(p.queue), res_in_training=tied,
                     upkeep_in_training=round(upq, 1), net_after_training=round(net - upq, 1), upkeep_per_unit={c: round(st["upkeep"], 3) for c, st in sorted(p.stats.items())}, research=[r[0] for r in p.research],
-                    research_speed=round(getattr(p, "rspeed", 1.0), 2), stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
+                    research_speed=round(getattr(p, "rspeed", 1.0), 2), traded={k: round(v) for k, v in p.trade.items()}, stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
 
     def sea_view(self, around=None, steps=3):
         g, p = self.g, self.p; rz = g.searange[p.id]; blk = g.blockade[p.id]; out = {}
@@ -910,6 +915,11 @@ class Session:
             err = g.order_revoke(pid, self._fac(toks.pop(0)))
         elif verb == "depot":
             pv = self._prov(toks.pop(0)); err = g.order_depot(pid, pv, float(toks.pop(0)) if toks else 1.0)
+        elif verb in ("sell", "buy"):
+            k = toks.pop(0).lower() if toks else ""; n = toks.pop(0) if toks else "0"
+            if not n.lstrip("-").isdigit(): raise CmdError("usage: %s <good> <amount>" % verb)
+            err, pay = g.order_trade(pid, verb, k, int(n))
+            if err is None: return "ok %s %d %s for %d res (price now %.2f)" % ("sold" if verb == "sell" else "bought", int(n), k, int(pay), g.market_price(k))
         elif verb == "disband":
             ids = self._sel(toks.pop(0)); done = 0; err = None
             for i in sorted(ids):
@@ -1360,6 +1370,7 @@ class PolicyApi:
                           works is a list of 3-item lists, e.g. [["dev", 1458, 40], ["infra", 1460, 12]]. Example: for r in api.economy["provs"]:
                           if r["can_dev"] and r["dev"] + 1 <= r["room"]: api.cmd("develop P%d" % r["prov"])
     api.depots            {province: dict(share, weight, opens_in, serves, load, capacity, output, city, res_held (res that falls to whoever takes this depot now), foreign_dist (steps to the nearest land you know to be another faction's: 1 next door, 2, 3, None = further))}  your depots (see DEPOTS); api.depot_cost; api.enemy_depots {province: faction} seen so far
+    api.market            {good: dict(stock, price, sell_price, buy_price)} the open market now: `sell <good> <n>` and `buy <good> <n>` (only once you have met a faction)
     api.cities            [province id, ...] the cities you own: `recruit <type> P<id>` works only in these (api.provs[id]['supplied'] says whether it is supplied)
     api.refit_cost        {type: dict(res, steel, oil, rare)}  price of `refit` per unit of that type; api.old_units = number of your units not on the current model
     api.income            net income per day        api.capital  your capital province id
@@ -1435,6 +1446,7 @@ class PolicyApi:
                 for i in g.provs[z].coast:
                     if ow[i] != pid and i in ex and d < self.overseas.get(i, 99): self.overseas[i] = d
         self.fort_cap = p.fort_cap; self.transport_speed = p.sail; self.sea_reach = p.sea_reach; self.ocean = p.ocean; self.missiles = p.missile; self.satellites = p.sat; self.strike_cost = dict(D.STRIKE)
+        self.market = {k: dict(stock=int(g.mkt.get(k, 0)), price=round(g.market_price(k), 2), sell_price=round(g.market_price(k) * (1 - D.MARKET_CUT), 2), buy_price=round(g.market_price(k) * (1 + D.MARKET_CUT), 2)) for k in D.STRAT}
         self.tech = sess.tech_view(); self.tech_log = [dict(x) for x in p.tech_log]; self.research = [list(r) for r in p.research]
         self.enemy_capitals = dict(p.known_caps); self.enemy_capital = sess._near_cap()
         ko = p.known_owner; rel = p.explored

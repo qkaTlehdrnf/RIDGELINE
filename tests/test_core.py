@@ -731,6 +731,33 @@ def test_uneven_calendar():
         A.set_curve(None); A.set_calendar(9216)
 
 
+def test_v16_fertility_research_pace_and_market():
+    from ridgeline import data as D, ages as A, society
+    from ridgeline.iface import Session, PolicyApi
+    try:
+        A.set_calendar(57600)
+        g = Game("world", seed=1, max_ticks=100); names = [p.faction for p in g.players]; Z = names.index("zhongyuan"); S = names.index("siberia")
+        fz = [g.provs[i].fert for i in g.map.start_provs[Z]]; fs = [g.provs[i].fert for i in g.map.start_provs[S]]
+        assert len(fz) == len(fs) and sum(fz) / len(fz) > 1.3 and sum(fs) / len(fs) < 0.6 and g.players[Z].pop > 3 * g.players[S].pop      # same size of start, very different land
+        thin = next(i for i in g.map.start_provs[S] if g.provs[i].fert < 0.5)
+        assert society.fert_eff(g.provs[thin], 0) == g.provs[thin].fert and society.fert_eff(g.provs[thin], 5) == 1.0 and society.fert_eff(g.provs[g.players[Z].capital], 0) >= 1.0
+        # a discovery takes generations; the two slots bring an ordinary faction to the next age about when history did
+        assert abs(sum(1 for t in A.TREE.values() if t[0] == 0) * A.YEARS[0] / D.TECH_SLOTS - 600) < 120 and A.HOURS[0] == int(round(A.YEARS[0] * 28.8))
+        for _ in range(30): g.step()
+        p = g.players[Z]; assert A.SPEED_MIN <= p.rspeed <= A.SPEED_MAX
+        p.res = 1e5; assert g.order_research(Z, "iron_working") is None; h = p.research[0][2]; p.rspeed = 1.3; g.step(); assert abs(h - p.research[0][2] - 1.3) < 1e-6
+        sz = Session(g, Z); assert "research_speed" in sz.budget_view() and "fert" in PolicyApi(sz, {}).provs[p.capital]
+        # the open market: only what was sold can be bought, the price falls as it fills, the merchants keep their cut
+        p.met = set(); p._met_t = g.tick; assert not sz.act("sell coal 10").startswith("ok")
+        p.met = {S}; g.players[S].met = {Z}; g.players[S]._met_t = g.tick; p.bank["coal"] = 500.0; r0 = p.res; p0 = g.market_price("coal")
+        assert not sz.act("buy coal 10").startswith("ok") and sz.act("sell coal 400").startswith("ok") and p.bank["coal"] == 100 and g.mkt["coal"] == 400
+        got = p.res - r0; assert g.market_price("coal") < p0 and 0 < got < 400 * p0 * (1 - D.MARKET_CUT)
+        ss = Session(g, S); q = g.players[S]; q.res = 1e6; r1 = q.res; assert ss.act("buy coal 400").startswith("ok") and q.bank["coal"] >= 400 and g.mkt["coal"] == 0
+        assert r1 - q.res > got and PolicyApi(ss, {}).market["coal"]["stock"] == 0 and sz.budget_view()["traded"]["sold"] > 0
+    finally:
+        A.set_calendar(9216)
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)
