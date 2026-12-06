@@ -123,11 +123,11 @@ def ask(model, system, prompt, info=None):
         raise SystemExit("refusing %s: faction agents run on Haiku or Opus only" % model)
     base = ["claude", "-p", "--tools", "", "--strict-mcp-config", "--output-format", "json", "--model", model, "--system-prompt", system]
     spent = 0.0
-    if info and INFO:
+    if info and INFO and not (INFO_USE.get("failed", 0) >= 3 and not INFO_USE.get("answers")):      # three failures and no answer yet: the tools stay off for the rest of this run
         import tempfile
         d = tempfile.mkdtemp(prefix="rl_info_"); f = os.path.join(d, "sections.json"); c = os.path.join(d, "mcp.json")
-        json.dump(info, open(f, "w", encoding="utf-8"), ensure_ascii=False)
-        json.dump(dict(mcpServers=dict(ridgeline=dict(command=sys.executable if "pypy" not in sys.executable else "python3", args=[os.path.join(ROOT, "tools", "info_mcp.py"), f]))), open(c, "w"))
+        with open(f, "w", encoding="utf-8") as fh: json.dump(info, fh, ensure_ascii=False)          # closed at once: PyPy does not write an unclosed file out in time
+        with open(c, "w") as fh: json.dump(dict(mcpServers=dict(ridgeline=dict(command=sys.executable if "pypy" not in sys.executable else "python3", args=[os.path.join(ROOT, "tools", "info_mcp.py"), f]))), fh)
         cmd = base + ["--mcp-config", c, "--max-turns", "8", "--allowedTools"] + ["mcp__ridgeline__" + k for k in info]
         text = prompt + "\n\n" + INFO_TEXT % "\n".join(" %s: %s (%d lines)" % (k, v["about"], len(v["lines"])) for k, v in info.items())
         try:
@@ -136,8 +136,8 @@ def ask(model, system, prompt, info=None):
                 INFO_USE["answers"] = INFO_USE.get("answers", 0) + 1
                 if (j.get("num_turns") or 1) > 1: INFO_USE["looked"] = INFO_USE.get("looked", 0) + 1; INFO_USE["turns"] = INFO_USE.get("turns", 0) + j["num_turns"] - 1
                 return j["result"], spent
-            INFO_USE["failed"] = INFO_USE.get("failed", 0) + 1
-        except Exception: INFO_USE["failed"] = INFO_USE.get("failed", 0) + 1
+            INFO_USE["failed"] = INFO_USE.get("failed", 0) + 1; INFO_USE.setdefault("why", []).append(("cost %.3f | " % spent) + str(j.get("subtype") or j.get("terminal_reason") or "") + " | " + str(j.get("result"))[:200])
+        except Exception as ex: INFO_USE["failed"] = INFO_USE.get("failed", 0) + 1; INFO_USE.setdefault("why", []).append(("%s: %s | out %s | err %s" % (type(ex).__name__, ex, r.stdout[:200] if "r" in dir() else "", r.stderr[:200] if "r" in dir() else ""))[:600])
         finally:
             import shutil; shutil.rmtree(d, ignore_errors=True)
     r = subprocess.run(base, input=prompt, capture_output=True, text=True, timeout=1200, cwd="/tmp")     # without tools (also the fallback when the tool run breaks)
@@ -537,6 +537,7 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
                     if on_new: on_new(pid, f)
             g.event(pid, "info", "your author answered the call: %s" % how[:80])
             print(" call %s hour %d (year %d) #%d: %s | %s | calls cost so far $%.2f" % (factions[pid], g.tick, A.year(g.tick), len(s.call_log), (s.call_log[-1][1] or "")[:80], how[:60], spent[0]), flush=True)
+        if INFO_USE: print(" optional information (tools): %s" % json.dumps(INFO_USE)[:900], flush=True)
         if passed[0]: print(" check-in hour %d (year %d): %d passed | calls cost so far $%.2f" % (g.tick, A.year(g.tick), passed[0], spent[0]), flush=True); passed[0] = 0
     return on_call
 
