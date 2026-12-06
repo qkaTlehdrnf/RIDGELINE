@@ -282,6 +282,9 @@ class Session:
         L.append("                         re-spreading as the border moves; units under 40 strength rotate to the rear until 85. A later move/hold takes a unit off the front.")
         L.append("                         'front <sel> max<n>' also sets a limit of n front-order units per border province for your whole front order (max0 = no limit, the start value);")
         L.append("                         units over the limit wait in your own supplied land behind the border (if you have any) and fill gaps as they open.")
+        L.append("                         (how it shares units out: a border province weighs 1, +1 for a city, + enemy strength seen across / 100; x%g where the land across is at war with you, x%g where it is a pact partner's." % (D.FRONT_WAR, D.FRONT_PACT))
+        L.append("                         'frontweights <war> <pact>' sets your own two factors. 'front <sel> vs <faction>' keeps those units on that faction's border only; plain 'front <sel>' gives them back to the whole front.")
+        L.append("                         With max<n> the surplus is your reserve: it waits one step behind the line, shared out by the same weights, and follows the line as the border moves. api.fronts shows each border.)")
         L.append(" expand <sel> [P<id>] [x<r>]  standing order: keep taking free neutral provinces you have explored, one after another, away from")
         L.append("                         enemy units: the nearest one, or with P<id> the reachable one closest to the province you picked.")
         L.append("                         When no neutral land is in reach the unit joins the front order. Scouts (rec) cannot take land.")
@@ -883,7 +886,20 @@ class Session:
                 except ValueError: raise CmdError("write the limit as max<n>, for example max40")
                 if cap < 0: raise CmdError("the limit cannot be negative")
                 self.front_cap = cap
+            fv = getattr(self, "front_vs", None)
+            if fv is None: fv = self.front_vs = {}
+            if toks and toks[0].lower() == "vs":
+                toks.pop(0); f = self._fac(toks.pop(0))
+                if f == pid: raise CmdError("that is you")
+                for i in ids: fv[i] = f
+            else:
+                for i in ids: fv.pop(i, None)
             self.expand.difference_update(ids); self.explore.difference_update(ids); self.front.update(ids); self._run_front(); err = None
+        elif verb == "frontweights":
+            try: a_, b_ = float(toks.pop(0)), float(toks.pop(0))
+            except (ValueError, IndexError): raise CmdError("write it as: frontweights <war> <pact>, for example frontweights 3 0.3")
+            if not (0.05 <= a_ <= 20 and 0.05 <= b_ <= 20): raise CmdError("each weight must be between 0.05 and 20")
+            self.front_w = (a_, b_); self._run_front(); err = None
         elif verb == "research":
             err = g.order_research(pid, toks.pop(0))
         elif verb == "policy":
@@ -1134,22 +1150,55 @@ class Session:
         code = library(name)
         return (code, 6) if code else None
 
-    def border(self):
-        """Your provinces that touch enemy land (or, before contact, neutral land) -> weight."""
-        g, p, pid = self.g, self.p, self.pid; en = {}; ne = {}
+    def border(self, by=False):
+        """Your provinces that touch another faction's land (or, before contact, neutral land) -> weight.
+        v16 baseline: a border province weighs 1 (+1 for a city or the capital) plus the enemy strength seen across it / 100, and all of it
+        x FRONT_WAR where the land across belongs to a faction you are at war with, x FRONT_PACT where it belongs to a pact partner
+        (the commander can change both: 'frontweights <war> <pact>'). With by=True also {province: set of factions across}."""
+        g, p, pid = self.g, self.p, self.pid; en = {}; ne = {}; who = {}
+        fw = getattr(self, "front_w", None) or (D.FRONT_WAR, D.FRONT_PACT); rel = {}
         for i in range(g.n):
             if g.owner[i] != pid: continue
-            w = 0.0; hit = False; neu = False
+            w = 0.0; hit = False; neu = False; top = 0.0
             for b in g.provs[i].nbrs:
                 ko = p.known_owner.get(b, -1)
                 if ko >= 0 and ko != pid:
-                    hit = True; e = g.estimate(pid, b)
-                    if e and e[3]: w += e[2] / 100.0
+                    r = rel.get(ko)
+                    if r is None: r = rel[ko] = fw[1] if (pid, ko) in g.peace else fw[0] if g.war(pid, ko) else 1.0
+                    hit = True; e = g.estimate(pid, b); top = max(top, r)
+                    if e and e[3]: w += e[2] / 100.0 * r
+                    if by: who.setdefault(i, set()).add(ko)
                 elif ko == -1 and g.owner[b] != pid: neu = True
-            if hit: en[i] = 1.0 + w + (1.0 if i == p.capital or g.provs[i].city else 0.0)
+            if hit: en[i] = (1.0 + (1.0 if i == p.capital or g.provs[i].city else 0.0)) * top + w
             if neu: ne[i] = 1.0
         self.neutral_border = sorted(ne)
-        return en or ne
+        return (en or ne, who) if by else (en or ne)
+
+    def fronts_view(self):
+        """One row per faction you border: how you stand with it, where, what you have there and what you see across. Seen data only."""
+        g, p, pid = self.g, self.p, self.pid; bd, who = self.border(by=True); out = {}
+        here = {}
+        for u in g.punits[pid].values():
+            if u.prov in who: here.setdefault(u.prov, []).append(u)
+        for i, fs in who.items():
+            mine = here.get(i, ())
+            for f in fs:
+                r = out.setdefault(g.players[f].faction, dict(relation="pact" if (pid, f) in g.peace else "war" if g.war(pid, f) else "none", provs=[], units=0, str=0, seen_str=0, weight=0.0, assigned=0))
+                r["provs"].append(i); r["units"] += len(mine); r["str"] += int(sum(u.str for u in mine)); r["weight"] = round(r["weight"] + bd.get(i, 0.0) / len(fs), 1)
+        seen = {}
+        for i, fs in who.items():
+            for b in g.provs[i].nbrs:
+                ko = p.known_owner.get(b, -1)
+                if ko >= 0 and ko != pid and (ko, b) not in seen:
+                    e = g.estimate(pid, b); seen[(ko, b)] = int(e[2]) if e and e[3] else 0
+        for (ko, b), v in seen.items():
+            if g.players[ko].faction in out: out[g.players[ko].faction]["seen_str"] += v
+        fv = getattr(self, "front_vs", {})
+        for i, f in fv.items():
+            if i in g.units and g.players[f].faction in out: out[g.players[f].faction]["assigned"] += 1
+        tot = sum(r["weight"] for r in out.values()) or 1.0
+        for r in out.values(): r["provs"].sort(); r["share"] = round(r["weight"] / tot, 3)
+        return out
 
     def _run_expand(self):
         """Standing order 'expand': each unit walks to a neutral province nobody else is heading for, takes its key
@@ -1249,13 +1298,17 @@ class Session:
             if u.prov != b: g.order_move(pid, [u.id], b, own_only=True)
 
     def _run_front(self):
-        """Spread the front-order units along the border, more where more enemy is seen. Units in battle stay."""
+        """Spread the front-order units along the border by weight (see border). Units in battle stay. Worn units rest behind the line.
+        Units given to one faction's border ('front <sel> vs <faction>') are spread along that border only, while it exists."""
         g = self.g
         self.front = set(i for i in self.front if i in g.units)
         if not self.front: return
-        bd = self.border()
+        bd, who = self.border(by=True)
         if not bd: return
-        us = []
+        fv = getattr(self, "front_vs", None)
+        if fv is None: fv = self.front_vs = {}
+        for i in [i for i in fv if i not in self.front]: del fv[i]
+        groups = {}
         for i in sorted(self.front):                          # rotation: worn units rest behind the line, then return
             u = g.units[i]
             if u.str < 40 and not u.fighting: self.resting.add(i)
@@ -1266,8 +1319,20 @@ class Session:
                     rear = [b for b in g.provs[u.prov].nbrs if g.owner[b] == self.pid and b not in bd and b in self.p.supplied]
                     if rear and not u.path: g.order_move(self.pid, [u.id], rear[0], own_only=True)
                 continue
-            us.append(u)
-        if not us: return
+            groups.setdefault(fv.get(i), []).append(u)
+        self._inner = None
+        for f in sorted(groups, key=lambda f: (f is None, f)):
+            sub = bd
+            if f is not None:
+                sub = {b: w for b, w in bd.items() if f in who.get(b, ())}
+                if not sub:                                    # that border is gone: back to the whole front
+                    for u in groups[f]: fv.pop(u.id, None)
+                    sub = bd
+            self._spread(groups[f], sub, bd)
+
+    def _spread(self, us, bd, allbd):
+        g = self.g; P = g.provs
+        if not us or not bd: return
         tot = sum(bd.values()); n = len(us)
         want = {b: max(1 if n >= len(bd) else 0, int(n * w / tot)) for b, w in bd.items()}
         cap = self.front_cap
@@ -1281,7 +1346,6 @@ class Session:
             elif not u.fighting: spare.append(u)
         need = sorted(((want[b] - len(have[b])) / max(1.0, want[b]), b) for b in bd if len(have[b]) < 0.75 * want[b] or not have[b])
         need.reverse()
-        P = g.provs
         for frac, b in need:
             bx, by = P[b].cx, P[b].cy
             for _ in range(want[b] - len(have[b])):
@@ -1289,21 +1353,48 @@ class Session:
                 u = min(spare, key=lambda x: ((P[x.prov].cx - bx) ** 2 + (P[x.prov].cy - by) ** 2, x.id)); spare.remove(u)
                 if u.prov != b: g.order_move(self.pid, [u.id], b, own_only=True)
                 else: g.order_hold(self.pid, [u.id])
-        inner = None
-        for u in spare:                       # leftovers: stop wandering once they are on any border province
+        if not spare: return
+        if not cap:                           # no limit: leftovers stop wandering once they are on any border province of this front
+            for u in spare:
+                d = u.path[-1] if u.path else u.prov
+                if d not in bd:
+                    ux, uy = P[u.prov].cx, P[u.prov].cy
+                    b = min(bd, key=lambda b: ((P[b].cx - ux) ** 2 + (P[b].cy - uy) ** 2, b)); g.order_move(self.pid, [u.id], b, own_only=True)
+            return
+        # with a limit the surplus is the reserve: it waits in own supplied land one step behind the line, shared out along the front by weight,
+        # and follows the line when the border moves (before v16 it stayed where the border had once been)
+        sup = self.p.supplied; rear = {}
+        for b in bd:
+            r = sorted(x for x in P[b].nbrs if x < g.sea0 and g.owner[x] == self.pid and x not in allbd and x in sup)
+            if r: rear[b] = r
+        if not rear:                          # the border is two provinces deep everywhere: the nearest own supplied land that is not border
+            if self._inner is None: self._inner = [b for b in g.owned[self.pid] if b < g.sea0 and b not in allbd and b in sup]
+            inner = self._inner
+            for u in spare:
+                d = u.path[-1] if u.path else u.prov
+                if d in allbd and inner:
+                    ux, uy = P[d].cx, P[d].cy; g.order_move(self.pid, [u.id], min(inner, key=lambda b: ((P[b].cx - ux) ** 2 + (P[b].cy - uy) ** 2, b)), own_only=True)
+            return
+        spots = {}                            # rear province -> the weight of the line it stands behind
+        for b, r in rear.items():
+            for x in r: spots[x] = spots.get(x, 0.0) + bd[b] / len(r)
+        tw = sum(spots.values()); m = len(spare); quota = {x: m * w / tw for x, w in spots.items()}; there = {x: 0 for x in spots}; loose = []
+        for u in spare:
             d = u.path[-1] if u.path else u.prov
-            if cap:                           # with a limit: wait in own supplied land one step behind the border
-                if d in bd:
-                    rear = sorted(b for b in P[d].nbrs if b < g.sea0 and g.owner[b] == self.pid and b not in bd and b in self.p.supplied)
-                    if not rear:              # the border is two provinces deep here: the nearest own supplied land that is not border
-                        if inner is None: inner = [b for b in g.owned[self.pid] if b < g.sea0 and b not in bd and b in self.p.supplied]
-                        ux, uy = P[d].cx, P[d].cy
-                        rear = [min(inner, key=lambda b: ((P[b].cx - ux) ** 2 + (P[b].cy - uy) ** 2, b))] if inner else []
-                    if rear: g.order_move(self.pid, [u.id], rear[0], own_only=True)
-                continue
-            if d not in bd:
-                ux, uy = P[u.prov].cx, P[u.prov].cy
-                b = min(bd, key=lambda b: ((P[b].cx - ux) ** 2 + (P[b].cy - uy) ** 2, b)); g.order_move(self.pid, [u.id], b, own_only=True)
+            if d in spots and there[d] < quota[d] * 1.5 + 2: there[d] += 1
+            else: loose.append(u)
+        if not loose: return
+        short = sorted(spots, key=lambda x: (-(quota[x] - there[x]), x))
+        for x in short:
+            k = int(round(quota[x] - there[x]))
+            if k <= 0 or not loose: continue
+            px, py = P[x].cx, P[x].cy; loose.sort(key=lambda u: ((P[u.prov].cx - px) ** 2 + (P[u.prov].cy - py) ** 2, u.id))
+            take, loose = loose[:k], loose[k:]
+            g.order_move(self.pid, [u.id for u in take], x, own_only=True)
+        for u in loose:                       # rounding leftovers: the nearest waiting place
+            d = u.path[-1] if u.path else u.prov
+            if d not in spots:
+                ux, uy = P[u.prov].cx, P[u.prov].cy; g.order_move(self.pid, [u.id], min(spots, key=lambda b: ((P[b].cx - ux) ** 2 + (P[b].cy - uy) ** 2, b)), own_only=True)
 
     def pre_tick(self):
         g = self.g
@@ -1385,6 +1476,8 @@ class PolicyApi:
                           state ('ready' 'moving' 'assault' 'defending' 'pinned' 'routing' 'shaken' 'preparing' 'digging' 'refitting'))]
     api.formations        {group name: formation experience 0-100}
     api.border            {your province touching enemy land: weight}  (before any contact: provinces touching neutral land)
+    api.fronts            {faction you border: dict(relation 'war'|'pact'|'none', provs [your provinces touching it], units, str (yours standing there), seen_str (theirs you see across),
+                          weight, share (of the whole front's weight: about the share of your front-order units the plain 'front' order sends there), assigned (units you gave to it with 'front <sel> vs'))}
     api.neutral_border    [your provinces touching neutral land]   free land to take lies next to these
     api.unexplored        [explored provinces with a neighbour you have never seen]   the edge of your map knowledge
     api.enemy             {prov: dict(n, str, exact, types, who)}   enemy units you can currently see
@@ -1470,7 +1563,7 @@ class PolicyApi:
                            bonus=u.plan_b, dry=u.dry)
                       for u in g.punits[pid].values()]
         self.formations = dict(p.fxp)
-        self.border = sess.border(); self.neutral_border = list(sess.neutral_border)
+        self.border = sess.border(); self.neutral_border = list(sess.neutral_border); self.fronts = sess.fronts_view()
         self.unexplored = [i for i in sorted(rel) if g.provs[i].terrain != "water" and any(b not in rel for b in g.provs[i].nbrs)]
         self.enemy = {}
         for i in p.visible:

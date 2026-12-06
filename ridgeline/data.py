@@ -364,6 +364,7 @@ MARKET_BASE = 6.0       # res per unit when the market holds MARKET_DEPTH of the
 MARKET_DEPTH = 2000.0   # the price is base x 2 x depth / (stock + depth): twice the base when the market is empty, falling as it fills ...
 MARKET_MIN = 0.25       # ... but never below this share of the base
 MARKET_CUT = 0.10       # the merchants' share: a seller gets the price less this, a buyer pays it more this
+FRONT_WAR = 3.0; FRONT_PACT = 0.3                            # v16 baseline of the 'front' order: weight of a border with a faction you are at war with / have a pact with (a commander can set its own)
 START_PROVS = 40                                             # every faction starts with the same number of provinces around its capital; what the land is worth differs
 POP_LOCAL_CAP = (1.0, 1.3, 1.5, 2.0, 3.0, 5.0, 7.0)          # what free peoples' land feeds, by their age
 MIGRATE = 0.002                                              # open borders: share of a foreign neighbour province's people that moves in per year, x the room left
