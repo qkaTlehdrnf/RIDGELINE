@@ -182,6 +182,11 @@ class Session:
                  "assault and %.2f assaulting, from the province it stands in (or an adjacent own province when on foreign soil). "
                  "With the stock empty it attacks at half power and loses readiness. Captured provinces keep 25%% of their stock."
                  % (D.STOCK_CAP, D.STOCK_CAP_CITY, D.STOCK_FLOW, g.stock_hop, D.USE_IDLE, D.USE_CONTACT, D.USE_DEFEND, D.USE_ASSAULT))
+        L.append("HOW MANY UNITS A PROVINCE FEEDS: inflow divided by burn. api.provs[i]['holds'] is that number for units standing in contact (inflow/%.2f); "
+                 "idle units count half, defenders of an assault %g times, assaulting units %g times as much. At a depot working at full output that is %d units in contact, "
+                 "at 10 supply steps %d, at 30 steps %d; a harsh or frozen province gets less, roads, rails and infrastructure shorten the steps, and an overloaded depot cuts everything it serves. "
+                 "More units than that can stand there only while the stored stock lasts. `army 2` lists holds beside the units in each province, and the front line of `army 1` gives holds (sum) and over (border provinces holding more units than they feed)."
+                 % (D.USE_CONTACT, D.USE_DEFEND / D.USE_CONTACT, D.USE_ASSAULT / D.USE_CONTACT, int(D.STOCK_FLOW / D.USE_CONTACT), int(D.STOCK_FLOW / (1 + g.stock_hop * 10) / D.USE_CONTACT), int(D.STOCK_FLOW / (1 + g.stock_hop * 30) / D.USE_CONTACT)))
         L.append("READINESS 0-100 per unit: +1/h resting, +%g/h in contact, -0.5/h marching, -1.5/h assaulting, -0.6/h defending. "
                  "Attack power is x(0.4+0.6*r/100), defence x(0.7+0.3*r/100). New units start at %d." % (D.RDY_CONTACT, D.RDY_NEW))
         L.append("PREPARED ATTACK: `prepare <sel> P<target>` makes units next to the target plan the attack: +1%% attack per hour "
@@ -770,14 +775,15 @@ class Session:
         hops = g.hops[pid]; rows = []
         for i, v in sorted(bp.items()):
             mine = own[i] == pid; border = mine and any(own[b] >= 0 and own[b] != pid for b in g.provs[i].nbrs)
-            inflow = D.STOCK_FLOW * p.mult["flow"] / (1.0 + g.stock_hop * hops[i]) * (0.5 if g.provs[i].biome else 1.0) if mine and i in hops else 0.0
-            c = cond(v); c.update(prov=i, own=mine, border=border, stock=round(g.stock[i], 1) if mine else None, inflow=round(inflow, 2), burn=round(sum(use(u) for u in v), 2),
+            inflow = g.stock_flow(pid, i) if mine else 0.0
+            c = cond(v); c.update(prov=i, own=mine, border=border, stock=round(g.stock[i], 1) if mine else None, inflow=round(inflow, 2), burn=round(sum(use(u) for u in v), 2), holds=int(inflow / D.USE_CONTACT),
                                   hops=hops.get(i) if mine else None, fort=g.fort_level(i) if mine else None)
             rows.append(c)
         fr = [r for r in rows if r["border"]]; k = max(1, len(fr))
         out["front"] = dict(provinces=len(fr), units=sum(r["n"] for r in fr), units_per_province=round(sum(r["n"] for r in fr) / k, 1), rdy=round(sum(r["rdy"] * r["n"] for r in fr) / max(1, sum(r["n"] for r in fr)), 1),
                             stock_mean=round(sum(r["stock"] for r in fr) / k, 1), stock_empty=sum(1 for r in fr if r["stock"] < 1), inflow_per_h=round(sum(r["inflow"] for r in fr) / k, 2),
-                            burn_per_h=round(sum(r["burn"] for r in fr) / k, 2), short=sum(1 for r in fr if r["burn"] > r["inflow"]))
+                            burn_per_h=round(sum(r["burn"] for r in fr) / k, 2), short=sum(1 for r in fr if r["burn"] > r["inflow"]),
+                            holds=sum(r["holds"] for r in fr), over=sum(1 for r in fr if r["n"] > r["holds"]))
         if level >= 2: out["provinces"] = rows
         return out
 
@@ -1432,7 +1438,7 @@ class PolicyApi:
     api.research          [[line, level, hours left]]  projects under way (at most 2)
     api.army(level=0)     dict: condition of your own army and supply, at the detail you choose (same as `q army`): 0 totals {n, rdy, mor, str, ready, spent,
                           dry, moving, contact, fighting, unsupplied}; 1 adds by_type, by_order, front {units_per_province, stock_mean, stock_empty, inflow_per_h,
-                          burn_per_h, short}; 2 adds provinces [{prov, n, rdy, mor, dry, moving, stock, inflow, burn, hops, fort, border}]
+                          burn_per_h, short, holds, over}; 2 adds provinces [{prov, n, rdy, mor, dry, moving, stock, inflow, burn, holds, hops, fort, border}]
     api.call_home(why)    call your author (the one who wrote these orders) back in, now. Returns True if the call is placed, False if none are left (api.calls_left) or one is already waiting.
                           The war stops; the author is shown `why` (up to 400 characters), the state of the faction, the review of the war so far and this file, and may replace the file.
                           api.mem is kept. api.calls_left = calls you still have in this war; api.calls = [(hour, why), ...] the calls made so far.
@@ -1468,7 +1474,7 @@ class PolicyApi:
     api.cities            [province id, ...] the cities you own: `recruit <type> P<id>` works only in these (api.provs[id]['supplied'] says whether it is supplied)
     api.refit_cost        {type: dict(res, steel, oil, rare)}  price of `refit` per unit of that type; api.old_units = number of your units not on the current model
     api.income            net income per day        api.capital  your capital province id
-    api.provs             {id: dict(terrain, elev (0-3), y, mp, fort (last seen), stock, flow (supplies/h), city, nbrs, owner 'me'|'enemy'|'neutral' (last known),
+    api.provs             {id: dict(terrain, elev (0-3), y, mp, fort (last seen), stock, flow (supplies/h), holds (units in contact that flow feeds for good), city, nbrs, owner 'me'|'enemy'|'neutral' (last known),
                           who (owner's player id or -1), visible, supplied, steel, oil, rare (deposit yield per day, 0 if none), harsh (desert/tundra), sea (neighbours across water), river (neighbours on the far bank of a great river), x, y0 (key point, map cells))}   ONLY provinces you have explored (seen at least once); use .get() for anything else
     api.me, api.players   your player id, number of factions (all others are enemies)
     api.units             [dict(id, type, prov, str, rdy, plan (target or -1), bonus, dry, path, fighting, supplied, group, front (under the front
@@ -1549,7 +1555,7 @@ class PolicyApi:
         self.players = len(g.players); self.me = pid
         self.provs = {pr.id: dict(terrain=pr.terrain, elev=pr.elev, y=pr.y, mp=pr.mp, fert=getattr(pr, "fert", 1.0), city=pr.city, nbrs=pr.nbrs,
                                   fort=p.known_fort.get(pr.id, 0), stock=g.stock[pr.id] if g.owner[pr.id] == pid else 0,
-                                  flow=g.stock_flow(pid, pr.id),
+                                  flow=g.stock_flow(pid, pr.id), holds=g.holds(pid, pr.id),
                                   owner="me" if ko.get(pr.id, -1) == pid else "neutral" if ko.get(pr.id, -1) < 0 else "enemy",
                                   who=ko.get(pr.id, -1), visible=pr.id in p.visible, harsh=bool(pr.biome), sea=pr.sea, river=sorted(pr.river), coast=list(pr.coast), x=pr.cx, y0=pr.cy, steel=pr.steel, oil=pr.oil, rare=pr.rare, coal=pr.coal, rubber=pr.rubber, lat=pr.lat, cold=pr.id in g.cold, freezes=g.freezes(pr.id, 3), jungle=pr.id in g.jungle,
                                   dev=g.dev[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[0], infra=g.infra[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[1],

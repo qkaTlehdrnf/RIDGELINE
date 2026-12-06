@@ -57,7 +57,14 @@ def main():
             if dom == 1: ships[u.owner] += 1
             elif dom == 2: air[u.owner] += 1
             if u.prov >= g.sea0: k = "%d:%d:%d" % (u.prov, u.owner, 1 if dom == 1 else 2 if dom == 2 else 0); sea[k] = sea.get(k, 0) + 1
-        side.append(dict(t=g.tick, depots=[{str(d): round(v, 2) for d, v in p.depots.items()} if p.alive else {} for p in g.players],
+        sup = []
+        for p in g.players:                                    # the border: units standing there against the units its inflow feeds
+            nb = 0; nu = 0; hold = 0; over = 0
+            for i in g.owned[p.id]:
+                if not any(g.owner[b] >= 0 and g.owner[b] != p.id for b in g.provs[i].nbrs): continue
+                k = sum(1 for u in g.pos[i] if u.owner == p.id); h = g.holds(p.id, i); nb += 1; nu += k; hold += h; over += k > h
+            sup.append([nb, nu, hold, over])
+        side.append(dict(t=g.tick, sup=sup, depots=[{str(d): round(v, 2) for d, v in p.depots.items()} if p.alive else {} for p in g.players],
                          building=[sorted(p.depot_build) for p in g.players], pacts=len(g.pacts),
                          dev=[round(sum(g.dev[i] for i in g.owned[p.id]), 1) for p in g.players], infra=[round(sum(g.infra[i] for i in g.owned[p.id]), 1) for p in g.players],
                          kills=[p.kills for p in g.players], losses=[p.losses for p in g.players], mkt={k: [int(v), round(g.market_price(k), 2)] for k, v in g.mkt.items()}, trade=[[round(p.trade["sold"]), round(p.trade["bought"])] for p in g.players], rspeed=[round(getattr(p, "rspeed", 1.0), 2) for p in g.players],

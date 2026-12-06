@@ -53,14 +53,74 @@ def _map(seed, n, small=False):
     return gen_map(seed, 126, 78, 22, 14, players=n) if small else gen_map(seed, *SIZE, players=n)
 
 
-def ask(model, system, prompt):
+INFO = True            # --no-info: the optional information is not offered as tools
+INFO_USE = {}          # how often each optional section was asked for (read back from the CLI's answer where it says so)
+INFO_TEXT = ("OPTIONAL INFORMATION\nMore about your own faction is kept ready and is NOT in this message. You may look at any of it before you answer by calling a tool, or not at all; "
+             "each call makes your answer a little slower. Every tool takes first, count (lines) and find (text a line must contain). The tools:\n%s")
+
+
+def ask(model, system, prompt, info=None):
+    """One answer from the faction's model. info = {section: {about, lines}}: offered as MCP tools the model may call before it answers (tools/info_mcp.py)."""
     if not any(k in model.lower() for k in ("haiku", "opus")):
         raise SystemExit("refusing %s: faction agents run on Haiku or Opus only" % model)
-    cmd = ["claude", "-p", "--tools", "", "--strict-mcp-config", "--output-format", "json", "--model", model, "--system-prompt", system]
-    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=1200, cwd="/tmp")
+    base = ["claude", "-p", "--tools", "", "--strict-mcp-config", "--output-format", "json", "--model", model, "--system-prompt", system]
+    spent = 0.0
+    if info and INFO:
+        import tempfile
+        d = tempfile.mkdtemp(prefix="rl_info_"); f = os.path.join(d, "sections.json"); c = os.path.join(d, "mcp.json")
+        json.dump(info, open(f, "w", encoding="utf-8"), ensure_ascii=False)
+        json.dump(dict(mcpServers=dict(ridgeline=dict(command=sys.executable if "pypy" not in sys.executable else "python3", args=[os.path.join(ROOT, "tools", "info_mcp.py"), f]))), open(c, "w"))
+        cmd = base + ["--mcp-config", c, "--max-turns", "8", "--allowedTools"] + ["mcp__ridgeline__" + k for k in info]
+        text = prompt + "\n\n" + INFO_TEXT % "\n".join(" %s: %s (%d lines)" % (k, v["about"], len(v["lines"])) for k, v in info.items())
+        try:
+            r = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=1500, cwd="/tmp"); j = json.loads(r.stdout); spent = j.get("total_cost_usd", 0.0) or 0.0
+            if not j.get("is_error") and j.get("result"):
+                INFO_USE["answers"] = INFO_USE.get("answers", 0) + 1
+                if (j.get("num_turns") or 1) > 1: INFO_USE["looked"] = INFO_USE.get("looked", 0) + 1; INFO_USE["turns"] = INFO_USE.get("turns", 0) + j["num_turns"] - 1
+                return j["result"], spent
+            INFO_USE["failed"] = INFO_USE.get("failed", 0) + 1
+        except Exception: INFO_USE["failed"] = INFO_USE.get("failed", 0) + 1
+        finally:
+            import shutil; shutil.rmtree(d, ignore_errors=True)
+    r = subprocess.run(base, input=prompt, capture_output=True, text=True, timeout=1200, cwd="/tmp")     # without tools (also the fallback when the tool run breaks)
     j = json.loads(r.stdout)
     if j.get("is_error"): raise RuntimeError(str(j.get("result"))[:400])
-    return j.get("result", ""), j.get("total_cost_usd", 0.0)
+    return j.get("result", ""), spent + (j.get("total_cost_usd", 0.0) or 0.0)
+
+
+def sections(pid, factions, games):
+    """The optional information of one faction, from its own wars: what the agents asked for in their feedback, offered instead of pushed."""
+    out = {}; many = len(games) > 1
+    def add(k, about, head, rows, gme):
+        e = out.setdefault(k, dict(about=about, lines=[head], head=True))
+        if many: rows = ["map %d %s" % (gme["result"]["seed"], r) for r in rows]
+        e["lines"].extend(rows)
+    for gme in games:
+        av = gme.get("army", [None] * len(factions))[pid]
+        if av and av.get("provinces"):
+            rows = sorted((r for r in av["provinces"] if r["border"]), key=lambda r: r.get("holds", 0) - r["n"])
+            add("supply_capacity", "every border province of yours at the end: units standing there against the units its inflow feeds in contact (holds), most overloaded first",
+                "prov units holds stock inflow/h burn/h steps-from-nearest-depot fort readiness",
+                ["P%d %d %d %.0f %.2f %.2f %.1f %s %.0f" % (r["prov"], r["n"], r.get("holds", 0), r["stock"], r["inflow"], r["burn"], r["hops"] or 0, r["fort"], r["rdy"]) for r in rows], gme)
+        real = [b for b in gme["battles"] if b.get("aimed", 1) > 0]
+        line = lambda b, who: "%d P%d %s f%d | %s | %d %d:%d | %d %d %d | %s %dh %d:%d" % (b["t"] // 24, b["prov"], b["terrain"], b["fort"], who, b["att_n"], b["att_str"], b["def_str"], b["att_rdy"], b["att_bonus"], b["dirs"],
+                                                                                 "TAKEN" if b["won"] else "failed", b["hours"], b["att_loss"], b["def_loss"])
+        nm = lambda i: factions[i] if 0 <= i < len(factions) else "locals"
+        add("my_assaults", "one line for every assault your units made, in order of time",
+            "day target ground fort | defender | units strength:defenders' | readiness plan-bonus directions | result, hours, lost:inflicted", [line(b, nm(b["owner"])) for b in real if b["side"] == pid], gme)
+        add("assaults_on_me", "one line for every assault made on a province of yours, in order of time",
+            "day target ground fort | attacker | units strength:yours | readiness plan-bonus directions | result, hours, lost:inflicted", [line(b, nm(b["side"])) for b in real if b["owner"] == pid], gme)
+        fr = gme.get("fronts", [None] * len(factions))[pid]
+        if fr: add("fronts", "one line per faction you bordered at the end: relation, your border provinces, your units and strength there, strength seen across, share of your front units assigned",
+                   "faction relation provinces units strength seen-strength share assigned",
+                   ["%s %s %d %d %d %d %s %s" % (k, v["relation"], len(v["provs"]), v["units"], v["str"], v["seen_str"], v.get("share"), v.get("assigned")) for k, v in sorted(fr.items(), key=lambda kv: -kv[1]["units"])], gme)
+        ll = gme.get("lostland", [None] * len(factions))[pid]
+        if ll: add("land_lost", "the provinces you lost: totals by cause and by taker, then the latest ones", "kind what count-or-hour",
+                   ["cause %s %d" % kv for kv in sorted(ll["by_cause"].items(), key=lambda kv: -kv[1])] + ["taker %s %d" % kv for kv in sorted(ll["by_taker"].items(), key=lambda kv: -kv[1])] +
+                   ["lost P%d %s to %s hour %d" % (q, c, to or "-", t) for t, q, c, to in ll["recent"]], gme)
+        rj = gme.get("rejects_all", [None] * len(factions))[pid]
+        if rj: add("refused_commands", "every kind of command of yours that was refused, most frequent first (numbers replaced by N)", "count command: reason", ["%d %s" % (c_, k_) for k_, c_ in rj], gme)
+    return {k: v for k, v in out.items() if len(v["lines"]) > 1}
 
 
 def check(code, pid, factions, bmodel):
@@ -239,6 +299,13 @@ def _ckpt_load(path):
     return g, sess, d["extra"]
 
 
+def _tot(p, k):
+    out = {}
+    for key, n_ in getattr(p, "lost_land", {}).items():
+        if key[k]: out[str(key[k])] = out.get(str(key[k]), 0) + n_
+    return out
+
+
 def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None, game=None, each=None, ckpt=None, more=None, back=None):
     """One war. Returns result + per-faction command stats + battle log tagged with the defending owner."""
     from ridgeline.render import frame
@@ -280,6 +347,8 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
                     army=[(s_.army_view(2) if g.players[s_.pid].alive else None) for s_ in sess], counters=[dict(s_.counters) for s_ in sess],
                     depots=[dict(now=s_.depot_view(), log=[(t_, x_) for t_, k_, x_ in g.players[s_.pid].events if k_ == "depot"][-12:]) for s_ in sess],
                     calls=[list(s_.call_log) for s_ in sess],
+                    fronts=[(s_.fronts_view() if g.players[s_.pid].alive else None) for s_ in sess], rejects_all=[sorted(s_.rejects.items(), key=lambda kv: -kv[1])[:200] for s_ in sess],
+                    lostland=[dict(by_cause=_tot(p, 0), by_taker=_tot(p, 1), recent=[list(x) for x in getattr(p, "lost_recent", [])]) for p in g.players],
                     people=[(_SOC.view(g, i) if g.players[i].alive else None) for i in range(n)], risings=[[x_ for t_, k_, x_ in g.players[i].events if k_ == "revolt"] for i in range(n)],
                 old=[sum(1 for u in g.punits[i].values() if u.st is not g.players[i].stats[u.type]) for i in range(n)])
     while not g.over:
@@ -357,7 +426,7 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
                 "or with the single word KEEP to let the current file run on. No letters or feedback now."])
             err = None; text = ""
             for attempt in range(2):
-                try: text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour file was rejected by the test run: %s\nSend a corrected complete file." % err)
+                try: text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour file was rejected by the test run: %s\nSend a corrected complete file." % err, None if err else sections(pid, factions, [gm]))
                 except Exception as ex: return None, "call failed: %s" % str(ex)[:200]
                 spent[0] += cost; log["cost"] = log.get("cost", 0.0) + cost
                 m = re.search(r"```python\n(.*?)```", text, re.S)
@@ -411,6 +480,8 @@ def main():
     if "--out" in a: OUT = os.path.join(ROOT, opt("--out", "runs/league"))
     from concurrent.futures import ThreadPoolExecutor
     POOL = ThreadPoolExecutor(int(opt("--jobs", 1)))
+    global INFO
+    if "--no-info" in a: INFO = False
     os.makedirs(OUT, exist_ok=True); logf = os.path.join(OUT, "log.json")
     log = json.load(open(logf)) if os.path.exists(logf) and "--resume" in a else dict(factions=factions, models=models, cost=0.0, gens=[])
     n = len(factions)
@@ -420,19 +491,19 @@ def main():
     for e in log["gens"]:
         for i in range(min(n, len(e["policies"]))): cur[i] = os.path.join(ROOT, e.get("next_policies", e["policies"])[i]); hist[i].append(e["summary"][i])
 
-    def write(pid, gen, prompt):
+    def write(pid, gen, prompt, info=None):
         """One paid rewrite. Its answer is kept on disk until the generation is in the log, so that a league cut off between the answers does not pay for them twice."""
         d = os.path.join(OUT, factions[pid]); os.makedirs(d, exist_ok=True); done = os.path.join(d, "gen%d_answer.json" % gen)
         if os.path.exists(done):
             j = json.load(open(done, encoding="utf-8")); log["cost"] += j["cost"]; return j["f"], j["text"], j["how"]
-        c0 = [0.0]; f, text, how = _write(pid, gen, prompt, c0)
+        c0 = [0.0]; f, text, how = _write(pid, gen, prompt, c0, info)
         json.dump(dict(f=f, text=text, how=how, cost=c0[0]), open(done, "w", encoding="utf-8"), ensure_ascii=False); return f, text, how
 
-    def _write(pid, gen, prompt, c0):
+    def _write(pid, gen, prompt, c0, info=None):
         sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"])
         d = os.path.join(OUT, factions[pid]); err = None; text = ""
         for attempt in range(3):
-            text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour previous file was rejected by the test run: %s\nSend a corrected complete file." % err)
+            text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour previous file was rejected by the test run: %s\nSend a corrected complete file." % err, None if err else info)
             log["cost"] += cost; c0[0] += cost
             if "```python" not in text and "KEEP" in text and cur[pid]: return cur[pid], text, "kept"
             m = re.search(r"```python\n(.*?)```", text, re.S)
@@ -498,8 +569,9 @@ def main():
                                   "awkward or too slow, information you needed and could not get or got in a poor form, rules that were unclear, and anything in this review or the briefing that is confusing. "
                                   "You may send it together with KEEP.",
                                   "Review your wars and rewrite your standing orders as you see fit. If you want to keep the current policy unchanged, reply with the single word KEEP."])
-            return write(pid, gen, prompt)
+            return write(pid, gen, prompt, sections(pid, factions, games))
         out = list(POOL.map(again, range(n))); new = {}
+        if INFO_USE: print(" optional information (tools): %s" % json.dumps(INFO_USE), flush=True); entry["info_use"] = dict(INFO_USE); INFO_USE.clear()
         for pid, (f, text, how) in enumerate(out):
             m = re.search(r"```letters\n(.*?)```", text, re.S)
             for ln in (m.group(1).splitlines() if m else []):

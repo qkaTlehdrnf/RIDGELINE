@@ -464,6 +464,10 @@ class Game:
         if h is None: return 0.0
         return D.STOCK_FLOW * self.players[pid].mult["flow"] / (1.0 + self.stock_hop * h) * self.throttle[pid].get(self.hub[pid].get(prov), 1.0) * (0.5 if self.provs[prov].biome else 1.0) * (D.COLD_FLOW if prov in self.cold else 1.0)
 
+    def holds(self, pid, prov, use=None):
+        """Units the inflow of a province feeds for good at a given burn (default: standing in contact). Above this the stock runs down."""
+        return int(self.stock_flow(pid, prov) / (use or D.USE_CONTACT))
+
     def depot(self, u):
         """Province whose stock feeds this unit: where it stands if that is home, else the best adjacent home province."""
         if self.owner[u.prov] == u.owner: return u.prov
