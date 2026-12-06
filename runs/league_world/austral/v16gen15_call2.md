@@ -1,0 +1,986 @@
+Austral is stuck: the front at P3049/P3050 is stalled, 3,900 res sit idle, and both research slots are already busy (siege_engines will open the medieval age soon).
+
+Changes in this file:
+- **No more unsupplied attacks.** An operation only starts from a supplied staging province holding at least 300 supplies. A running operation is called off, and the target marked as failed, once 40% of its units are dry or unsupplied.
+- **Dry units outside operations stop.** Units that are dry or unsupplied and walking into enemy land are told to hold.
+- **Old models get refitted.** The refit routine no longer skips the ancient age, and its thresholds are lower, so the 184 old infantry can be re-equipped.
+- **Roads start now.** Roads from depots to the border begin at 1,500 res instead of 30,000 and are built daily. This shortens supply lines to the front.
+- **More building.** Development and infrastructure works run with a lower reserve and higher limits, so idle res goes into the economy.
+
+```python
+def _sig(z):
+    if z < -30: return 0.0
+    if z > 30: return 1.0
+    return 1.0 / (1.0 + math.exp(-z))
+
+TDF = {"plain": 1.0, "forest": 1.25, "hill": 1.5, "mountain": 2.0}
+HEAVY = ("art", "eng", "arm", "hvt", "rkt")
+AGES = ["ancient", "medieval", "gunpowder", "industrial", "great-war", "modern", "space"]
+PRI = ("iron_working", "pikes_crossbows", "matchlock", "rifling", "machine_guns", "assault_rifles",
+       "siege_engines", "trebuchet", "gunpowder", "steel_guns", "heavy_artillery", "masonry", "castles",
+       "roads", "crop_rotation", "banking", "steam_power", "railways", "combustion", "tanks",
+       "anti_tank_guns", "mechanisation", "rocket_artillery", "horse_riding", "stirrup",
+       "irrigation", "fertiliser", "green_revolution", "sanitation", "vaccination", "public_schooling")
+NAVAL = ("galleys", "sailing", "navigation", "ships_of_the_line", "ironclads", "dreadnoughts",
+         "submarines", "carriers")
+UPG = ["mining", "farming", "industry", "conscription", "inf.protection", "inf.weapons", "medicine",
+       "fieldworks", "logistics", "art.weapons", "discipline", "drilling", "refining",
+       "art.protection", "drill", "staffwork", "arm.weapons", "rkt.weapons", "art.mobility",
+       "mil.protection", "inf.mobility", "mec.protection", "arm.protection"]
+
+def _afford(api, typ, n=1, extra=15):
+    c = api.unit_costs.get(typ)
+    if not c: return False
+    st = api.stock
+    if st.get("res", 0) < c.get("res", 0) * n + extra: return False
+    if api.mp < c.get("mp", 0) * n + 5: return False
+    for k in ("steel", "oil", "rare"):
+        if st.get(k, 0) < c.get(k, 0) * n + (5 if c.get(k, 0) else 0): return False
+    return True
+
+def _dneed(tr):
+    need = tr.get("res_now")
+    if need is None:
+        c = tr.get("cost") or {}
+        need = c.get("res", 9999) if isinstance(c, dict) else 9999
+    try: return float(need)
+    except Exception: return 9999.0
+
+def _research(api):
+    mem = api.mem
+    busy = set(r[0] for r in api.research)
+    tree = api.tree or {}
+    res = api.stock.get("res", 0)
+    opens = []
+    for d, tr in tree.items():
+        if d in busy or tr.get("status") != "open": continue
+        need = _dneed(tr)
+        w = 1.0
+        if d in PRI: w = 0.75
+        if d in NAVAL: w = 1.5
+        opens.append((need * w, need, d))
+    opens.sort()
+    mem["save"] = 0
+    for pr, need, d in opens:
+        if len(busy) >= 2: break
+        if res >= need + 150:
+            r = api.cmd("research " + d)
+            if r.startswith("ok"):
+                busy.add(d); res -= need
+                api.count("disc")
+        else:
+            mem["save"] = need
+            break
+    if len(busy) >= 2: return
+    rich = res > 15000
+    if not rich and mem.get("save", 0) > 0 and res < mem["save"] * 0.8 + 400: return
+    for line in UPG:
+        if len(busy) >= 2: return
+        tl = api.tech.get(line)
+        if not tl or tl.get("status") != "open" or line in busy: continue
+        cost = tl.get("cost") or {}
+        ok = True
+        for k in cost:
+            v = cost[k]
+            if k == "res": v = v + 300
+            elif k == "steel": v = v + 60
+            if api.stock.get(k, 0) < v:
+                ok = False; break
+        if not ok: continue
+        r = api.cmd("research " + line)
+        if r.startswith("ok"):
+            busy.add(line); api.count("upg")
+            if not rich: return
+
+def _policy(api):
+    if api.t % 24 >= 6: return
+    pe = api.people or {}
+    cc = pe.get("can_choose") or {}
+    pol = pe.get("policies") or {}
+    fam = cc.get("family") or []
+    if "equality" in fam and pol.get("family") != "equality":
+        if api.cmd("policy family equality").startswith("ok"): api.count("pol_eq")
+    sv = cc.get("service") or []
+    if api.t > 300 and api.mp < 300 and pol.get("service") == "standard" and "mass" in sv:
+        if api.cmd("policy service mass").startswith("ok"): api.count("pol_mass")
+    hl = cc.get("health") or []
+    if "public" in hl and pol.get("health") != "public" and api.income > 80:
+        if api.cmd("policy health public").startswith("ok"): api.count("pol_health")
+
+def _economy(api):
+    if api.t < 48 or api.t % 24 >= 6: return
+    eco = api.economy or {}
+    works = eco.get("works") or []
+    busy = set()
+    for w in works:
+        try: busy.add(w[1])
+        except Exception: pass
+    skip = api.mem.setdefault("ecoskip", {})
+    ag = api.age
+    if api.mem.get("eco_age") != ag:
+        api.mem["eco_age"] = ag
+        skip.clear()
+    st = api.stock
+    res = st.get("res", 0); coal = st.get("coal", 0); steel = st.get("steel", 0)
+    maxw = 10
+    if res > 3000: maxw = 14
+    if res > 20000: maxw = 20
+    if res > 100000: maxw = 30
+    if len(works) >= maxw: return
+    reserve = 600.0 + api.mem.get("save", 0) * 0.4
+    if api.income < 0: reserve += 1500.0
+    bord = api.border or {}
+    cands = []
+    for p in eco.get("provs") or []:
+        pid = p.get("prov")
+        if pid is None or pid in busy or pid in bord: continue
+        d = p.get("dev", 0) or 0
+        inf = p.get("infra", 0) or 0
+        city = p.get("city")
+        cap = 2 + 1.5 * inf - (0 if city else 1)
+        base = p.get("base", 0) or 0
+        agg = p.get("agg", 1.0) or 1.0
+        lvl = d + 1
+        if lvl <= cap and lvl <= 6:
+            if skip.get("d%d" % pid, -1) > api.t: continue
+            if p.get("dev_cost") is None: continue
+            gain = (base * 0.3 + 0.8) * agg - 0.12 * (lvl * lvl - d * d)
+            cost = 50.0 * lvl + 8 * lvl * 3
+            if gain > 0: cands.append((gain / cost, "develop", pid, 50 * lvl, 8 * lvl, 0))
+        elif inf < 3 and (city or d >= 1):
+            if skip.get("b%d" % pid, -1) > api.t: continue
+            if p.get("infra_cost") is None: continue
+            il = inf + 1
+            gain = (base * 0.3 + 0.8) * agg * 0.8
+            cost = 30.0 * il + 6 * il * 5
+            cands.append((gain / cost * 0.7, "build", pid, 30 * il, 0, 6 * il))
+    cands.sort(reverse=True)
+    n = 0
+    lim = 3
+    if res > 2000: lim = 5
+    if res > 3500: lim = 8
+    if res > 8000: lim = 10
+    if res > 50000: lim = 14
+    if res > 150000: lim = 20
+    tries = 0
+    for sc, kind, pid, cr, cc, cs in cands:
+        if n >= lim or len(works) + n >= maxw or tries > lim * 3: break
+        if res - cr < reserve or coal < cc or steel < cs + (40 if cs else 0): continue
+        tries += 1
+        r = api.cmd("%s P%d" % (kind, pid))
+        if r.startswith("ok"):
+            n += 1; res -= cr; coal -= cc; steel -= cs
+            api.count(kind)
+        elif "top level" in r:
+            skip[("d" if kind == "develop" else "b") + str(pid)] = api.t + 2400
+
+def _rails(api):
+    if api.t % 24 >= 6: return
+    res = api.stock.get("res", 0)
+    known = api.known or []
+    kind = "rail" if "railways" in known else ("road" if "roads" in known else None)
+    if not kind: return
+    if kind == "rail" and (api.stock.get("steel", 0) < 300 or res < 8000):
+        kind = "road" if "roads" in known else None
+    if not kind: return
+    if res < 1500: return
+    deps = [p for p, d in (api.depots or {}).items() if (d.get("opens_in") or 0) <= 0]
+    bord = list((api.border or {}).keys())
+    if not deps or not bord: return
+    i = api.mem.get("rl_i", 0)
+    nb = 3 if res > 3000 else 1
+    for k in range(nb):
+        api.mem["rl_i"] = i + 1
+        b = bord[i % len(bord)]
+        best = None; bd = 1e18
+        bp = api.provs.get(b, {})
+        for d in deps:
+            dp = api.provs.get(d, {})
+            dd = (dp.get("x", 0) - bp.get("x", 0)) ** 2 + (dp.get("y0", 0) - bp.get("y0", 0)) ** 2
+            if dd < bd: bd = dd; best = d
+        i += 1
+        if best is None or b == best: continue
+        r = api.cmd("%s P%d P%d" % (kind, best, b))
+        if r.startswith("ok"): api.count("rail_" + kind)
+
+def _steel_short(api):
+    return api.mem.get("stl_blk", -1) > api.t
+
+def _nosteel(api, t):
+    c = api.unit_costs.get(t) or {}
+    return not c.get("steel") and not c.get("oil") and not c.get("rare")
+
+def _pick(api, prefs, fallback="inf"):
+    short = _steel_short(api)
+    for t in prefs:
+        if t in (api.can_raise or []) and _afford(api, t):
+            if short and not _nosteel(api, t): continue
+            return t
+    return fallback
+
+def _rcities(api):
+    mem = api.mem
+    if api.t - mem.get("rc_t", -999) < 24 and "rc" in mem:
+        return mem["rc"]
+    bord = api.border or {}
+    out = []
+    for c in (api.cities or []):
+        p = api.provs.get(c, {})
+        if not p.get("supplied") or p.get("owner") != "me": continue
+        if c in bord: continue
+        out.append(c)
+    if api.capital not in out: out.append(api.capital)
+    mem["rc"] = out; mem["rc_t"] = api.t
+    return out
+
+def _recruit(api, counts, armor_seen, nown, contact, gneed):
+    if len(api.units) > 0 and api.income < 2 and api.t > 48 and api.stock.get("res", 0) < 3000: return
+    res = api.stock.get("res", 0)
+    ai = AGES.index(api.age) if api.age in AGES else 0
+    if len(api.units) > 700 + 150 * ai and res < 20000:
+        api.count("rec_armycap"); return
+    per = 40
+    if res > 200000: per = 55
+    if len(api.units) > per * nown + 300: return
+    if api.mem.get("rec_blk", -1) > api.t: return
+    b = api.budget or {}
+    try: us = float(b.get("upkeep_share") or 0)
+    except Exception: us = 0.0
+    try: nat = float(b.get("net_after_training") if b.get("net_after_training") is not None else api.income)
+    except Exception: nat = api.income
+    if api.t > 400:
+        if res < 5000:
+            ucap = 0.45 if res < 3000 else 0.65
+            if us > ucap:
+                api.count("rec_upkeep_cap"); return
+        elif nat < 0 and res < -nat * 300:
+            api.count("rec_bank_cap"); return
+    pend = api.mem.get("rq", 0)
+    save = api.mem.get("save", 0)
+    extra = 15
+    if api.t > 600: extra = 300 + 1.0 * save
+    n = 3
+    if res > 800: n = 5
+    if res > 2500: n = 8
+    if res > 6000: n = 14
+    if res > 15000: n = 24
+    if res > 40000: n = 40
+    if res > 80000: n = 60
+    nb = bool(api.neutral_border)
+    early = nb and api.t < 900
+    if early: n += 2
+    cities = _rcities(api)
+    ci = api.mem.get("ci", 0)
+    fails = 0
+    for _ in range(n):
+        nrec = counts.get("rec", 0)
+        ncomb = len(api.units) - nrec
+        if nrec < (5 if api.t < 400 else 3) or (nrec < 10 and api.t > 300 and ncomb > 20 and nrec * 20 < ncomb):
+            typ = "rec"
+        elif gneed > 0 and counts.get("mil", 0) < gneed:
+            typ = "mil"
+        elif early and pend % 3 != 2:
+            typ = _pick(api, ["mot", "cav"]) if pend % 4 != 3 else "inf"
+        else:
+            k = pend % 10
+            if armor_seen and k in (3, 8): typ = _pick(api, ["atg", "art"])
+            elif k in (2, 6): typ = _pick(api, ["rkt", "art"])
+            elif k == 9: typ = _pick(api, ["hvt", "arm", "art"])
+            elif k in (4, 7): typ = _pick(api, ["mec", "grn", "mtn"])
+            elif k == 5: typ = _pick(api, ["eng", "arm"])
+            elif k == 0: typ = _pick(api, ["arm", "mot", "cav"])
+            else: typ = "inf"
+            if not _afford(api, typ): typ = "inf"
+        if not _afford(api, typ, 1, extra):
+            if typ != "mil" and _afford(api, "mil", 1, extra) and _steel_short(api):
+                typ = "mil"
+            else:
+                break
+        city = cities[ci % len(cities)] if cities else api.capital
+        ci += 1
+        r = api.cmd("recruit %s 1 P%d" % (typ, city))
+        if not r.startswith("ok"):
+            r = api.cmd("recruit %s 1" % typ)
+            if not r.startswith("ok"):
+                if "steel" in r or "oil" in r or "rare" in r:
+                    api.mem["stl_blk"] = api.t + 48
+                    api.count("rec_steel_ref")
+                fails += 1
+                if fails >= 2:
+                    api.mem["rec_blk"] = api.t + 12
+                    break
+                continue
+        counts[typ] = counts.get(typ, 0) + 1
+        if typ not in ("rec", "mil"): pend += 1
+        api.mem["rq"] = pend
+    api.mem["ci"] = ci
+
+def _refit(api, inop):
+    if not api.old_units: return
+    if api.mem.get("rf_blk", -1) > api.t: return
+    res = api.stock.get("res", 0)
+    if res < 400 + 0.3 * api.mem.get("save", 0): return
+    lim = 15
+    if res > 2000: lim = 50
+    if res > 20000: lim = 150
+    done = 0
+    skip = set()
+    for u in api.units:
+        if done >= lim: break
+        if not u.get("old") or u["id"] in inop: continue
+        if u.get("dom", 0) != 0: continue
+        if not u.get("can_refit"): continue
+        if u.get("path"): continue
+        if u["type"] in skip: continue
+        c = api.refit_cost.get(u["type"]) or {}
+        ok = api.stock.get("res", 0) >= c.get("res", 0) + 300
+        if not ok: break
+        for k in ("steel", "oil", "rare"):
+            if api.stock.get(k, 0) < c.get(k, 0) + 30: ok = False
+        if not ok:
+            skip.add(u["type"]); continue
+        r = api.cmd("refit %d" % u["id"])
+        if r.startswith("ok"):
+            done += 1; api.count("refit_ok")
+        elif "need" in r:
+            api.mem["rf_blk"] = api.t + 36
+            api.count("refit_block")
+            return
+
+def _depots(api):
+    t = api.t
+    if t < 72 or t % 24 >= 6: return
+    deps = api.depots or {}
+    cap = api.capital
+    mem = api.mem
+    nd = len(deps)
+    pn = mem.get("ndep", nd)
+    if nd < pn: mem["deplost"] = t
+    mem["ndep"] = nd
+    safe = [p for p, d in deps.items() if (d.get("opens_in") or 0) <= 0 and d.get("foreign_dist") not in (1, 2)]
+    for p, d in deps.items():
+        if (d.get("opens_in") or 0) > 0: continue
+        fd = d.get("foreign_dist")
+        if fd == 1: w = 0.05
+        elif fd == 2: w = 0.4
+        else: w = 3.0
+        if p == cap: w = 6.0 if fd != 1 else 1.0
+        if fd == 1 and p != cap and safe and len(deps) > 2 and (d.get("load") or 0) < 8:
+            api.cmd("depot P%d 0" % p); api.count("depot_close")
+            continue
+        if abs((d.get("weight") or 0) - w) > 0.04:
+            api.cmd("depot P%d %s" % (p, w))
+    for d in deps.values():
+        if (d.get("opens_in") or 0) > 0: return
+    over = False
+    for d in deps.values():
+        if (d.get("load") or 0) > (d.get("capacity") or 30) * 0.85: over = True
+    if api.stock.get("res", 0) > 3000 and len(deps) < 4: over = True
+    if not over or len(deps) >= 8: return
+    if api.stock.get("res", 0) < 500: return
+    bord = set(api.border.keys())
+    provs = api.provs
+    near = set(bord)
+    for b in bord:
+        for n in provs.get(b, {}).get("nbrs", []): near.add(n)
+    near2 = set(near)
+    for b in list(near):
+        for n in provs.get(b, {}).get("nbrs", []): near2.add(n)
+    dxy = []
+    for p in deps:
+        pp = provs.get(p)
+        if pp: dxy.append((pp.get("x", 0), pp.get("y0", 0)))
+    best = None; bs = -1e9
+    for pid, p in provs.items():
+        if p.get("owner") != "me" or not p.get("supplied") or pid in deps or pid in near2: continue
+        x = p.get("x", 0); y = p.get("y0", 0)
+        dmin = 1e9
+        for (a, b) in dxy:
+            d = math.sqrt((x - a) ** 2 + (y - b) ** 2)
+            if d < dmin: dmin = d
+        if dmin < 20: continue
+        sc = min(dmin, 80) + (40 if p.get("city") else 0) - (40 if p.get("harsh") else 0)
+        if sc > bs: bs = sc; best = pid
+    if best is not None:
+        r = api.cmd("depot P%d 1" % best)
+        api.count("depot_open" if r.startswith("ok") else "depot_fail")
+
+def _val(api, k):
+    if k == "res": return 1.0
+    if k == "mp": return 2.0
+    have = api.stock.get(k, 0)
+    if k == "steel":
+        if have < 500: return 8.0
+        if have < 2000: return 4.0
+        return 1.0
+    if have < 150: return 4.0
+    if have < 500: return 1.5
+    return 0.3
+
+def _diplo(api):
+    mem = api.mem
+    met = list(api.met or [])
+    pacts = api.pacts or {}
+    for o in (api.offers_in or []):
+        k = o.get("kind")
+        if k in ("pact", "alliance"):
+            r = api.cmd("accept %s" % o["id"])
+            api.count("pact_acc" if r.startswith("ok") else "pact_accfail")
+        elif k in ("trade", "supply"):
+            tg = o.get("they_give") or {}
+            yg = o.get("you_give") or {}
+            bad = False
+            vt = 0.0; vy = 0.0
+            for kk, v in tg.items():
+                if str(kk).startswith("P"): continue
+                try: vt += float(v) * _val(api, kk)
+                except Exception: bad = True
+            for kk, v in yg.items():
+                if str(kk).startswith("P"): bad = True; continue
+                try: v = float(v)
+                except Exception: bad = True; continue
+                vy += v * _val(api, kk)
+                lim = 300 if kk == "res" else 100
+                if k == "supply": v = v * 10
+                if kk == "mp" or v > api.stock.get(kk, 0) - lim: bad = True
+            if not bad and vt > vy * 1.05:
+                api.cmd("accept %s" % o["id"]); api.count("trade_acc")
+            else:
+                api.cmd("reject %s" % o["id"])
+        else:
+            api.cmd("reject %s" % o["id"])
+    if api.t - mem.get("dip_t", -1000) < 120: return
+    mem["dip_t"] = api.t
+    pending = set(o.get("to") for o in (api.offers_out or []) if o.get("kind") in ("pact", "alliance"))
+    sent = 0
+    for f in met:
+        if sent >= 8: break
+        if f in pending: continue
+        p = pacts.get(f)
+        if p is None or p.get("kind") == "truce":
+            api.cmd("offer %s pact" % f)
+            if f not in mem.setdefault("wrote", {}):
+                api.cmd("say %s Austral wants lasting peace and pays well in res for steel and oil. We will not attack while a pact holds." % f)
+                mem["wrote"][f] = api.t
+            sent += 1
+        elif p.get("ends") is not None and p.get("ends") - api.t < 90:
+            api.cmd("offer %s pact" % f)
+            sent += 1
+
+def _trade(api):
+    if api.t % 24 >= 6 or api.t < 100: return
+    met = set(api.met or [])
+    pacts = api.pacts or {}
+    fs = sorted(f for f in pacts if f in met)
+    if not fs: return
+    out = set(o.get("to") for o in (api.offers_out or []) if o.get("kind") == "trade")
+    res = api.stock.get("res", 0)
+    ai = AGES.index(api.age) if api.age in AGES else 0
+    st = api.stock
+    k0 = (api.t // 24)
+    sent = 0
+    for j in range(len(fs)):
+        if sent >= 3: break
+        f = fs[(k0 * 3 + j) % len(fs)]
+        if f in out: continue
+        if res > 3000 and st.get("steel", 0) < 1500 and ai >= 1:
+            if res > 200000: q = "8000 res for 800 steel"
+            elif res > 50000: q = "3000 res for 400 steel"
+            elif res > 10000: q = "800 res for 120 steel"
+            else: q = "400 res for 70 steel"
+            r = api.cmd("offer %s trade %s" % (f, q))
+            if r.startswith("ok"): sent += 1; api.count("buy_steel")
+            continue
+        if res > 3000 and st.get("oil", 0) < 300 and api.fuel_per_day > 0.5:
+            q = "3000 res for 400 oil" if res > 50000 else "500 res for 100 oil"
+            r = api.cmd("offer %s trade %s" % (f, q))
+            if r.startswith("ok"): sent += 1; api.count("buy_oil")
+            continue
+        if res < 1500:
+            for k, n in (("oil", 300), ("rare", 150), ("coal", 300), ("rubber", 300)):
+                if st.get(k, 0) > n + 600:
+                    api.cmd("offer %s trade %d %s for %d res" % (f, n, k, int(n * 0.6)))
+                    api.count("trade_offer")
+                    sent += 1
+                    break
+            break
+
+def _dstr(api, tgt):
+    e = api.enemy.get(tgt)
+    d = 0.0
+    if e: d = e["str"] * (1.0 if e.get("exact") else 1.4)
+    for n in api.provs.get(tgt, {}).get("nbrs", []):
+        e2 = api.enemy.get(n)
+        if e2 and api.provs.get(n, {}).get("owner") == "enemy":
+            d += 0.2 * e2["str"]
+    return d
+
+def _need(api, tgt):
+    pr = api.provs.get(tgt, {})
+    d = _dstr(api, tgt)
+    f = pr.get("fort", 0) or 0
+    return d * 5.0 * TDF.get(pr.get("terrain"), 1.0) * (1 + 0.4 * f) * (1.15 if pr.get("city") else 1.0) + 400
+
+def _pwin(api, tgt, att, rdy, bon, heavy, dirs=1):
+    m = api.model or {}
+    w = m.get("w"); mu = m.get("mean"); sd = m.get("std")
+    if not w or not mu or not sd: return 0.5
+    pr = api.provs.get(tgt, {})
+    e = api.enemy.get(tgt)
+    d = e["str"] * (1.0 if e.get("exact") else 1.4) if e else 0.0
+    x = [math.log((att + 1.0) / (d + 1.0)), TDF.get(pr.get("terrain"), 1.0),
+         float(pr.get("fort", 0) or 0), 1.0 if pr.get("city") else 0.0,
+         bon / 100.0, rdy / 100.0, heavy, float(dirs)]
+    z = m.get("b", 0.0)
+    for i in range(min(len(w), len(x))):
+        s = sd[i] if sd[i] else 1.0
+        z += w[i] * (x[i] - mu[i]) / s
+    return _sig(z)
+
+def _targets(api, base, taken):
+    provs = api.provs
+    pacts = api.pacts or {}
+    fails = api.mem.setdefault("fails", {})
+    caps = set(api.enemy_capitals.values())
+    hvok = any(k in (api.can_raise or []) for k in ("art", "rkt", "eng"))
+    out = []
+    seen = set()
+    for b in base:
+        bp = provs.get(b, {})
+        if not bp.get("supplied") or (bp.get("stock", 0) or 0) < 300: continue
+        for n in bp.get("nbrs", []):
+            if n in seen or n in taken: continue
+            seen.add(n)
+            pr = provs.get(n)
+            if not pr or pr.get("owner") != "enemy": continue
+            if api.owner_name.get(n) in pacts: continue
+            if fails.get(str(n), -9999) > api.t - 600: continue
+            f = pr.get("fort", 0) or 0
+            if f >= 2 and not hvok: continue
+            need = _need(api, n)
+            sc = need - (pr.get("y", 0) or 0) * 8
+            sc -= (pr.get("steel", 0) or 0) * 60 + (pr.get("oil", 0) or 0) * 30
+            if pr.get("city"): sc -= 60
+            if pr.get("harsh"): sc += 200
+            if n in caps: sc -= 400
+            if n in (api.enemy_depots or {}): sc -= 300
+            out.append((sc, n, b))
+    out.sort()
+    return out
+
+def _stages_for(api, tgt, cnt):
+    c = []
+    for n in api.provs.get(tgt, {}).get("nbrs", []):
+        pr = api.provs.get(n, {})
+        if pr.get("owner") != "me": continue
+        if not pr.get("supplied") or (pr.get("stock", 0) or 0) < 300: continue
+        s = cnt.get(n, 0) * 10 - (50 if pr.get("harsh") else 0)
+        if tgt in (pr.get("sea") or []): s -= 40
+        if tgt in (pr.get("river") or []): s -= 30
+        c.append((s, n))
+    c.sort(reverse=True)
+    return [n for s, n in c[:3]]
+
+def _free(api, u, inop):
+    if u["id"] in inop or u["type"] in ("rec", "mil"): return False
+    if u.get("dom", 0) != 0: return False
+    if u.get("expand") or u.get("explore") or u.get("garrison"): return False
+    if u.get("old"): return False
+    if u.get("dry") or not u.get("supplied", True): return False
+    if u["str"] < 85 or u["mor"] < 60 or u["rdy"] < 75: return False
+    if u["state"] in ("routing", "shaken", "refitting", "assault", "preparing"): return False
+    return True
+
+def _heavy(byid, ids):
+    if not ids: return 0.0
+    return sum(1 for i in ids if byid[i]["type"] in HEAVY) / float(len(ids))
+
+def _csv(ids):
+    return ",".join(str(i) for i in ids)
+
+def _rich_neutral(api):
+    mem = api.mem
+    if api.t - mem.get("rn_t", -999) < 24 and "rn" in mem:
+        return mem["rn"]
+    lst = []
+    for pid, p in api.provs.items():
+        if p.get("owner") != "neutral" or p.get("harsh"): continue
+        v = (p.get("y", 0) or 0) + 0.5 * (p.get("mp", 0) or 0) + 3 * (p.get("steel", 0) or 0) + 2 * ((p.get("oil", 0) or 0) + (p.get("rare", 0) or 0) + (p.get("coal", 0) or 0))
+        if p.get("city"): v += 5
+        lst.append((v, pid))
+    lst.sort(reverse=True)
+    rn = [pid for v, pid in lst[:12]]
+    mem["rn"] = rn; mem["rn_t"] = api.t
+    return rn
+
+def _gneed(api, cnt):
+    mem = api.mem
+    if api.t - mem.get("gn_t", -999) < 24 and "gn" in mem:
+        return mem["gn"]
+    n = 0
+    for pid, p in api.provs.items():
+        if p.get("owner") != "me" or pid == api.capital: continue
+        if cnt.get(pid, 0) > 0: continue
+        un = p.get("unrest") or 0
+        ig = p.get("integ")
+        if ig is None: ig = 1
+        if un > 0.2 or ig < 0.7: n += 1
+    mem["gn"] = n; mem["gn_t"] = api.t
+    return n
+
+def _call(api, nown):
+    mem = api.mem
+    t = api.t
+    pk = mem.get("peak", 0)
+    if nown > pk: pk = nown; mem["peak"] = pk
+    if api.calls_left <= 0: return
+    last = mem.get("lastcall", -99999)
+    if t - last < 1200: return
+    why = None
+    if pk >= 40 and nown < 0.6 * pk:
+        why = "Austral lost ground: %d provinces now, peak %d. Year %d, age %s, res %d, units %d." % (nown, pk, api.year, api.age, api.res, len(api.units))
+    if why:
+        if api.call_home(why):
+            mem["lastcall"] = t
+            api.count("call_home")
+
+def _stop_dry(api, units, inop):
+    # units outside ops that advance while dry/unsupplied into enemy land: halt them
+    if api.t % 12 >= 6: return
+    sel = []
+    for u in units:
+        if u["id"] in inop or u["type"] == "rec": continue
+        if not u.get("path"): continue
+        if not (u.get("dry") or not u.get("supplied", True)): continue
+        if u.get("garrison") or u.get("expand") or u.get("explore"): continue
+        dest = u["path"][-1] if isinstance(u["path"], list) and u["path"] else None
+        if dest is not None and api.provs.get(dest, {}).get("owner") == "me": continue
+        sel.append(u["id"])
+    if sel:
+        for k in range(0, len(sel), 60):
+            api.cmd("hold " + _csv(sel[k:k + 60]))
+        api.count("stop_dry", len(sel))
+
+def tick(api):
+    mem = api.mem
+    ops = mem.setdefault("ops", {})
+    fails = mem.setdefault("fails", {})
+    provs = api.provs
+    units = [u for u in api.units if u.get("dom", 0) == 0]
+    t = api.t
+    if t % 240 == 0:
+        try: api.cmd("front @P3049 max25")
+        except Exception: pass
+    byid = {}
+    counts = {}
+    cnt = {}
+    for u in units:
+        byid[u["id"]] = u
+        counts[u["type"]] = counts.get(u["type"], 0) + 1
+        if u["type"] != "rec":
+            cnt[u["prov"]] = cnt.get(u["prov"], 0) + 1
+    armor_seen = mem.get("armor", False)
+    for e in api.enemy.values():
+        ty = e.get("types") or {}
+        try:
+            if ty.get("arm") or ty.get("hvt") or ty.get("mec"): armor_seen = True
+        except Exception:
+            pass
+    mem["armor"] = armor_seen
+    nown = 0
+    for p in provs.values():
+        if p.get("owner") == "me": nown += 1
+    contact = bool(api.enemy) or bool(api.enemy_capitals)
+    try: gneed = _gneed(api, cnt)
+    except Exception: gneed = 0
+    ngar = sum(1 for u in units if u.get("garrison"))
+
+    try: _research(api)
+    except Exception: api.count("res_err")
+    try: _policy(api)
+    except Exception: api.count("pol_err")
+    try: _depots(api)
+    except Exception: api.count("depot_err")
+    try: _economy(api)
+    except Exception: api.count("eco_err")
+    try: _rails(api)
+    except Exception: api.count("rail_err")
+    try: _recruit(api, counts, armor_seen, nown, contact, max(0, min(gneed, 40) - ngar))
+    except Exception: api.count("rec_err")
+    if t % 24 < 6:
+        try: _diplo(api)
+        except Exception: api.count("dip_err")
+        try: _trade(api)
+        except Exception: api.count("trade_err")
+        try: _call(api, nown)
+        except Exception: api.count("call_err")
+
+    inop = set()
+    for tk in list(ops.keys()):
+        for i in ops[tk]["u"]:
+            if i in byid: inop.add(i)
+
+    taken = set(int(k) for k in ops.keys())
+    for tk in list(ops.keys()):
+        op = ops[tk]
+        tgt = op["tgt"]
+        us = op.setdefault("us", {})
+        ids = [i for i in op["u"] if i in byid]
+        weak = [i for i in ids if byid[i]["str"] < 40 or byid[i]["state"] in ("routing", "shaken")]
+        ids = [i for i in ids if i not in weak]
+        if weak:
+            api.cmd("front " + _csv(weak))
+            for i in weak: inop.discard(i)
+        lostst = [i for i in ids if provs.get(us.get(str(i), op["stage"]), {}).get("owner") != "me"]
+        if lostst and op["ph"] != "a":
+            api.cmd("front " + _csv(lostst))
+            for i in lostst: inop.discard(i)
+            ids = [i for i in ids if i not in lostst]
+        op["u"] = ids
+        pr = provs.get(tgt, {})
+        if not ids or api.owner_name.get(tgt) in (api.pacts or {}):
+            if ids:
+                api.cmd("front " + _csv(ids))
+                for i in ids: inop.discard(i)
+            del ops[tk]; taken.discard(tgt)
+            continue
+        if pr.get("owner") == "me" and tgt not in api.enemy:
+            api.count("op_taken")
+            api.cmd("front " + _csv(ids))
+            for i in ids: inop.discard(i)
+            del ops[tk]; taken.discard(tgt)
+            continue
+        tot = sum(byid[i]["str"] for i in ids)
+        ndry = sum(1 for i in ids if byid[i].get("dry") or not byid[i].get("supplied", True))
+        if tot < 0.6 * op.get("s0", tot) or ndry > 0.4 * len(ids):
+            fails[str(tgt)] = t
+            api.count("op_failed" if ndry <= 0.4 * len(ids) else "op_dry")
+            api.cmd("hold " + _csv(ids))
+            api.cmd("front " + _csv(ids))
+            for i in ids: inop.discard(i)
+            del ops[tk]; taken.discard(tgt)
+            continue
+        ph = op["ph"]
+        drop = False
+        if ph == "g":
+            at = []
+            lagby = {}
+            for i in ids:
+                s = us.get(str(i), op["stage"])
+                u = byid[i]
+                if u["prov"] == s and not u["path"]:
+                    at.append(i)
+                elif not u["path"]:
+                    lagby.setdefault(s, []).append(i)
+            for s in lagby:
+                api.cmd("move %s P%d" % (_csv(lagby[s]), s))
+            if len(at) >= 0.85 * len(ids) or (t - op["t0"] > 100 and len(at) >= 8):
+                r = api.cmd("prepare %s P%d" % (_csv(at), tgt))
+                if r.startswith("ok"):
+                    op["ph"] = "p"; op["tp"] = t
+                    late = [i for i in ids if i not in at]
+                    if late:
+                        api.cmd("front " + _csv(late))
+                        for i in late: inop.discard(i)
+                    op["u"] = at
+                else:
+                    drop = True
+            elif t - op["t0"] > 160:
+                drop = True
+        elif ph == "p":
+            bon = sum(byid[i].get("bonus", 0) for i in ids) / float(len(ids))
+            rdy = sum(byid[i]["rdy"] for i in ids) / float(len(ids))
+            e = api.enemy.get(tgt)
+            waited = t - op.get("tp", t)
+            dirs = len(set(us.get(str(i), op["stage"]) for i in ids))
+            p = _pwin(api, tgt, tot, rdy, bon, _heavy(byid, ids), dirs)
+            stok = all((provs.get(s, {}).get("stock", 0) or 0) >= 250 for s in set(us.get(str(i), op["stage"]) for i in ids))
+            go = False
+            if not e and waited >= 12 and rdy >= 60 and stok: go = True
+            elif bon >= 45 and rdy >= 80 and p >= 0.75 and stok: go = True
+            elif waited >= 200:
+                if p >= 0.75 and rdy >= 75 and stok: go = True
+                else:
+                    fails[str(tgt)] = t
+                    drop = True
+            if go:
+                api.count("op_launch")
+                mv = [i for i in ids if byid[i]["type"] not in ("art", "rkt")]
+                hd = [i for i in ids if byid[i]["type"] in ("art", "rkt")]
+                if not mv: mv = ids; hd = []
+                api.cmd("move %s P%d" % (_csv(mv), tgt))
+                if hd: api.cmd("hold " + _csv(hd))
+                op["ph"] = "a"; op["lt"] = t
+        elif ph == "a":
+            if t - op.get("lt", t) > 120:
+                fails[str(tgt)] = t
+                drop = True
+        if drop:
+            api.cmd("front " + _csv(ids))
+            for i in ids: inop.discard(i)
+            del ops[tk]; taken.discard(tgt)
+
+    try: _stop_dry(api, units, inop)
+    except Exception: api.count("stopdry_err")
+
+    comb = [u for u in units if u["type"] != "rec"]
+    rs = api.stock.get("res", 0)
+    mcap = 6; div = 150; share = 0.3
+    if rs > 50000: mcap = 16; div = 100; share = 0.45
+    if rs > 300000: mcap = 24; div = 80; share = 0.5
+    maxops = min(mcap, len(comb) // div)
+    budget = int(len(comb) * share) - len(inop)
+    if contact and len(ops) < maxops and t % 12 < 6 and budget > 10:
+        cands = _targets(api, list(api.border.keys()), taken)
+        pool = [u for u in comb if _free(api, u, inop)]
+        tries = 0
+        usedp = {}
+        for sc, tgt, b in cands:
+            if len(ops) >= maxops or tries >= 8 or len(pool) < 8 or budget < 10: break
+            tries += 1
+            sts = _stages_for(api, tgt, cnt)
+            if not sts: continue
+            sp = provs.get(sts[0], {})
+            sx = sp.get("x", 0); sy = sp.get("y0", 0)
+            need = _need(api, tgt)
+            ds = []
+            for u in pool:
+                pp = provs.get(u["prov"])
+                if not pp: continue
+                d = (pp.get("x", 0) - sx) ** 2 + (pp.get("y0", 0) - sy) ** 2
+                if d > 1600: continue
+                if u["prov"] == api.capital and cnt.get(api.capital, 0) <= 6: continue
+                ds.append((d, u["id"], u))
+            ds.sort()
+            pick = []; s = 0.0
+            lim = min(300, budget)
+            loc = dict(usedp)
+            for d, i, u in ds:
+                if s >= need or len(pick) >= lim: break
+                p0 = u["prov"]
+                if p0 in api.border and loc.get(p0, 0) + 1 > 0.5 * cnt.get(p0, 0): continue
+                loc[p0] = loc.get(p0, 0) + 1
+                pick.append(u); s += u["str"]
+            if s < need or len(pick) < 8:
+                api.count("cand_short"); continue
+            # supply check: stage provinces must feed the party
+            hold_sum = sum((provs.get(x, {}).get("holds", 0) or 0) for x in sts)
+            if hold_sum and len(pick) > hold_sum * 0.5:
+                api.count("cand_nofeed"); continue
+            ids = [u["id"] for u in pick]
+            hv = _heavy(byid, ids)
+            f = provs.get(tgt, {}).get("fort", 0) or 0
+            if f >= 1 and hv < 0.2 and any(k in (api.can_raise or []) for k in ("art", "eng")): continue
+            if f >= 3 and hv < 0.3: continue
+            if len(sts) > 1 and len(pick) < 10: sts = sts[:1]
+            pth = 0.78 if f < 2 else 0.85
+            if _pwin(api, tgt, s, 80, 45, hv, len(sts)) < pth:
+                api.count("cand_lowp"); continue
+            groups = {}
+            us = {}
+            for k, i in enumerate(ids):
+                st = sts[k % len(sts)]
+                groups.setdefault(st, []).append(i)
+                us[str(i)] = st
+            ok = False
+            for st in groups:
+                r = api.cmd("move %s P%d" % (_csv(groups[st]), st))
+                if r.startswith("ok"): ok = True
+            if not ok: continue
+            api.count("op_start")
+            usedp = loc
+            ops[str(tgt)] = {"tgt": tgt, "stage": sts[0], "u": ids, "ph": "g", "t0": t, "s0": s, "us": us}
+            taken.add(tgt)
+            pset = set(ids)
+            for i in ids: inop.add(i)
+            budget -= len(ids)
+            pool = [u for u in pool if u["id"] not in pset]
+
+    if t % 12 < 6:
+        try: _refit(api, inop)
+        except Exception: api.count("refit_err")
+
+    pe = api.people or {}
+    try:
+        over = float(pe.get("over") or 0)
+        adm = float(pe.get("admin") or 999)
+    except Exception:
+        over = 0.0; adm = 999.0
+    can_expand = over <= 0 and nown < adm - 5
+    if not can_expand: api.count("exp_blocked")
+
+    gwant = min(gneed + ngar, max(5, int(len(comb) * 0.2)), 80)
+    if ngar < gwant and t % 12 < 6:
+        cand = []
+        for u in comb:
+            if u["id"] in inop or u.get("garrison") or u.get("explore"): continue
+            if u["state"] in ("routing", "assault", "preparing", "refitting", "shaken"): continue
+            if u.get("fighting"): continue
+            pri = 0 if u["type"] == "mil" else (1 if u.get("expand") else 2)
+            if u["prov"] in api.border and u["type"] != "mil": pri += 3
+            cand.append((pri, u["id"]))
+        cand.sort()
+        sel = [i for p, i in cand[:gwant - ngar]]
+        if sel:
+            r = api.cmd("garrison " + _csv(sel))
+            if r.startswith("ok"):
+                api.count("garrison", len(sel))
+                for i in sel: byid[i]["garrison"] = True
+
+    recpost = mem.setdefault("recpost", {})
+    for k in list(recpost.keys()):
+        if int(k) not in byid or str(recpost[k]) not in ops:
+            del recpost[k]
+    covered = set(recpost.values())
+    needs = [ops[k]["tgt"] for k in ops if ops[k]["tgt"] not in covered]
+    nexp = sum(1 for u in comb if u.get("expand"))
+    cap_exp = len(comb) if not contact else int(len(comb) * 0.4)
+    nexplore = sum(1 for u in units if u["type"] == "rec" and u.get("explore"))
+    rn = []
+    if api.neutral_border and can_expand:
+        try: rn = _rich_neutral(api)
+        except Exception: rn = []
+    ri = mem.get("ri", 0)
+    xt = mem.setdefault("xt", {})
+    fr = []
+    for u in units:
+        if u.get("at_sea"): continue
+        if u["type"] == "rec":
+            if str(u["id"]) in recpost: continue
+            if u["state"] == "routing": continue
+            if needs and not (u.get("explore") and nexplore <= 2 and api.unexplored):
+                tgt = needs.pop(0)
+                st = ops[str(tgt)]["stage"]
+                if u.get("explore"): nexplore -= 1
+                api.cmd("move %d P%d" % (u["id"], st))
+                recpost[str(u["id"])] = tgt
+                continue
+            if u["path"] or u.get("explore") or u.get("front"): continue
+            if api.unexplored and t - xt.get(str(u["id"]), -999) >= 48:
+                xt[str(u["id"])] = t
+                api.cmd("explore %d" % u["id"])
+                nexplore += 1
+            continue
+        if u["id"] in inop: continue
+        if u.get("garrison"): continue
+        if u["path"] or u.get("plan", -1) != -1: continue
+        if u.get("front") or u.get("expand") or u.get("explore"): continue
+        if u["state"] in ("routing", "assault", "preparing", "refitting"): continue
+        if can_expand and api.neutral_border and (nexp < cap_exp or u["type"] in ("cav", "mot")):
+            r = "x"
+            if rn and ri % 3 == 0:
+                r = api.cmd("expand %d P%d" % (u["id"], rn[(ri // 3) % len(rn)]))
+            ri += 1
+            if not r.startswith("ok"):
+                r = api.cmd("expand %d" % u["id"])
+            if r.startswith("ok"):
+                nexp += 1
+                continue
+        fr.append(u["id"])
+    if fr:
+        api.cmd("front " + _csv(fr))
+    mem["ri"] = ri
+    if len(xt) > 200:
+        for k in list(xt.keys()):
+            if int(k) not in byid: del xt[k]
+```
