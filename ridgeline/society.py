@@ -140,7 +140,7 @@ def day(g):
             if openb and x < K:                                   # open borders: people come from crowded land next door that is not yours
                 for b in P[i].nbrs:
                     if b < sea0 and own[b] != p.id and pop[b] > pop0[b] * 0.5:
-                        m_ = D.MIGRATE * dt * pop[b] * (1.0 - x / K); pop[b] -= m_; x += m_
+                        m_ = min(D.MIGRATE * dt * pop[b] * (1.0 - x / K), pop[b] - pop0[b] * 0.5); pop[b] -= m_; x += m_      # (a long step must not move more than the crowd there: with big early steps it drove pop below 0)
             pop[i] = x; tot += x
             # rule: integration, distance, overreach
             ds = min(1.0, hops.get(i, reach) / reach * (wild if (P[i].biome or i in jungle) else 1.0)) if i in sup else 1.0
@@ -156,7 +156,7 @@ def day(g):
             f = (D.INTEG_MIN + (1.0 - D.INTEG_MIN) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over))
             if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD
             g_ = x / pop0[i]
-            g_ = g_ * fb / fe                                   # people now against what the land held in the year 0 at its present worth
+            g_ = max(0.0, g_ * fb / fe)                         # people now against what the land held in the year 0 at its present worth (never below 0: a negative base gave complex yields)
             soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y; soc_mp[i] = g_ ** em * wm * f * fe ** D.FERT_MP
         p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
