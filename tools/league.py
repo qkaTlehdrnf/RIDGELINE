@@ -9,7 +9,9 @@ its assaults, what happened to it) and its own code, and rewrites its policy how
 Agents never see each other's code. There is no referee deciding which rewrite is "better": the next war does.
 
 Files: runs/league/<faction>/gen<N>.py (the policy), gen<N>.md (what the agent said), runs/league/log.json.
-Agents run on Haiku or Opus only (--model, or --models a,b,c per faction).
+Agents run on Haiku or Opus (--model, or --models a,b,c per faction), or on a model behind an OpenAI-compatible
+endpoint (vLLM, Ollama, llama.cpp, e.g. a local GPU): --model local:<served model name> --endpoint http://127.0.0.1:8000/v1.
+Local calls cost nothing and are logged at $0.
 """
 import json, os, re, subprocess, sys, time
 
@@ -22,6 +24,8 @@ from ridgeline.engine import Game
 from ridgeline.iface import PolicyApi, Session
 from ridgeline.mapgen import gen_map
 from ridgeline.match import run_match
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import traces as TR                 # what each faction's model was asked and answered, for training (runs/.../traces.jsonl)
 
 OUT = os.path.join(ROOT, "runs", "league")
 WORLD = None                       # set by --world [scale]: the world map with all 30 factions (scale 0.5 = a quarter of the provinces)
@@ -46,11 +50,62 @@ def tick(api):
 '''
 
 
+def _put(f, text):
+    """Write a whole file and close it now (PyPy does not close an unreferenced file at once, so a read soon after could see it empty)."""
+    with open(f, "w", encoding="utf-8") as fh: fh.write(text)
+
+
+def _dump(log, f):
+    with open(f, "w", encoding="utf-8") as fh: json.dump(log, fh, indent=1, ensure_ascii=False)
+
+
 def _map(seed, n, small=False):
     if WORLD:
         from ridgeline.worldgen import gen_world
         return gen_world(seed, scale=0.5 if small else WORLD)
     return gen_map(seed, 126, 78, 22, 14, players=n) if small else gen_map(seed, *SIZE, players=n)
+
+
+ENDPOINT = os.environ.get("RIDGELINE_ENDPOINT", "http://127.0.0.1:8000/v1")     # set by --endpoint; used by models named local:<name>
+
+
+def _count(model, system, prompt):
+    """Tokens the local server will see for this request (its /tokenize endpoint), and its context length."""
+    import urllib.request
+    body = json.dumps(dict(model=model, messages=[dict(role="system", content=system), dict(role="user", content=prompt)])).encode()
+    r = json.loads(urllib.request.urlopen(urllib.request.Request(ENDPOINT.rstrip("/").rsplit("/v1", 1)[0] + "/tokenize", body, {"Content-Type": "application/json"}), timeout=120).read())
+    return int(r["count"]), int(r.get("max_model_len") or 65536)
+
+
+def _fit(model, system, prompt, want):
+    """Make prompt + answer fit the context: shorten the answer budget, and if the prompt alone is too long cut its middle
+    (the review of the wars sits there; the rules at the start and the current policy and instructions at the end stay)."""
+    for _ in range(6):
+        n, ctx = _count(model, system, prompt)
+        if n + 2000 <= ctx - 64: return prompt, max(1000, min(want, ctx - n - 64))
+        r = len(prompt) / max(1, n)                                       # characters per token of this prompt
+        keep = int(len(prompt) - (n + 2000 + 128 - ctx) * r * 1.05)      # drop the characters of the tokens over the limit, and a little more
+        h = int(keep * 0.55); t = keep - h
+        prompt = prompt[:h] + "\n\n[... this part of the review was cut to fit the model's context ...]\n\n" + prompt[-t:]
+    return prompt, 1000
+
+
+def ask_local(model, system, prompt):
+    import urllib.request, urllib.error
+    want = int(os.environ.get("RIDGELINE_MAX_TOKENS", 12000))
+    for wait in range(60):                  # the server may be restarting or busy: wait up to an hour rather than lose the league
+        try:
+            prompt, mt = _fit(model, system, prompt, want)
+            body = json.dumps(dict(model=model, messages=[dict(role="system", content=system), dict(role="user", content=prompt)],
+                                   max_tokens=mt, temperature=0.6)).encode()
+            req = urllib.request.Request(ENDPOINT.rstrip("/") + "/chat/completions", body, {"Content-Type": "application/json"})
+            j = json.loads(urllib.request.urlopen(req, timeout=1800).read()); break
+        except Exception as ex:
+            if wait == 59: raise
+            print("local model not answering (%s); retrying in 60 s" % str(ex)[:80], flush=True); time.sleep(60)
+    text = j["choices"][0]["message"]["content"] or ""
+    if text.count("```") % 2: text += "\n```"          # local models sometimes stop without closing the last block
+    return text, 0.0
 
 
 INFO = True            # --no-info: the optional information is not offered as tools
@@ -60,7 +115,10 @@ INFO_TEXT = ("OPTIONAL INFORMATION\nMore about your own faction is kept ready an
 
 
 def ask(model, system, prompt, info=None):
-    """One answer from the faction's model. info = {section: {about, lines}}: offered as MCP tools the model may call before it answers (tools/info_mcp.py)."""
+    """One answer from the faction's model. info = {section: {about, lines}}: offered as MCP tools the model may call before it answers (tools/info_mcp.py).
+    Models named local:<name> answer through the OpenAI-compatible server at ENDPOINT (no tools there: info is not offered); 'off' always keeps."""
+    if model.startswith("local:"): return ask_local(model[6:], system, prompt)
+    if model == "off": return "KEEP", 0.0                 # nobody answers: the author is not reachable in this war (e.g. paid models without approval)
     if not any(k in model.lower() for k in ("haiku", "opus")):
         raise SystemExit("refusing %s: faction agents run on Haiku or Opus only" % model)
     base = ["claude", "-p", "--tools", "", "--strict-mcp-config", "--output-format", "json", "--model", model, "--system-prompt", system]
@@ -123,7 +181,33 @@ def sections(pid, factions, games):
     return {k: v for k, v in out.items() if len(v["lines"]) > 1}
 
 
-def check(code, pid, factions, bmodel):
+def check(code, pid, factions, bmodel, limit=900):
+    """_check in a forked child with a wall-clock limit: a tick that never returns (an endless loop) cannot be stopped by
+    the per-call time budget, which is only measured after tick returns, and would hang the whole league or arena."""
+    if not hasattr(os, "fork"): return _check(code, pid, factions, bmodel)
+    r, w = os.pipe(); child = os.fork()
+    if child == 0:
+        try:
+            os.close(r); out = _check(code, pid, factions, bmodel)
+            os.write(w, json.dumps(out).encode())
+        finally: os._exit(0)
+    os.close(w); t0 = time.time(); buf = b""
+    import select
+    while True:
+        rd, _, _ = select.select([r], [], [], 5)
+        if rd:
+            chunk = os.read(r, 65536)
+            if not chunk: break
+            buf += chunk
+        elif time.time() - t0 > limit:
+            os.kill(child, 9); os.waitpid(child, 0); os.close(r)
+            return "the test run did not finish in %d seconds: tick(api) never returned (an endless loop?)" % limit
+    os.close(r); os.waitpid(child, 0)
+    try: return json.loads(buf.decode()) if buf else "the test run crashed"
+    except Exception: return "the test run crashed"
+
+
+def _check(code, pid, factions, bmodel):
     """Compiles, defines tick, survives 300 hours in its own seat without being removed. Returns error text or None."""
     try: compile(code, "<policy>", "exec")
     except SyntaxError as e: return "syntax error: %s" % e
@@ -425,13 +509,17 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
                 "The war goes on from this hour with whatever file you send; api.mem is kept. Reply with your reasoning in at most 120 words and the COMPLETE new file in one ```python block, "
                 "or with the single word KEEP to let the current file run on. No letters or feedback now."])
             err = None; text = ""
+            wt = world_text(sample, pid, bmodel)
             for attempt in range(2):
-                try: text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour file was rejected by the test run: %s\nSend a corrected complete file." % err, None if err else sections(pid, factions, [gm]))
+                full = prompt if not err else prompt + "\n\nYour file was rejected by the test run: %s\nSend a corrected complete file." % err; t1 = time.time()
+                try: text, cost = ask(models[pid], sysm, full, None if err else sections(pid, factions, [gm]))
                 except Exception as ex: return None, "call failed: %s" % str(ex)[:200]
                 spent[0] += cost; log["cost"] = log.get("cost", 0.0) + cost
                 m = re.search(r"```python\n(.*?)```", text, re.S)
+                err = check(m.group(1), pid, factions, bmodel) if m else None
+                TR.record("call", models[pid], sysm, TR.split(full, wt, src), text, faction=factions[pid], pid=pid, tag=tag, tick=g.tick, attempt=attempt,
+                          reason=why, verdict="kept" if not m else "rejected" if err else "written", error=err, secs=round(time.time() - t1, 1))
                 if not m: return None, "kept"
-                err = check(m.group(1), pid, factions, bmodel)
                 if not err: return m.group(1), text
             return None, "both drafts failed (%s); the old file runs on" % err
         for s, (code, text) in zip(reqs, list(pool.map(one, reqs))):
@@ -445,12 +533,18 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
                 if "installed" in s.set_policy("main", code):
                     s.policies["main"]["mem"] = mem
                     d = os.path.join(outdir, factions[pid]); os.makedirs(d, exist_ok=True); f = os.path.join(d, "%s_call%d.py" % (tag, len(s.call_log)))
-                    open(f, "w", encoding="utf-8").write(code); open(f[:-3] + ".md", "w", encoding="utf-8").write(text)
+                    _put(f, code); _put(f[:-3] + ".md", text)
                     if on_new: on_new(pid, f)
             g.event(pid, "info", "your author answered the call: %s" % how[:80])
             print(" call %s hour %d (year %d) #%d: %s | %s | calls cost so far $%.2f" % (factions[pid], g.tick, A.year(g.tick), len(s.call_log), (s.call_log[-1][1] or "")[:80], how[:60], spent[0]), flush=True)
         if passed[0]: print(" check-in hour %d (year %d): %d passed | calls cost so far $%.2f" % (g.tick, A.year(g.tick), passed[0], spent[0]), flush=True); passed[0] = 0
     return on_call
+
+
+_PAR_JOB = None
+
+
+def _par_war(seed): return _PAR_JOB(seed)           # forked workers inherit the closure set by main()
 
 
 def main():
@@ -476,10 +570,12 @@ def main():
     max_ticks = int(opt("--max-ticks", 3000)); bmodel = os.path.join(ROOT, "policies", "model.json")
     Session.CALL_EVERY = int(opt("--call-every", 0)); Session.CALL_MODE = opt("--call-mode", "ask")      # every so many years each living faction is asked whether to step in ("ask", uses its --calls) or is given a full review ("full", on top of --calls)
     Session.CALLS = int(opt("--calls", 0)); call_budget = float(opt("--call-budget", 100.0))      # api.call_home: calls per faction and war, and the most all calls of one war may cost (US dollars)
-    global OUT
+    global OUT, ENDPOINT
+    if "--endpoint" in a: ENDPOINT = opt("--endpoint", ENDPOINT)
     if "--out" in a: OUT = os.path.join(ROOT, opt("--out", "runs/league"))
+    if "--no-traces" not in a: TR.DIR = OUT                      # record every prompt and answer for training (tools/traces.py)
     from concurrent.futures import ThreadPoolExecutor
-    POOL = ThreadPoolExecutor(int(opt("--jobs", 1)))
+    POOL = ThreadPoolExecutor(int(opt("--jobs", 1))); par = int(opt("--par", 1))      # --par: processes for the wars of one generation (one per seed)
     global INFO
     if "--no-info" in a: INFO = False
     os.makedirs(OUT, exist_ok=True); logf = os.path.join(OUT, "log.json")
@@ -501,19 +597,23 @@ def main():
 
     def _write(pid, gen, prompt, c0, info=None):
         sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"])
-        d = os.path.join(OUT, factions[pid]); err = None; text = ""
+        d = os.path.join(OUT, factions[pid]); os.makedirs(d, exist_ok=True); err = None; text = ""
+        wt = world(pid); old = open(cur[pid], encoding="utf-8").read() if cur[pid] else ""
         for attempt in range(3):
-            text, cost = ask(models[pid], sysm, prompt if not err else prompt + "\n\nYour previous file was rejected by the test run: %s\nSend a corrected complete file." % err, None if err else info)
+            full = prompt if not err else prompt + "\n\nYour previous file was rejected by the test run: %s\nSend a corrected complete file." % err; t1 = time.time()
+            text, cost = ask(models[pid], sysm, full, None if err else info)
             log["cost"] += cost; c0[0] += cost
-            if "```python" not in text and "KEEP" in text and cur[pid]: return cur[pid], text, "kept"
+            rec = lambda verdict, e=None: TR.record("first" if gen == 0 else "rewrite", models[pid], sysm, TR.split(full, wt, old), text, faction=factions[pid], pid=pid, gen=gen,
+                                                    attempt=attempt, verdict=verdict, error=e, file=os.path.relpath(os.path.join(d, "gen%d.py" % gen), ROOT), prev=os.path.relpath(cur[pid], ROOT) if cur[pid] else None, secs=round(time.time() - t1, 1))
+            if "```python" not in text and "KEEP" in text and cur[pid]: rec("kept"); return cur[pid], text, "kept"
             m = re.search(r"```python\n(.*?)```", text, re.S)
-            if not m: err = "no ```python block"; continue
-            err = check(m.group(1), pid, factions, bmodel)
+            if not m: err = "no ```python block"; rec("rejected", err); continue
+            err = check(m.group(1), pid, factions, bmodel); rec("rejected" if err else "written", err)
             if not err:
-                f = os.path.join(d, "gen%d.py" % gen); open(f, "w", encoding="utf-8").write(m.group(1))
-                open(os.path.join(d, "gen%d.md" % gen), "w", encoding="utf-8").write(text)
+                f = os.path.join(d, "gen%d.py" % gen); _put(f, m.group(1))
+                _put(os.path.join(d, "gen%d.md" % gen), text)
                 return f, text, "written" + (" (after %d rejected draft(s))" % attempt if attempt else "")
-        open(os.path.join(d, "gen%d_failed.md" % gen), "w", encoding="utf-8").write(text + "\n\nREJECTED: %s" % err)
+        _put(os.path.join(d, "gen%d_failed.md" % gen), text + "\n\nREJECTED: %s" % err)
         return cur[pid], text, "all drafts failed (%s); previous policy stays" % err
 
     def world(pid): return world_text(sample, pid, bmodel)
@@ -521,20 +621,33 @@ def main():
     start = len(log["gens"])
     for pid in [i for i in range(n) if cur[i] is None and start > 0]:      # a faction that joins a running league writes its first orders now
         f, text, how = write(pid, 0, world(pid) + "\n\nThis is before your first war. Write your faction's standing orders.")
-        if f is None: f = os.path.join(OUT, factions[pid], "gen0.py"); open(f, "w").write("def tick(api):\n    pass\n")
+        if f is None: f = os.path.join(OUT, factions[pid], "gen0.py"); _put(f, "def tick(api):\n    pass\n")
         cur[pid] = f; print(" %s (%s) joins: %s" % (factions[pid], models[pid], how), flush=True)
     if start == 0:
         print("writing first policies ...", flush=True)
         def first(pid): return write(pid, 0, world(pid) + "\n\nThis is before the first war. Write your faction's standing orders.")
         for pid, (f, text, how) in enumerate(POOL.map(first, range(n))):
             if f is None:   # no working file after three drafts: this faction sits still until its next rewrite
-                d = os.path.join(OUT, factions[pid]); f = os.path.join(d, "gen0.py"); open(f, "w").write("def tick(api):\n    pass\n")
+                d = os.path.join(OUT, factions[pid]); f = os.path.join(d, "gen0.py"); _put(f, "def tick(api):\n    pass\n")
             cur[pid] = f; print(" %s (%s): %s" % (factions[pid], models[pid], how), flush=True)
     for gen in range(start + 1, start + gens + 1):
         t0 = time.time(); live = {}
-        oc = caller(factions, models, sample, bmodel, log, OUT, "gen%d" % (gen - 1), POOL, call_budget, log.get("detail"), lambda pid, f: live.__setitem__(pid, f)) if Session.CALLS or Session.CALL_EVERY else None
-        cks = [os.path.join(OUT, "gen%d_war_seed%d.ckpt" % (gen, s)) for s in seeds]            # removed once the generation is in the log
-        games = [play(cur, factions, s, bmodel, max_ticks, log.get("letters"), oc, ckpt=c) for s, c in zip(seeds, cks)]
+        if par > 1 and len(seeds) > 1:                          # --par N: the wars of one generation run side by side, one process each
+            cks = [os.path.join(OUT, "gen%d_war_seed%d.ckpt" % (gen, s)) for s in seeds]            # removed once the generation is in the log
+            def one_war(sd):
+                lv = {}; c0 = log.get("cost", 0.0); tp = ThreadPoolExecutor(POOL._max_workers)
+                oc_ = caller(factions, models, sample, bmodel, log, OUT, "gen%d_s%d" % (gen - 1, sd), tp, call_budget, log.get("detail"), lambda pid, f: lv.__setitem__(pid, f)) if Session.CALLS or Session.CALL_EVERY else None
+                return play(cur, factions, sd, bmodel, max_ticks, log.get("letters"), oc_, ckpt=cks[seeds.index(sd)]), lv, log.get("cost", 0.0) - c0
+            global _PAR_JOB; _PAR_JOB = one_war
+            import multiprocessing as mp
+            with mp.get_context("fork").Pool(min(par, len(seeds))) as pp: res = pp.map(_par_war, seeds)
+            games = [r_[0] for r_ in res]
+            for _, lv, dc in res: live.update(lv); log["cost"] = log.get("cost", 0.0) + dc      # in seed order, as when run one after another
+        else:
+            oc = caller(factions, models, sample, bmodel, log, OUT, "gen%d" % (gen - 1), POOL, call_budget, log.get("detail"), lambda pid, f: live.__setitem__(pid, f)) if Session.CALLS or Session.CALL_EVERY else None
+            cks = [os.path.join(OUT, "gen%d_war_seed%d.ckpt" % (gen, s)) for s in seeds]            # removed once the generation is in the log
+            games = [play(cur, factions, s, bmodel, max_ticks, log.get("letters"), oc, ckpt=c) for s, c in zip(seeds, cks)]
+
         for pid, f in live.items(): cur[pid] = f                # the file a faction sent during the war is the one it now holds
         det = log.setdefault("detail", {})
         inbox = log.get("letters") or {}; met = [set(i for g_ in games for i in g_["met"][p_]) for p_ in range(n)]
@@ -550,6 +663,7 @@ def main():
                      research=[g["tech"] for g in games], armies=[g["kinds"] for g in games], dealings=[g["dip"] for g in games], old=[g["old"] for g in games], assaults=[[sum(b["won"] for b in g["battles"]), len(g["battles"])] for g in games])
         print(json.dumps(dict(gen=gen, summary=summ, secs=entry["secs"]), ensure_ascii=False), flush=True)
         log["gens"].append(entry)
+        _dump(log, logf)      # the war is on disk before the rewrites start (a run may be stopped there)
         def again(pid):
             hist[pid].append(summ[pid])
             prompt = "\n\n".join([world(pid), "YOUR RECORD SO FAR\n" + "\n".join(hist[pid]),
@@ -591,7 +705,7 @@ def main():
             entry["notes"].append(dict(faction=factions[pid], how=how, said=text.split("```python")[0].strip()[:1500]))
             print(" %s: %s" % (factions[pid], how), flush=True)
         entry["next_policies"] = [os.path.relpath(f, ROOT) for f in cur]; entry["cost_so_far"] = round(log["cost"], 2)
-        json.dump(log, open(logf, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        _dump(log, logf)
         for c in cks:
             if os.path.exists(c): os.remove(c)
         for f_ in factions:

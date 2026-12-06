@@ -96,6 +96,7 @@ def main():
     if calls or Session.CALL_EVERY:                                                    # the factions' models answer api.call_home during this war: this costs money
         from concurrent.futures import ThreadPoolExecutor
         LG.WORLD = 1.0; tag = opt("--tag", "war")
+        if "--no-traces" not in a: LG.TR.DIR = pol; LG.TR.META = dict(war=os.path.relpath(out, ROOT), seed=seed, hours=hours)    # the calls' prompts and answers go to <pol-dir>/traces.jsonl
         for s in ([] if rw else sess): s.calls_left = calls
         Session.CALLS = calls; models = opt("--models", "").split(","); assert len(models) == n, "--calls needs --models with one model per faction"
         oc = LG.caller(factions, models, g, bm, log, pol, tag, ThreadPoolExecutor(int(opt("--jobs", 6))), float(opt("--call-budget", 100.0)), spent0=log["cost"])
