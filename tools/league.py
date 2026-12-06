@@ -93,7 +93,7 @@ def _fit(model, system, prompt, want):
 def ask_local(model, system, prompt):
     import urllib.request, urllib.error
     want = int(os.environ.get("RIDGELINE_MAX_TOKENS", 12000))
-    for wait in range(60):                  # the server may be restarting or busy: wait up to an hour rather than lose the league
+    for wait in range(360):                 # the server may be restarting, busy or lent to a training run: wait up to six hours rather than lose the league
         try:
             prompt, mt = _fit(model, system, prompt, want)
             body = json.dumps(dict(model=model, messages=[dict(role="system", content=system), dict(role="user", content=prompt)],
@@ -101,7 +101,7 @@ def ask_local(model, system, prompt):
             req = urllib.request.Request(ENDPOINT.rstrip("/") + "/chat/completions", body, {"Content-Type": "application/json"})
             j = json.loads(urllib.request.urlopen(req, timeout=1800).read()); break
         except Exception as ex:
-            if wait == 59: raise
+            if wait == 359: raise
             print("local model not answering (%s); retrying in 60 s" % str(ex)[:80], flush=True); time.sleep(60)
     text = j["choices"][0]["message"]["content"] or ""
     if text.count("```") % 2: text += "\n```"          # local models sometimes stop without closing the last block
