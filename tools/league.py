@@ -68,8 +68,8 @@ def ask(model, system, prompt, info=None):
     if info and INFO and not (INFO_USE.get("failed", 0) >= 3 and not INFO_USE.get("answers")):      # three failures and no answer yet: the tools stay off for the rest of this run
         import tempfile
         d = tempfile.mkdtemp(prefix="rl_info_"); f = os.path.join(d, "sections.json"); c = os.path.join(d, "mcp.json")
-        json.dump(info, open(f, "w", encoding="utf-8"), ensure_ascii=False)
-        json.dump(dict(mcpServers=dict(ridgeline=dict(command=sys.executable if "pypy" not in sys.executable else "python3", args=[os.path.join(ROOT, "tools", "info_mcp.py"), f]))), open(c, "w"))
+        with open(f, "w", encoding="utf-8") as fh: json.dump(info, fh, ensure_ascii=False)          # closed at once: PyPy does not write an unclosed file out in time
+        with open(c, "w") as fh: json.dump(dict(mcpServers=dict(ridgeline=dict(command=sys.executable if "pypy" not in sys.executable else "python3", args=[os.path.join(ROOT, "tools", "info_mcp.py"), f]))), fh)
         cmd = base + ["--mcp-config", c, "--max-turns", "8", "--allowedTools"] + ["mcp__ridgeline__" + k for k in info]
         text = prompt + "\n\n" + INFO_TEXT % "\n".join(" %s: %s (%d lines)" % (k, v["about"], len(v["lines"])) for k, v in info.items())
         try:
