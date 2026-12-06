@@ -663,7 +663,6 @@ def main():
                      research=[g["tech"] for g in games], armies=[g["kinds"] for g in games], dealings=[g["dip"] for g in games], old=[g["old"] for g in games], assaults=[[sum(b["won"] for b in g["battles"]), len(g["battles"])] for g in games])
         print(json.dumps(dict(gen=gen, summary=summ, secs=entry["secs"]), ensure_ascii=False), flush=True)
         log["gens"].append(entry)
-        _dump(log, logf)      # the war is on disk before the rewrites start (a run may be stopped there)
         def again(pid):
             hist[pid].append(summ[pid])
             prompt = "\n\n".join([world(pid), "YOUR RECORD SO FAR\n" + "\n".join(hist[pid]),
