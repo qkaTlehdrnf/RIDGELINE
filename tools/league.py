@@ -537,6 +537,9 @@ def main():
         cks = [os.path.join(OUT, "gen%d_war_seed%d.ckpt" % (gen, s)) for s in seeds]            # removed once the generation is in the log
         games = [play(cur, factions, s, bmodel, max_ticks, log.get("letters"), oc, ckpt=c) for s, c in zip(seeds, cks)]
         for pid, f in live.items(): cur[pid] = f                # the file a faction sent during the war is the one it now holds
+        hold = os.path.join(OUT, "gen%d.approved" % gen)        # --hold: the paid rewrite waits until this file exists (the review war itself costs nothing)
+        if "--hold" in a and not os.path.exists(hold): print("review war done; holding the rewrite until %s exists" % hold, flush=True)
+        while "--hold" in a and not os.path.exists(hold): time.sleep(60)
         det = log.setdefault("detail", {})
         inbox = log.get("letters") or {}; met = [set(i for g_ in games for i in g_["met"][p_]) for p_ in range(n)]
         summ = []
