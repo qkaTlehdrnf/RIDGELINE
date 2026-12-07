@@ -723,6 +723,28 @@ def test_refusal_code_losses_and_depot_exposure():
     assert api.refusals and api.last_refusal["text"]
 
 
+def test_people_follow_history_and_sea_trade():
+    from ridgeline import data as D, ages as A, society as SOC
+    g = Game("world", seed=1, max_ticks=200); names = [p.faction for p in g.players]; P = g.provs
+    reg = lambda nm: [i for i in range(g.sea0) if P[i].terrain != "water" and next(r[0] for r in D.POP_REGIONS if r[1](P[i].lat, P[i].lon)) == nm]
+    tot = lambda nm: sum(g.pop[i] for i in reg(nm))
+    assert abs(sum(g.pop) - D.POP_WORLD0) < 1.0 and abs(tot("india") / tot("north_am") - 75000.0 / 800.0) < 1.0 and tot("china") > 10 * tot("inner_asia")      # Maddison's year 1
+    assert abs(sum(g.pop0[i] for i in reg("north_am")) * D.POP_FULL - 313000.0) < 1.0                                # the land's room is its year-2000 people / POP_FULL
+    S = names.index("siberia"); thin = next(i for i in g.map.start_provs[S] if P[i].fert < 0.5)
+    assert SOC.fert_eff(P[thin], 6) == P[thin].ftop <= 0.35 and any(P[i].fert < 1.0 and P[i].ftop == 1.0 for i in range(g.sea0))      # taiga never becomes farmland; steppe and prairie do
+    # sea trade: an open coast earns more once you sail; pirates take half until warships guard the harbours; an enemy warship off the coast closes it
+    Y = names.index("yamato"); H = names.index("haedong"); y = g.players[Y]; h = g.players[H]
+    for _ in range(25): g.step()
+    assert y.sea_trade["income"] == 0.0
+    for p in (y, h): p.known.add("galleys"); p.sail, p.sea_reach = A.SAIL["sail1"]
+    y.met = set(range(len(g.players))); y._met_t = -99; y.explored.update(range(g.n)); g._sea_update(); i0 = y.income
+    for _ in range(24): g.step()
+    st = y.sea_trade; assert st["income"] > 0 and st["kept"] == D.SEA_PIRACY and st["partners"] >= 1 and abs(y.income - i0 - st["income"]) < 0.2 * i0
+    r0 = st["rate"]; city = next(i for i in g.owned[Y] if P[i].city and P[i].coast)
+    for _ in range(3): u = g.spawn(Y, "inf", city); u.st = dict(u.st, dom=1)
+    g._sea_trade(); assert y.sea_trade["kept"] == 1.0 and abs(y.sea_trade["rate"] - 2 * r0) < 1e-9
+
+
 def test_uneven_calendar():
     from ridgeline import ages as A, society
     try:

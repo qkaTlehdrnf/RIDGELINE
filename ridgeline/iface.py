@@ -377,9 +377,13 @@ class Session:
                  "or inside a zone closed to you, are out of supply and waste away. SUPPLY ALSO GOES BY SEA: your coastal provinces supply each other through the zones your shipping can use "
                  "(a zone counts %g supply steps), so a landing can be fed from home, and can be starved by closing the sea behind it. "
                  "A ZONE IS CLOSED TO YOU while a warship of a faction at war with you lies in it and none of yours does. Ships regain strength and readiness only in a zone that touches your own supplied coast. "
+                 "TRADE GOES BY SEA: a coastal province of yours that looks on a zone your shipping can use earns up to +%d%% res in your age (%s by age), in full when your shipping reaches %d harbour cities "
+                 "(your own and those of factions you have met and are not at war with; fewer reach less, by the square root) and no pirate takes a share. With no warship pirates take %d%%; every warship keeps %g of your harbour cities safe. "
+                 "A zone closed by an enemy warship carries no trade: a coast that looks only on closed zones earns nothing from the sea. api.budget['sea_trade'] = dict(income res a day, rate, ports, partners, kept, closed). "
+                 "Troops left lying at sea with no destination eat their stores in about three weeks and then die off. "
                  "Ships fire at ships and at troops at sea; they fire at ground units (x their vg value) only in a province your side is assaulting, or one they `prepare` against (a zone next to it). "
                  "Ground units answer ships with x their vs value (artillery 0.6, others 0.2). Unit table columns for these: dom (0 land, 1 sea, 2 air), vg/vs/va = fire multiplier against ground units / ships / aircraft."
-                 % (g.sea0, D.EMBARK, D.AT_SEA_DFN, A.SAIL["sail1"][1], A.SAIL["sail2"][1], A.SAIL["sail3"][1], A.SAIL["sail4"][1], A.SAIL["sail5"][1], D.SEA_SUPPLY_HOP))
+                 % (g.sea0, D.EMBARK, D.AT_SEA_DFN, A.SAIL["sail1"][1], A.SAIL["sail2"][1], A.SAIL["sail3"][1], A.SAIL["sail4"][1], A.SAIL["sail5"][1], D.SEA_SUPPLY_HOP, round(D.SEA_TRADE[min(len(D.SEA_TRADE) - 1, A.era_of(p))] * 100), "/".join("%d%%" % round(v * 100) for v in D.SEA_TRADE), D.SEA_TRADE_PORTS, round((1 - D.SEA_PIRACY) * 100), D.SEA_GUARD))
         L.append("THE AIR (discoveries flight, bombers, jet_engines): an aircraft has a BASE, the province it was raised in. `move <aircraft> P<id>` to a province that is not yours is a SORTIE: it flies there over anything, "
                  "fights within its range while it stays, and turns for home by itself when its readiness falls under %d (it burns %g readiness an hour away from base and regains %g an hour on the ground; "
                  "with readiness 0 in the air it goes down). `move` to a supplied province of your own makes that its new base. Fighters (ftr) shoot at aircraft; bombers (bmr) hit ground units and ships in the "
@@ -482,7 +486,7 @@ class Session:
                     earned=round(p.earned), spent={k: round(v) for k, v in p.spent.items()}, upkeep_by_kind={k: round(v, 1) for k, v in sorted(kinds.items())},
                     units=len(g.punits[p.id]), in_training=len(p.queue), res_in_training=tied,
                     upkeep_in_training=round(upq, 1), net_after_training=round(net - upq, 1), upkeep_per_unit={c: round(st["upkeep"], 3) for c, st in sorted(p.stats.items())}, research=[r[0] for r in p.research],
-                    research_speed=round(getattr(p, "rspeed", 1.0), 2), traded={k: round(v) for k, v in p.trade.items()}, stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
+                    research_speed=round(getattr(p, "rspeed", 1.0), 2), traded={k: round(v) for k, v in p.trade.items()}, sea_trade={k: (round(v, 3) if isinstance(v, float) else v) for k, v in p.__dict__.get("sea_trade", {}).items() if k != "open"}, stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
 
     def sea_view(self, around=None, steps=3):
         g, p = self.g, self.p; rz = g.searange[p.id]; blk = g.blockade[p.id]; out = {}

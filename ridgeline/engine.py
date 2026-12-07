@@ -313,6 +313,34 @@ class Game:
             if blk != self.blockade[p.id] or rng.keys() != self.searange[p.id].keys(): self.sdirty[p.id] = True
             self.blockade[p.id] = blk; self.searange[p.id] = rng
 
+    def _sea_trade(self):
+        """Once a day: what each faction's coast earns from trade by sea. Before the railway a ton went by sea for about a twentieth of what it cost by road
+        (Diocletian's price edict, AD 301: sea 1, river about 5, wagon 28 or more), so the provinces on open water were the rich ones, and the richer the more
+        harbours they could reach. A coastal province of yours is OPEN when one of its sea zones is within reach of your shipping and not closed by an enemy
+        warship; open provinces earn + rate: SEA_TRADE of your age x how many harbour cities you reach (yours, and those of factions you have met and are
+        not at war with) x the share pirates leave you, which rises with your warships per harbour city."""
+        S0 = self.sea0
+        for p in self.players:
+            if "sea_trade" not in p.__dict__: p.sea_trade = dict(rate=0.0, open=(), income=0.0, partners=0, ports=0, kept=0.0, closed=0)
+        if S0 >= self.n: return
+        cities = [i for i in range(S0) if self.provs[i].city and self.provs[i].coast and self.owner[i] >= 0]
+        for p in self.players:
+            st = p.sea_trade
+            if not p.alive or p.sail <= 0: st.update(rate=0.0, open=(), partners=0, ports=0, kept=0.0, closed=0); continue
+            rng = self.searange[p.id]; blk = self.blockade[p.id]; own = self.owned[p.id]; provs = self.provs; met = self.met(p.id); ex = p.explored
+            op = set(); closed = 0
+            for i in own:
+                c = provs[i].coast
+                if not c or i >= S0: continue
+                if any(z in rng for z in c): op.add(i)
+                elif any(z in blk for z in c): closed += 1
+            mine = [i for i in cities if self.owner[i] == p.id and i in op]
+            n = sum(1 for i in cities if (self.owner[i] == p.id or (self.owner[i] in met and i in ex and not self.war(p.id, self.owner[i]))) and any(z in rng for z in provs[i].coast)) - 1
+            ships = sum(1 for u in self.punits[p.id].values() if u.st["dom"] == 1)
+            kept = D.SEA_PIRACY + (1.0 - D.SEA_PIRACY) * min(1.0, ships * D.SEA_GUARD / max(1.0, float(len(mine))))
+            link = min(1.0, max(0, n) / float(D.SEA_TRADE_PORTS)) ** 0.5
+            st.update(rate=D.SEA_TRADE[min(len(D.SEA_TRADE) - 1, A.era_of(p) if self.ages else 0)] * link * kept if mine else 0.0, open=op, partners=max(0, n), ports=len(mine), kept=round(kept, 2), closed=closed)
+
     def _slot(self, u, k):
         """Place k in a sunflower spiral around the point the unit is sent to: groups occupy real space."""
         r = D.SLOT * k ** 0.5; a = k * 2.399963
@@ -1064,7 +1092,7 @@ class Game:
     def _economy(self):
         provs = self.provs
         if self.tick % 24 == 0:
-            SOC.day(self); self._econ_day(); self._locals_day()
+            SOC.day(self); self._econ_day(); self._locals_day(); self._sea_trade()
             if self.ages: A.daily(self); A.leak(self)
         for p in self.players:
             if not p.alive: continue
@@ -1073,6 +1101,11 @@ class Game:
                 pr = provs[i]; y += prod[i]; mp += pmp[i]
                 for k in D.STRAT: dep[k] += getattr(pr, k)
             m = p.mult; p.income = y * m["res"]; p.mp_income = mp * m["mp"]
+            st = p.__dict__.get("sea_trade")
+            if st is None: pass
+            elif st["rate"] > 0.0:                                 # sea trade: the coast that looks on open water earns more (see _sea_trade)
+                so = st["open"]; st["income"] = ti = sum(prod[i] for i in so if i in p.supplied) * m["res"] * st["rate"]; p.income += ti
+            else: st["income"] = 0.0
             p.res = max(0.0, p.res + (p.income - p.upkeep - p.maint) / 24.0); p.mp += p.mp_income / 24.0
             p.earned += p.income / 24.0; p.spent["upkeep"] += (p.upkeep + p.maint) / 24.0
             for w in list(p.works):
@@ -1228,7 +1261,12 @@ class Game:
         near = home or pr in self.searange[u.owner] or not zone
         was = u.supplied; u.supplied = near; u.dry = False
         if dom == 0:                                             # troops on transports
-            if near: u.rdy = max(0.0, u.rdy - 0.2 * k)
+            if near:
+                u.rdy = max(0.0, u.rdy - 0.2 * k)
+                if u.rdy <= 0.0 and not u.path:                  # lying at sea with nowhere to go: the ships' stores last about three weeks, then the men starve
+                    u.str -= D.ATTRITION * D.SEA_IDLE * k
+                    self.event(u.owner, "nosupply", "troops lying at sea in P%d have eaten their stores and are dying: land them or bring them home" % pr, key=("seaidle", pr), gap=240)
+                    if u.str <= 0: self._die(u, None)
             else:
                 u.str -= D.ATTRITION * k; u.mor -= D.MOR_CUT * k
                 if was: self.event(u.owner, "nosupply", "%s#%d at sea in P%d is beyond the reach of your shipping" % (u.type, u.id, pr))
