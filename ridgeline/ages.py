@@ -22,7 +22,7 @@ STEEL = (0.0, 0.3, 0.5, 0.8, 1.0, 1.0, 1.2)                # share of the table'
 QUALITY = (0.85, 1.20)                                     # HIDDEN factor per faction, kind and model
 # v16: a discovery takes YEARS, set so that a faction of ordinary weight among those it knows, working its two slots without a break, comes to each age
 # about when our own history did (medieval ~600, gunpowder ~1400, industrial ~1780, great war ~1900, modern ~1940, space ~1960). Before, the whole tree took ~700 years.
-YEARS = (127.0, 172.0, 83.0, 20.0, 6.0, 3.4, 11.7)   # v17: one discovery at a time (D.DISC_SLOTS), and it is the leading faction (SPEED_MAX) that comes to each age when history did; the others follow by what seeps in
+YEARS = (130.0, 208.0, 120.0, 30.0, 9.75, 3.3, 10.4)   # v17: one discovery at a time (D.DISC_SLOTS), and it is the leading faction (SPEED_MAX) that comes to each age when history did; the others follow by what seeps in. Dates aimed at: medieval 500, gunpowder 1300, industrial 1760, great-war 1900, modern 1945, space 1960 (the gen 16 war with the earlier figures had the first industrial age in 1372 and space in 1612)
 SPEED_MIN = 0.7; SPEED_MAX = 1.3                           # ... and faster or slower with your people and income against the factions you have met (see speed)
 HOURS = tuple(int(round(y * CAL_HOURS / CAL_YEARS)) for y in YEARS)                # research time of a discovery of that age, in hours of an even calendar
 COST = (200, 450, 800, 1400, 2100, 3000, 4500)             # its res cost ...
