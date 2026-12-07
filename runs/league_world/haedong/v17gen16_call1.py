@@ -173,6 +173,15 @@ def _assign(api, m):
         else:
             api.cmd("front %d" % u["id"])
 
+def _frontmax(api, m):
+    if api.t - m.get("fmax_t", -99999) < 400: return
+    for u in api.units:
+        if u.get("front") and not u.get("expand") and u.get("dom", 0) == 0:
+            r = str(api.cmd("front %d max100" % u["id"]))
+            if r.startswith("ok"):
+                m["fmax_t"] = api.t; api.count("front_max")
+            return
+
 def _hostile(api, prov):
     name = api.owner_name.get(prov)
     if name and name in api.pacts: return False
@@ -464,31 +473,27 @@ def _depots(api, m):
     for p, d in deps.items():
         c = d.get("capacity", 30) or 30
         if (d.get("load", 0) or 0) > 0.85 * c: over = True
-    nopen = sum(1 for d in deps.values() if (d.get("opens_in", 0) or 0) > 0)
-    ovr = float((api.people or {}).get("over", 0) or 0)
-    want_admin = ovr > 0.01 and api.res > 30000
-    maxd = 40 if (want_admin or api.res > 100000) else 10
-    if not over and not want_admin: return
-    if nopen >= (2 if want_admin else 1): return
-    if len(deps) >= maxd or api.res < 450: return
+    pe = api.people or {}
+    if float(pe.get("over", 0) or 0) > 0.02: over = True
+    opening = any((d.get("opens_in", 0) or 0) > 0 for d in deps.values())
+    if api.res > 60000: maxd = 26
+    elif api.res > 20000: maxd = 18
+    else: maxd = 12
+    if not over or opening or len(deps) >= maxd or api.res < 450: return
     pts = [(api.provs.get(p, {}).get("x", 0), api.provs.get(p, {}).get("y0", 0)) for p in deps]
     best = None
+    border = api.border or {}
     for i, p in api.provs.items():
         if p.get("owner") != "me" or not p.get("supplied") or i in deps: continue
-        if p.get("harsh") or i in api.border: continue
+        if p.get("harsh") or i in border: continue
         bad = False
         for nb in p.get("nbrs", []):
-            q = api.provs.get(nb, {})
-            if q.get("owner") == "enemy": bad = True; break
-            for nb2 in q.get("nbrs", []):
-                if api.provs.get(nb2, {}).get("owner") == "enemy": bad = True; break
-            if bad: break
+            if api.provs.get(nb, {}).get("owner") == "enemy": bad = True; break
         if bad: continue
         d = min((p.get("x", 0) - x) ** 2 + (p.get("y0", 0) - y) ** 2 for x, y in pts)
         sc = d * (2.0 if p.get("city") else 1.0)
         if best is None or sc > best[0]: best = (sc, i, d)
-    thr = 60 if want_admin else 150
-    if best and best[2] > thr:
+    if best and best[2] > 60:
         if str(api.cmd("depot P%d 1" % best[1])).startswith("ok"):
             api.count("depot")
 
@@ -565,8 +570,10 @@ def _research(api, m):
             if not tr or tr.get("status") != "open" or d in busy: continue
             need = tr.get("res_now") or (tr.get("cost") or {}).get("res", 99999)
             seep = float(tr.get("seeped", 0) or 0)
-            if seep > 0.93: continue
+            if seep > 0.97: continue
             sc = PRIO.get(d, 2) * (1.0 + 1.5 * seep) / (1.0 + need / 6000.0)
+            hrs = float(tr.get("hours", 9999) or 9999)
+            if hrs < 300: sc += 5
             cands.append((-sc, d, need))
         cands.sort()
         for _, d, need in cands[:4]:
@@ -586,15 +593,15 @@ def _refit(api, m):
     if _draining(api): return
     rf = m.setdefault("rf", {})
     rich = api.res > 20000
-    kmax = 120 if api.res > 200000 else (80 if rich else 25)
+    kmax = 150 if api.res > 100000 else (80 if rich else 25)
     k = 0
     st = m["_st"]
     rcm = api.refit_cost or {}
     for u in api.units:
         if k >= kmax: break
         if not u.get("old") or not u.get("can_refit"): continue
-        if api.t - rf.get(u["id"], -9999) < 240: continue
-        if u["rdy"] < 55: continue
+        if api.t - rf.get(u["id"], -9999) < 120: continue
+        if u["rdy"] < 50: continue
         rc = rcm.get(u["type"]) or {}
         if any(st.get(x, 0) < (rc.get(x, 0) or 0) + 1 for x in ("steel", "oil", "rare")): continue
         if st.get("res", 0) - rc.get("res", 0) < 1000: break
@@ -632,21 +639,21 @@ def _econ(api, m):
     nw = len(works)
     st = m["_st"]
     if api.res > 300000: lim, tries = 120, 40
-    elif api.res > 100000: lim, tries = 80, 30
+    elif api.res > 80000: lim, tries = 90, 35
     elif api.res > 30000: lim, tries = 30, 10
     elif api.res > 10000: lim, tries = 10, 3
     else: lim, tries = 4, 1
     border = api.border or {}
     if nw < lim and api.res > 500 and _net(api) > 3:
         n = 0
-        for p in (eco.get("provs") or [])[:150]:
+        for p in (eco.get("provs") or [])[:200]:
             if n >= tries: break
             if ("dev", p["prov"]) in busy or p["prov"] in border: continue
             if p.get("can_dev") and p.get("dev", 0) + 1 <= p.get("room", 0):
                 if str(api.cmd("develop P%d" % p["prov"])).startswith("ok"):
                     api.count("develop"); nw += 1; n += 1
     if nw < lim and api.res > 600:
-        cand = [d for d in (api.depots or {})] + [p["prov"] for p in (eco.get("provs") or [])[:80]]
+        cand = [d for d in (api.depots or {})] + [p["prov"] for p in (eco.get("provs") or [])[:120]]
         rows = dict((p["prov"], p) for p in (eco.get("provs") or []))
         n = 0
         for pid in cand:
@@ -734,7 +741,7 @@ def tick(api):
         m["own"] = (api.people or {}).get("provinces") or sum(1 for p in api.provs.values() if p.get("owner") == "me")
     except Exception:
         m["own"] = 50
-    for f in (_watch, _target, _diplo, _research, _market, _econ, _disband, _refit, _recruit, _ops, _assign, _policy, _home):
+    for f in (_watch, _frontmax, _target, _diplo, _research, _market, _econ, _disband, _refit, _recruit, _ops, _assign, _policy, _home):
         try:
             f(api, m)
         except Exception:

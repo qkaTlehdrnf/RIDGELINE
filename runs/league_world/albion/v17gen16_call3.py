@@ -37,7 +37,7 @@ ASSAULT_P = 0.65
 ASSAULT_RDY = 70
 MIN_FORCE = 12
 PREP_HOURS = 14
-PACT_EVERY = 48
+PACT_EVERY = 96
 ACCESS_EVERY = 120
 REST_BELOW = 35
 REST_UNTIL = 80
@@ -73,7 +73,6 @@ def take_prob(feat):
 
 
 def home_city(api):
-    # safest recruitable city: a supplied city of ours, furthest from foreign land
     cd = api.city_dist or {}
     best, bd = None, -1
     for c in api.cities or []:
@@ -141,26 +140,6 @@ def tick(api):
                     nxt.append(n)
             frontier = nxt
         return dist
-
-    def nearest_supplied(start, avoid):
-        # BFS over our own land from start to the nearest supplied province of ours
-        seen = set([start])
-        frontier = [start]
-        while frontier:
-            nxt = []
-            for p in frontier:
-                for n in nbrs(p):
-                    if n in seen:
-                        continue
-                    seen.add(n)
-                    pv = provs.get(n, {})
-                    if pv.get("owner") != "me":
-                        continue
-                    if pv.get("supplied") and n not in avoid:
-                        return n
-                    nxt.append(n)
-            frontier = nxt
-        return None
 
     contact = [p for p in own if any(is_enemy(n) for n in nbrs(p))]
     contact_set = set(contact)
@@ -233,8 +212,26 @@ def tick(api):
         except Exception:
             pass
 
-    # 0a. Rescue stranded troops: at sea or cut off from supply, walk to the nearest
-    #     supplied province of ours (over our own land); the hopelessly weak are disbanded
+    # 0. Diplomacy first: accept every pact, alliance and access offer; renew pacts near their end
+    try:
+        for o in api.offers_in:
+            if o.get("kind") in ("pact", "alliance", "access"):
+                r = api.cmd("accept %s" % o.get("id"))
+                if not str(r).startswith("ok"):
+                    api.count("accept_refused", 1)
+        for f, pk in list(api.pacts.items()):
+            ends = pk.get("ends")
+            if ends is None or pk.get("broken_by"):
+                continue
+            if ends - now < 96 and now - m["pact_offer"].get(f, -999) >= 24:
+                api.cmd("offer %s pact 240" % f)
+                m["pact_offer"][f] = now
+                api.count("pact_renew", 1)
+    except Exception:
+        pass
+
+    # 0a. Rescue stranded troops: at sea or cut off from supply; retreat to a supplied
+    #     neighbour of ours if one exists, else to the rear; the hopelessly weak are disbanded
     try:
         rescued = 0
         for u in units:
@@ -249,16 +246,14 @@ def tick(api):
                 continue
             if (u.get("str", 100) or 0) < 20:
                 api.cmd("disband %d" % u["id"])
-                continue
-            here = u.get("prov")
-            if u.get("at_sea"):
-                target = rear
-            else:
-                target = nearest_supplied(here, contact_set)
-                if target is None:
-                    target = rear
-            if target is not None and target != here:
-                api.cmd("move %d P%d" % (u["id"], target))
+            elif u.get("prov") != rear:
+                tgt = rear
+                for n in nbrs(u.get("prov")):
+                    pn = provs.get(n, {})
+                    if pn.get("owner") == "me" and pn.get("supplied"):
+                        tgt = n
+                        break
+                api.cmd("move %d P%d" % (u["id"], tgt))
                 rescued += 1
         if rescued:
             api.count("rescue_moves", rescued)
@@ -676,7 +671,7 @@ def tick(api):
     except Exception:
         pass
 
-    # 11. Diplomacy: pacts with neighbours (renewed before they end), roads open, accept offers
+    # 11. Diplomacy: offer pacts to new neighbours, open roads to pact partners
     try:
         touch = set()
         for p in own:
@@ -684,26 +679,16 @@ def tick(api):
                 f = api.owner_name.get(n)
                 if f and f != api.me:
                     touch.add(f)
-        pacts = api.pacts or {}
-        for f, info in list(pacts.items()):
-            ends = info.get("ends") if isinstance(info, dict) else None
-            if ends is not None and ends - now <= 96 and f in touch \
-                    and now - m["pact_offer"].get(f, -999) >= 12:
-                api.cmd("offer %s pact 120" % f)
-                m["pact_offer"][f] = now
         for f in api.met:
-            if f in pacts or f not in touch:
+            if f in api.pacts or f not in touch:
                 continue
             last = m["pact_offer"].get(f, -999)
             if now - last >= PACT_EVERY:
                 api.cmd("offer %s pact 120" % f)
                 m["pact_offer"][f] = now
-        for f in list(pacts.keys()):
+        for f in list(api.pacts.keys()):
             if f in touch and now - m["access_offer"].get(f, -999) >= ACCESS_EVERY:
                 api.cmd("offer %s access" % f)
                 m["access_offer"][f] = now
-        for o in api.offers_in:
-            if o.get("kind") in ("pact", "alliance", "access"):
-                api.cmd("accept %s" % o.get("id"))
     except Exception:
         pass

@@ -1,9 +1,4 @@
-I'm keeping the file and making four targeted changes.
-
-- **Pact renewal:** the Sahelia pact expires at t11862, and the current code never re-offers to a faction already in a pact. I'll re-offer when a pact has under 96 h left, which is the only window the game accepts.
-- **Refit:** 910 of 1009 units are on outdated models, and the refit batch is capped at 12 units and skips border units. I'll raise the batch to 40, run it every 6 h, and include border units.
-- **Unit cap:** the cap of 12 units per province is already reached, so recruiting has stopped while 24k res sits unspent. I'll raise it to 16 per province.
-- **Research:** the sailing discovery blocks the other slot. That is the game's one-discovery limit, so I'll leave it running.
+The orders are running (580 recruits, 245 offers, 59 research starts), so the problem is not a silent policy. Three gaps stand out. Access offers from Hindustan and Turan are never accepted, which forgoes shared roads and joined markets. Refit skips every border province, which is where most of the outdated army sits (938 of 1009 units). And we never propose access to our pact partners. I'm keeping the rest of the file as it is and changing only those three points.
 
 ```python
 PREF = {"inf": 4.0, "mot": 4.5, "cav": 1.5, "atg": 2.0, "art": 1.5, "arm": 2.5,
@@ -39,7 +34,7 @@ RECRUIT_RESERVE = 300
 MIN_NET = 10.0
 UPKEEP_MAX = 0.55
 UNIT_BASE = 60
-UNIT_PER_PROV = 16
+UNIT_PER_PROV = 12
 MAX_DEPOTS = 3
 DEPOT_MIN_DEPTH = 3
 ATTACK_RATIO = 4.0
@@ -159,23 +154,17 @@ def _alarm(api, ctx):
 
 
 def _diplo(api, ctx):
+    # Accept pacts and access (shared roads and markets) offers; pacts remove
+    # the threat from neighbours, access lets supply and trade flow.
     m = api.mem
     t = api.t
     for o in (api.offers_in or []):
-        if o.get("kind") != "pact":
+        if o.get("kind") not in ("pact", "alliance", "access"):
             continue
         api.cmd("accept %s" % o["id"])
     pacts = api.pacts or {}
     sent = m.setdefault("pact_t", {})
-    # Renew pacts that are about to lapse (offers are only accepted in the last 96 h).
-    for f, pd in pacts.items():
-        pd = pd or {}
-        ends = pd.get("ends")
-        if ends is None or pd.get("kind") != "pact":
-            continue
-        if 0 <= ends - t < 90 and t - sent.get(f, -999) >= 24:
-            sent[f] = t
-            api.cmd("offer %s pact" % f)
+    acc = m.setdefault("acc_t", {})
     for f in (api.met or []):
         if f in pacts or f == api.me:
             continue
@@ -183,6 +172,14 @@ def _diplo(api, ctx):
             continue
         sent[f] = t
         api.cmd("offer %s pact" % f)
+    # Propose shared roads to pact partners, once every 96 h each.
+    for f in (api.met or []):
+        if f == api.me or f not in pacts:
+            continue
+        if t - acc.get(f, -999) < 96:
+            continue
+        acc[f] = t
+        api.cmd("offer %s access" % f)
 
 
 def _policy(api, ctx):
@@ -556,24 +553,23 @@ def _assign(api, ctx):
 
 
 def _refit(api, ctx):
+    # Refit every unit the game says it can refit now (out of combat, still,
+    # supplied), border units included; a larger batch clears the old models.
     m = api.mem
     t = api.t
-    if t - m.get("refit_t", -99) < 6:
+    if t - m.get("refit_t", -99) < 12:
         return
     if api.res < 300:
         return
     rc = getattr(api, "refit_cost", {}) or {}
-    own = set(p for p, pr in api.provs.items() if pr.get("owner") == "me")
     spend = {}
     ids = []
     for u in ctx["units"]:
-        if len(ids) >= 40:
+        if len(ids) >= 24:
             break
         if not u.get("old") or u.get("path") or u.get("fighting"):
             continue
-        if u.get("state") != "ready" or u.get("prov") not in own:
-            continue
-        if not u.get("supplied", True):
+        if not u.get("can_refit"):
             continue
         c = rc.get(u["type"])
         if not c:
@@ -646,6 +642,7 @@ def tick(api):
     m.setdefault("dep_t", -999)
     m.setdefault("pol_t", -999)
     m.setdefault("pact_t", {})
+    m.setdefault("acc_t", {})
     m.setdefault("err", 0)
     units = list(api.units)
     byprov = {}
@@ -661,4 +658,4 @@ def tick(api):
             m["err"] = m.get("err", 0) + 1
 ```
 
-REVIEW: Stepped in at year 1400 with a targeted revision: renewing lapsing pacts, faster refits of the 910 outdated units, a higher unit cap to spend the idle 24k res, and a refit path that includes border units.
+REVIEW: Orders were running, not silent. I changed three things: accept access offers, propose access to pact partners, and refit by the game's `can_refit` flag so border units get upgraded too.

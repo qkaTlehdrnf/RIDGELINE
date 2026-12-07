@@ -31,7 +31,7 @@ RECRUIT_RESERVE = 300
 MIN_NET = 10.0
 UPKEEP_MAX = 0.55
 UNIT_BASE = 60
-UNIT_PER_PROV = 16
+UNIT_PER_PROV = 12
 MAX_DEPOTS = 3
 DEPOT_MIN_DEPTH = 3
 ATTACK_RATIO = 4.0
@@ -151,23 +151,17 @@ def _alarm(api, ctx):
 
 
 def _diplo(api, ctx):
+    # Accept pacts and access (shared roads and markets) offers; pacts remove
+    # the threat from neighbours, access lets supply and trade flow.
     m = api.mem
     t = api.t
     for o in (api.offers_in or []):
-        if o.get("kind") != "pact":
+        if o.get("kind") not in ("pact", "alliance", "access"):
             continue
         api.cmd("accept %s" % o["id"])
     pacts = api.pacts or {}
     sent = m.setdefault("pact_t", {})
-    # Renew pacts that are about to lapse (offers are only accepted in the last 96 h).
-    for f, pd in pacts.items():
-        pd = pd or {}
-        ends = pd.get("ends")
-        if ends is None or pd.get("kind") != "pact":
-            continue
-        if 0 <= ends - t < 90 and t - sent.get(f, -999) >= 24:
-            sent[f] = t
-            api.cmd("offer %s pact" % f)
+    acc = m.setdefault("acc_t", {})
     for f in (api.met or []):
         if f in pacts or f == api.me:
             continue
@@ -175,6 +169,14 @@ def _diplo(api, ctx):
             continue
         sent[f] = t
         api.cmd("offer %s pact" % f)
+    # Propose shared roads to pact partners, once every 96 h each.
+    for f in (api.met or []):
+        if f == api.me or f not in pacts:
+            continue
+        if t - acc.get(f, -999) < 96:
+            continue
+        acc[f] = t
+        api.cmd("offer %s access" % f)
 
 
 def _policy(api, ctx):
@@ -548,24 +550,23 @@ def _assign(api, ctx):
 
 
 def _refit(api, ctx):
+    # Refit every unit the game says it can refit now (out of combat, still,
+    # supplied), border units included; a larger batch clears the old models.
     m = api.mem
     t = api.t
-    if t - m.get("refit_t", -99) < 6:
+    if t - m.get("refit_t", -99) < 12:
         return
     if api.res < 300:
         return
     rc = getattr(api, "refit_cost", {}) or {}
-    own = set(p for p, pr in api.provs.items() if pr.get("owner") == "me")
     spend = {}
     ids = []
     for u in ctx["units"]:
-        if len(ids) >= 40:
+        if len(ids) >= 24:
             break
         if not u.get("old") or u.get("path") or u.get("fighting"):
             continue
-        if u.get("state") != "ready" or u.get("prov") not in own:
-            continue
-        if not u.get("supplied", True):
+        if not u.get("can_refit"):
             continue
         c = rc.get(u["type"])
         if not c:
@@ -638,6 +639,7 @@ def tick(api):
     m.setdefault("dep_t", -999)
     m.setdefault("pol_t", -999)
     m.setdefault("pact_t", {})
+    m.setdefault("acc_t", {})
     m.setdefault("err", 0)
     units = list(api.units)
     byprov = {}
