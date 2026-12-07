@@ -58,8 +58,10 @@ DESERTS = [(23, 10, 7.5, 28), (22, 48, 7.5, 8), (32.5, 40, 2.5, 4), (32, 56.5, 3
 FERTILE = [(36, 115, 6, 6, 2.2), (29, 114, 5, 8, 2.0), (30, 104, 2.5, 3, 1.8), (26, 82, 4, 9, 2.2), (30, 73, 4, 4, 1.6), (15, 78, 7, 5, 1.6), (28, 31, 5, 2.2, 2.2),
            (33, 44.5, 3, 3, 1.7), (37, 33, 3, 8, 1.4), (42, 13, 4.5, 4, 1.6), (40, -4, 4, 5, 1.3), (40, 23, 3, 4, 1.4), (47, 2, 4, 5, 1.4), (51, 7, 3, 5, 1.4), (52.5, -1.5, 2.5, 3, 1.2),
            (-7, 110, 2, 6, 1.8), (36.5, 127.5, 3, 2.5, 1.5), (35, 137, 3, 5, 1.5), (15, 102, 6, 6, 1.3), (19, -99, 4, 6, 1.5), (-12, -75, 6, 4, 1.2), (11, 3, 4, 10, 1.2), (10, 39, 3.5, 3.5, 1.2)]
-THIN = [(60, 100, 12, 62, 0.35), (47, 65, 6, 22, 0.4), (58, 45, 6, 16, 0.55), (64, 16, 7, 12, 0.5), (47, -98, 20, 34, 0.35), (-27, 134, 14, 22, 0.25), (-40, -66, 12, 9, 0.35),
-        (-24, 24, 11, 11, 0.45), (-5, -58, 12, 18, 0.5), (-41, 172, 6, 6, 0.3)]
+# thin land: (lat, lon, half-height, half-width, fertility in the year 0, the most it ever opens to). Steppe and prairie became wheat belts
+# (Kazakh steppe, Great Plains: 1.0); taiga, permafrost and desert never became ordinary farmland whatever the age.
+THIN = [(60, 100, 12, 62, 0.2, 0.35), (47, 65, 6, 22, 0.4, 1.0), (58, 45, 6, 16, 0.55, 0.8), (64, 16, 7, 12, 0.5, 0.7), (47, -98, 20, 34, 0.35, 1.0), (-27, 134, 14, 22, 0.25, 0.4), (-40, -66, 12, 9, 0.35, 0.7),
+        (-24, 24, 11, 11, 0.45, 0.6), (-5, -58, 12, 18, 0.5, 0.7), (-41, 172, 6, 6, 0.3, 1.0)]
 JUNGLE = [(-3, -62, 9, 14), (0, 21, 6, 9), (2, 110, 9, 14), (16, 100, 6, 6)]
 CITIES = [("Chicago", 41.9, -87.6), ("Los Angeles", 34.0, -118.2), ("Houston", 29.8, -95.4), ("Miami", 25.8, -80.2), ("Montreal", 45.5, -73.6),
           ("Denver", 39.7, -105.0), ("Havana", 23.1, -82.4), ("Caracas", 10.5, -66.9), ("Santiago", -33.4, -70.7), ("Sao Paulo", -23.5, -46.6),
@@ -379,9 +381,11 @@ def gen_world(seed=0, scale=1.0, factions=None):
     land = [p.id for p in m.provs if p.terrain != "water"]
     for i in land:
         p = m.provs[i]; lat = LAT_N - p.cy * deg; lon = p.cx * deg - 180.0
+        p.lon = round(lon, 1)
         ins = lambda b: ((lat - b[0]) / b[2]) ** 2 + ((lon - b[1]) / b[3]) ** 2 < 1.0
-        hi = [b[4] for b in FERTILE if ins(b)]; lo = [b[4] for b in THIN if ins(b)]
-        p.fert = max(hi) if hi else min(lo) if lo else 1.0
+        hi = [b[4] for b in FERTILE if ins(b)]; lo = [(b[4], b[5]) for b in THIN if ins(b)]
+        p.fert = max(hi) if hi else min(lo)[0] if lo else 1.0; p.ftop = min(lo)[1] if lo and not hi else 1.0
+        if lo and not hi and lat > 60.0 and lon < -60.0: p.ftop = 0.35         # the Canadian north is taiga too, not prairie
         if p.biome: p.fert = min(p.fert, 1.0)
         if p.terrain == "mountain": p.fert = min(p.fert, 1.0)
     _rivers(m, deg); _sea(m, geo, scale)

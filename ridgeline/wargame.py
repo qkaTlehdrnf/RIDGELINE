@@ -90,7 +90,7 @@ def belief_game(sess):
     g.pacts = {k: dict(v) for k, v in g0.pacts.items() if pid in k}; g._peace()      # only the commander's own pacts are known to it
     twin = {}; g._index(); g._own_dirty = True
     ag = g.ages; g.ages = False; SOC.init(g); g.ages = ag           # people and rule: the commander's own realm as it is, the rest as on the first day
-    g.pop0 = list(g0.pop0); g.pop = [(g0.pop[i] if g.owner[i] == pid else g0.pop0[i]) for i in range(g.n)]
+    g.pop0 = list(g0.pop0); g.pop1 = list(getattr(g0, 'pop1', g0.pop0)); g.pop = [(g0.pop[i] if g.owner[i] == pid else g.pop1[i]) for i in range(g.n)]
     g.integ = [(g0.integ[i] if g.owner[i] == pid else 1.0) for i in range(g.n)]; g.core = list(g.owner); g.unrest = [(g0.unrest[i] if g.owner[i] == pid else 0.0) for i in range(g.n)]
     g.players[pid].policy = dict(p0.policy); g.players[pid].policy_w = dict(p0.policy_w); g.players[pid].policy_t = dict(p0.policy_t)
     g._wealth()

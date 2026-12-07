@@ -341,12 +341,34 @@ LOCAL_CUT = 30.0                                             # years an ungarris
 LOCAL_HEAL = 0.04                                            # share of their full strength they regain a day when no intruder stands on their land
 
 # ---- v15: people ----
-POP_WORLD0 = 250000.0                                        # people in the world in the year 0, in thousands
-POP_LAND = 0.4; POP_Y = 0.25; POP_CITY = 3.0; POP_HARSH = 0.3 # a province's share of them: (this + manpower yield + this x res yield) x city x desert/tundra
-POP_ROOM0 = 1.6                                              # what the land can feed with the knowledge of the year 0, as a multiple of its people then
-POP_R = 0.004                                                # growth per year when there is room (logistic); discoveries add to it
-POP_R_TECH = dict(sanitation=0.004, vaccination=0.004, antibiotics=0.006)
-POP_CAP_TECH = dict(irrigation=1.25, crop_rotation=1.3, steam_power=1.3, fertiliser=1.8, green_revolution=1.8)      # what the land can feed, multiplied
+POP_WORLD0 = 225800.0                                        # people in the world in the year 1, in thousands (Maddison)
+# People by region in the year 1 and in 2000, thousands: Maddison, "Statistics on World Population, GDP and Per Capita GDP, 1-2008 AD" (2010), regional and
+# country rows as tabled in Wikipedia "Estimates of historical world population". The year 1 gives where people live at the start; the year 2000 gives what
+# each land has shown it can carry with modern knowledge. Regions are (name, test on lat/lon) and the first that fits wins; Maddison's rows are grouped to them
+# (Europe = Western + Eastern less the former USSR; inner Asia = former USSR + Mongolia; South-East Asia and "rest" share his unlisted "other Asia").
+POP_REGIONS = (
+    ("japan",        lambda la, lo: 129.5 <= lo <= 146 and 30 <= la <= 46,                                     3000.0,  126800.0),
+    ("korea",        lambda la, lo: 124 <= lo < 129.5 and 33 <= la <= 43,                                      1600.0,   69000.0),
+    ("india",        lambda la, lo: 66 <= lo <= 92.5 and 5 <= la < 35,                                        75000.0, 1320000.0),
+    ("se_asia",      lambda la, lo: 92.5 < lo <= 155 and -11 <= la < 23 and not (lo > 105 and la > 18),       14000.0,  520000.0),
+    ("china",        lambda la, lo: 73 <= lo <= 135 and 18 <= la <= 54 and not (la > 42 and lo < 120),        59600.0, 1258700.0),
+    ("europe",       lambda la, lo: -11 <= lo < 27 and 35 <= la <= 72,                                        29600.0,  509000.0),
+    ("inner_asia",   lambda la, lo: (lo >= 27 and la >= 45) or (46 <= lo <= 120 and la >= 36 and not (lo < 63 and la < 40)),  4700.0,  291100.0),
+    ("mideast",      lambda la, lo: -18 <= lo <= 63 and ((la >= 18 and la < 45) or (lo >= 42 and la >= 12)),  21700.0,  375700.0),
+    ("africa",       lambda la, lo: -18 <= lo <= 52 and la < 18,                                               8300.0,  652500.0),
+    ("latin",        lambda la, lo: lo < -30 and la < 32,                                                      5600.0,  512700.0),
+    ("north_am",     lambda la, lo: lo < -30,                                                                   800.0,  313000.0),
+    ("oceania",      lambda la, lo: lo > 110 and la < -10,                                                      400.0,   22700.0),
+    ("rest",         lambda la, lo: True,                                                                      1500.0,   76700.0))
+POP_FULL = 14.0                                              # the year-2000 people of a land are its year-0 room x this (= all the discoveries in POP_CAP_TECH together)
+POP_KEEP = 1.1                                               # land that fed its people in the year 1 still feeds this multiple of them, whatever else
+POP_LAND = 0.4; POP_Y = 0.25; POP_CITY = 3.0; POP_HARSH = 0.3 # a province's share within its region: (this + manpower yield + this x res yield) x city x desert/tundra x fertility
+POP_ROOM0 = 1.0                                              # what the land can feed with the knowledge of the year 0, as a multiple of its room (see POP_FULL)
+# Growth and room are set so that a world where everyone has each discovery at about its real date follows Maddison's world totals:
+# 281M in 1000 (real 267), 401M in 1500 (438), 623M in 1700 (603), 1,013M in 1820 (1,042), 1,618M in 1900 (1,547), 2,550M in 1950 (2,518), 5,931M in 2000 (6,048).
+POP_R = 0.0004                                               # growth per year when there is room (logistic); discoveries add to it (world: under 0.1% a year before 1500, 0.5% in the 1800s, 1.9% at the peak 1950-75)
+POP_R_TECH = dict(crop_rotation=0.0012, navigation=0.002, banking=0.006, steam_power=0.002, vaccination=0.002, sanitation=0.003, fertiliser=0.008, antibiotics=0.018)
+POP_CAP_TECH = dict(irrigation=1.15, crop_rotation=1.5, navigation=1.5, steam_power=1.8, fertiliser=1.6, green_revolution=2.0)      # what the land can feed, multiplied (navigation: the crops of the other hemisphere)
 POP_DEV_CAP = 0.25                                           # each level of development lets the province feed this much more (trade brings food)
 POP_DEV_DROP = 0.12                                          # ... and lowers its birth rate: rate / (1 + this x level)
 POP_FALL = 0.02                                              # share of the people above what the land can feed that is lost per year
@@ -390,9 +412,15 @@ POLICIES = dict(
     rule=[("direct", None, {}, "your own officials everywhere"),
           ("autonomy", None, dict(unrest=0.4, integ=0.5), "new land keeps its own rulers and pays tribute: calm, but it yields less until integrated and integrates slowly"),
           ("assimilate", None, dict(unrest=1.5, integ=1.6), "your law, tongue and settlers are pressed on new land: it becomes yours faster and resents it meanwhile")])
-POP_FX = dict(irrig="the land feeds 25% more people", sanit="people +0.4% a year; towns stop being deadlier than the country; health policy 'public' can be chosen",
-              vacc="people +0.4% a year", fert="the land feeds 80% more people", school="family policy 'equality' can be chosen", antib="people +0.6% a year",
-              green="the land feeds 80% more people", contra="family policy 'planning' can be chosen")
+POP_FX = dict(irrig="", sanit="towns stop being deadlier than the country; health policy 'public' can be chosen", vacc="", fert="", school="family policy 'equality' can be chosen", antib="", green="",
+              contra="family policy 'planning' can be chosen")     # (what a discovery does for the people themselves is said by pop_fx below, from the tables)
+
+
+def pop_fx(t):
+    out = []
+    if t in POP_CAP_TECH: out.append("the land feeds %d%% more people" % round((POP_CAP_TECH[t] - 1) * 100))
+    if t in POP_R_TECH: out.append("people +%.2g%% a year" % (POP_R_TECH[t] * 100))
+    return out
 
 # ---- v15: ruling a realm ----
 ADMIN = (80, 110, 150, 210, 290, 380, 480)                   # provinces a realm of each age can administer without loss

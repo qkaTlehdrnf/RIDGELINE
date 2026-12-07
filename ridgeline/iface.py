@@ -347,9 +347,9 @@ class Session:
                  "(it holds only what factions have sold: nothing is made from nothing). The price per unit is %g res x 2 x %d / (stock + %d), so %g when the market is empty and falling as it fills, never below %g; "
                  "a sale or purchase is priced along the way the stock moves. The merchants keep %d%%: a seller gets the price less that, a buyer pays it more that. "
                  "api.market = {good: dict(stock, price, sell_price, buy_price)}; api.budget['traded'] = res you earned and spent there." % (", ".join(D.STRAT), D.MARKET_BASE, D.MARKET_DEPTH, D.MARKET_DEPTH, 2 * D.MARKET_BASE, D.MARKET_BASE * D.MARKET_MIN, D.MARKET_CUT * 100))
-        L.append("LAND IS NOT EQUAL: every province has a fertility ('fert' in api.provs; 1.0 = ordinary farmland, up to about 2.2 in the great river plains, down to 0.25 in cold forest, steppe, prairie and bush). "
+        L.append("LAND IS NOT EQUAL: every province has a fertility ('fert' in api.provs; 1.0 = ordinary farmland, up to about 2.2 in the great river plains, down to about 0.1 in cold forest, 0.25-0.5 in steppe, prairie and bush). "
                  "Its people in the year 0, the people it can feed, its res yield (x fert^%g), its manpower (x fert^%g) and the militia of the locals living there (x fert^%g) all follow it. "
-                 "Thin land (fert below 1) opens up with its owner's age: by the %s age it has closed %d%% of the gap to ordinary land, by the %s age all of it." % (D.FERT_Y, D.FERT_MP, D.FERT_LOCAL, A.ERAS[3], D.FERT_OPEN[3] * 100, A.ERAS[5]))
+                 "Thin land (fert below 1) opens up with its owner's age: by the %s age it has closed %d%% of the gap to the best it can become ('fert_top' in api.provs), by the %s age all of it. Steppe and prairie can become ordinary farmland (fert_top 1.0); cold forest, frozen ground and desert bush never do (0.3-0.8)." % (D.FERT_Y, D.FERT_MP, D.FERT_LOCAL, A.ERAS[3], D.FERT_OPEN[3] * 100, A.ERAS[5]))
         L.append("AGES: everyone starts in the ancient world. You can raise only %s. Every other kind of unit, bigger forts, ships, aircraft, missiles and satellites must be DISCOVERED, "
                  "in the order the tree below allows: `research <discovery>` (uses one of your %d research slots; res cost and hours by age: %s; from the %s age on also strategic resources: %s). "
                  "Strategic resources a discovery needs and you do not have are bought abroad at %d res each, automatically (for discoveries only, not for units or upgrades). "
@@ -406,12 +406,13 @@ class Session:
                      % (D.LOCAL_BASE * D.LOCAL_SPREAD[0], D.LOCAL_BASE * D.LOCAL_SPREAD[1], D.LOCAL_CITY, D.LOCAL_HARSH, D.LOCAL_ATK, D.LOCAL_DFN, D.LOCAL_LAG, round(D.LOCAL_HEAL * 100), D.LOCAL_JOIN, round(D.LOCAL_JOIN * A.CAL_HOURS / A.CAL_YEARS / 24.0), D.LOCAL_CUT, round(D.LOCAL_CUT * A.CAL_HOURS / A.CAL_YEARS / 24.0)))
         if g.ages:
             yr = lambda y: round(y * A.CAL_HOURS / A.CAL_YEARS / 24.0)
-            L.append("PEOPLE AND POLICIES: every land province has people (api.provs[id]['people'], in thousands, for land you see; api.people for your realm). About %d million live in the world in the year 0. "
-                     "They grow towards what the land can feed (%g x the people of the year 0, times your discoveries: %s; +%d%% per level of development) at %.1f%% a year when there is room (more with: %s), "
+            L.append("PEOPLE AND POLICIES: every land province has people (api.provs[id]['people'], in thousands, for land you see; api.people for your realm). About %d million live in the world in the year 0, spread as the historians reckon they were (most in the great river plains of Asia, few in the forests and grasslands of the north and of the far continents). "
+                     "Every province has a land room ('land_room' in api.provs, thousands): what it feeds with the knowledge of the year 0 once its land is fully opened (%g x; never less than 1.1 x its people of the year 0). "
+                     "People grow towards land room x your discoveries (%s; +%d%% per level of development) at %.2f%% a year when there is room (more with: %s), "
                      "less in developed provinces (rate / (1 + %g x level)). A day of fighting in a province kills %.1f%% of its people, a storming %d%%. A province's res yield follows "
-                     "(people now / people in the year 0)^%g and its manpower yield the same ^%g. "
+                     "(people now / land room)^%g and its manpower yield the same ^%g, so empty land yields little until it fills. "
                      "You hold one choice in each of these areas and may change it with 'policy <area> <choice>'; a new choice takes effect gradually over %d years (%d days) and the area cannot be changed again for %d years (%d days):"
-                     % (D.POP_WORLD0 / 1000, D.POP_ROOM0, ", ".join("%s x%g" % kv for kv in D.POP_CAP_TECH.items()), round(D.POP_DEV_CAP * 100), D.POP_R * 100, ", ".join("%s +%.1f%%" % (k, v * 100) for k, v in D.POP_R_TECH.items()),
+                     % (D.POP_WORLD0 / 1000, D.POP_ROOM0, ", ".join("%s x%g" % kv for kv in D.POP_CAP_TECH.items()), round(D.POP_DEV_CAP * 100), D.POP_R * 100, ", ".join("%s +%.2g%%" % (k, v * 100) for k, v in D.POP_R_TECH.items()),
                         D.POP_DEV_DROP, D.POP_BATTLE * 100, round(D.POP_SACK * 100), D.POP_EXP_Y, D.POP_EXP_MP, D.POLICY_PHASE, yr(D.POLICY_PHASE), D.POLICY_LOCK, yr(D.POLICY_LOCK)))
             names = dict(births="births", res="res yield", mp="manpower yield", cap="people the land feeds", dev_grow="town growth", cap_dev="people a developed province feeds", cap_rural="people an undeveloped province feeds",
                          city_births="births in developed provinces before sanitation", city_births_clean="births in developed provinces once you have sanitation", integ="speed of integration", unrest="unrest")
@@ -1553,7 +1554,7 @@ class PolicyApi:
         self.enemy_capitals = dict(p.known_caps); self.enemy_capital = sess._near_cap()
         ko = p.known_owner; rel = p.explored
         self.players = len(g.players); self.me = pid
-        self.provs = {pr.id: dict(terrain=pr.terrain, elev=pr.elev, y=pr.y, mp=pr.mp, fert=getattr(pr, "fert", 1.0), city=pr.city, nbrs=pr.nbrs,
+        self.provs = {pr.id: dict(terrain=pr.terrain, elev=pr.elev, y=pr.y, mp=pr.mp, fert=getattr(pr, "fert", 1.0), fert_top=getattr(pr, "ftop", 1.0), city=pr.city, nbrs=pr.nbrs,
                                   fort=p.known_fort.get(pr.id, 0), stock=g.stock[pr.id] if g.owner[pr.id] == pid else 0,
                                   flow=g.stock_flow(pid, pr.id), holds=g.holds(pid, pr.id),
                                   owner="me" if ko.get(pr.id, -1) == pid else "neutral" if ko.get(pr.id, -1) < 0 else "enemy",
@@ -1561,7 +1562,7 @@ class PolicyApi:
                                   dev=g.dev[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[0], infra=g.infra[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[1],
                                   agg=g.agg[pr.id] if g.owner[pr.id] == pid else None, yield_now=g.prod[pr.id] if g.owner[pr.id] == pid else None, room=g.room(pr.id) if g.owner[pr.id] == pid else None,
                                   locals=p.known_local.get(pr.id, 0),
-                                  people=round(g.pop[pr.id], 1) if (pr.id in p.visible or g.owner[pr.id] == pid) else None, integ=round(g.integ[pr.id], 3) if g.owner[pr.id] == pid else None, unrest=round(g.unrest[pr.id], 3) if g.owner[pr.id] == pid else None,
+                                  people=round(g.pop[pr.id], 1) if (pr.id in p.visible or g.owner[pr.id] == pid) else None, land_room=round(g.pop0[pr.id], 1) if pr.id < g.sea0 else 0, integ=round(g.integ[pr.id], 3) if g.owner[pr.id] == pid else None, unrest=round(g.unrest[pr.id], 3) if g.owner[pr.id] == pid else None,
                                   links={b_: p.known_link.get((pr.id, b_) if pr.id < b_ else (b_, pr.id), 0) for b_ in g.lk[pr.id]} if g.lk[pr.id] else {},
                                   supplied=pr.id in p.supplied) for pr in (g.provs[i] for i in sorted(rel)) if pr.terrain != "water"}
         self.units = [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),

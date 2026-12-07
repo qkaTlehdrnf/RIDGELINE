@@ -584,7 +584,7 @@ def test_v11_ages_sea_air_and_budget():
     a.res = 1e6; b.res = 1e6; a.mp = b.mp = 1e5
     for p in (a, b): p.bank = dict.fromkeys(D.STRAT, 1e5)
     assert sa.act("research galleys").startswith("ok")
-    for _ in range(A.HOURS[0] + 1): g.step()
+    for _ in range(int(A.HOURS[0] / A.SPEED_MIN) + 25): g.step()             # (a small people next to a great one works slower)
     assert "galleys" in a.known and "shp" in a.stats and a.sail > 0
     # v16: an age rests on the one before; sailing stays locked until 60% of the ancient discoveries are known
     tv = PolicyApi(sa, {}).tree["sailing"]; assert tv["status"] == "locked" and tv["gate"] == A.gate(a, "sailing") > 0 and "more discoveries of the ancient age" in g.order_research(H, "sailing")
@@ -746,7 +746,7 @@ def test_v16_fertility_research_pace_and_market():
         fz = [g.provs[i].fert for i in g.map.start_provs[Z]]; fs = [g.provs[i].fert for i in g.map.start_provs[S]]
         assert len(fz) == len(fs) and sum(fz) / len(fz) > 1.3 and sum(fs) / len(fs) < 0.6 and g.players[Z].pop > 3 * g.players[S].pop      # same size of start, very different land
         thin = next(i for i in g.map.start_provs[S] if g.provs[i].fert < 0.5)
-        assert society.fert_eff(g.provs[thin], 0) == g.provs[thin].fert and society.fert_eff(g.provs[thin], 5) == 1.0 and society.fert_eff(g.provs[g.players[Z].capital], 0) >= 1.0
+        assert society.fert_eff(g.provs[thin], 0) == g.provs[thin].fert and society.fert_eff(g.provs[thin], 5) == g.provs[thin].ftop < 0.5 and society.fert_eff(g.provs[g.players[Z].capital], 0) >= 1.0
         # a discovery takes generations; the two slots bring an ordinary faction to the next age about when history did
         assert abs(sum(1 for t in A.TREE.values() if t[0] == 0) * A.YEARS[0] / D.TECH_SLOTS - 600) < 120 and A.HOURS[0] == int(round(A.YEARS[0] * 28.8))
         for _ in range(30): g.step()

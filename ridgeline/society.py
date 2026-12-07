@@ -18,7 +18,7 @@ def dt_years(tick=0): return 24.0 * A.CAL_YEARS / A.CAL_HOURS * A.pace(tick)
 def fert_eff(pr, era):
     """What the land is worth to a people of that age: rich land is rich from the start, thin land opens up with the plough, the railway and the tractor."""
     f = getattr(pr, "fert", 1.0)
-    return f if f >= 1.0 else f + (1.0 - f) * D.FERT_OPEN[min(len(D.FERT_OPEN) - 1, era)]
+    return f if f >= 1.0 else f + (max(f, getattr(pr, "ftop", 1.0)) - f) * D.FERT_OPEN[min(len(D.FERT_OPEN) - 1, era)]
 
 
 def init(g):
@@ -29,15 +29,27 @@ def init(g):
         p.policy = {ax: opts[0][0] for ax, opts in AXES.items()}; p.policy_t = {}; p.policy_w = {ax: 1.0 for ax in AXES}
         p.realm = dict(size=0, admin=0, over=0.0); p.pop = 0.0; p.pop_rate = 0.0; p.health_cost = 0.0
     if not g.ages: return
-    raw = [0.0] * n; tot = 0.0
+    raw = [0.0] * n; top = [0.0] * n; reg = [0] * n; R = D.POP_REGIONS; nr = len(R); s1 = [0.0] * nr; s2 = [0.0] * nr; last = len(D.FERT_OPEN) - 1
+    world = all(getattr(P[i], "lon", None) is not None for i in range(sea0) if P[i].terrain != "water")
     for i in range(sea0):
         pr = P[i]
         if pr.terrain == "water": continue
-        v = (D.POP_LAND + pr.mp + D.POP_Y * pr.y) * (D.POP_CITY if pr.city else 1.0) * (D.POP_HARSH if pr.biome else 1.0) * (D.POP_JUNGLE if i in g.jungle else 1.0) * getattr(pr, "fert", 1.0)
-        raw[i] = v; tot += v
-    k = D.POP_WORLD0 / max(1e-9, tot)
+        v = (D.POP_LAND + pr.mp + D.POP_Y * pr.y) * (D.POP_CITY if pr.city else 1.0) * (D.POP_HARSH if pr.biome else 1.0)
+        f = getattr(pr, "fert", 1.0); raw[i] = v * f * (D.POP_JUNGLE if i in g.jungle else 1.0); top[i] = v * fert_eff(pr, last)
+        if world:
+            for k, r in enumerate(R):
+                if r[1](pr.lat, pr.lon): reg[i] = k; break
+        s1[reg[i]] += raw[i]; s2[reg[i]] += top[i]
+    g.pop1 = [0.0] * n
+    if world:                                                # the real map: people of the year 1 and the room of each land from the historical tables
+        scale = D.POP_WORLD0 / sum(r[2] for k, r in enumerate(R) if s1[k] > 0)
+        for i in range(sea0):
+            if raw[i] > 0: k = reg[i]; g.pop[i] = g.pop1[i] = raw[i] / s1[k] * R[k][2] * scale; g.pop0[i] = max(1e-6, top[i] / s2[k] * R[k][3] / D.POP_FULL)
+    else:
+        k = D.POP_WORLD0 / max(1e-9, sum(raw))
+        for i in range(sea0):
+            if raw[i] > 0: g.pop[i] = g.pop1[i] = raw[i] * k; g.pop0[i] = g.pop[i] * 1.5 * fert_eff(P[i], last) / getattr(P[i], "fert", 1.0)
     for i in range(sea0):
-        if raw[i] > 0: g.pop0[i] = raw[i] * k; g.pop[i] = g.pop0[i]
         if g.owner[i] >= 0: g.core[i] = g.owner[i]
     for i in range(sea0):
         if g.owner[i] >= 0: g.players[g.owner[i]].pop += g.pop[i]
@@ -109,12 +121,12 @@ def order_policy(g, pid, ax, opt):
 def day(g):
     """Once a day, before the day's yields are worked out."""
     if not g.ages: return
-    dt = dt_years(g.tick); P = g.provs; sea0 = g.sea0; own = g.owner; pop = g.pop; pop0 = g.pop0; dev = g.dev; integ = g.integ; unrest = g.unrest; pos = g.pos
+    dt = dt_years(g.tick); P = g.provs; sea0 = g.sea0; own = g.owner; pop = g.pop; pop0 = g.pop0; pop1 = getattr(g, 'pop1', None) or [0.0] * g.n; last = len(D.FERT_OPEN) - 1; dev = g.dev; integ = g.integ; unrest = g.unrest; pos = g.pos
     fought = set(k for k in g.battles if k < sea0); soc_y = g.soc_y; soc_mp = g.soc_mp
     lcap = D.POP_LOCAL_CAP[min(len(D.POP_LOCAL_CAP) - 1, g.local_era)]
     for i in range(sea0):                                    # peoples under no faction
         if own[i] >= 0 or pop[i] <= 0: continue
-        K = pop0[i] * D.POP_ROOM0 * lcap * fert_eff(P[i], g.local_era) / getattr(P[i], "fert", 1.0); x = pop[i]
+        K = max(pop0[i] * D.POP_ROOM0 * lcap * fert_eff(P[i], g.local_era) / fert_eff(P[i], last), pop1[i] * D.POP_KEEP); x = pop[i]
         pop[i] = x + D.POP_R * dt * x * (1.0 - x / K) if x < K else x - D.POP_FALL * dt * (x - K)
         soc_y[i] = soc_mp[i] = 1.0
     ey = D.POP_EXP_Y; em = D.POP_EXP_MP; revolts = []
@@ -131,8 +143,8 @@ def day(g):
         tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if D.FEVER_CURE not in p.known else 1.0; wild = D.WILD_REMOTE[era]
         for i in sorted(owned):
             if i >= sea0: continue
-            d = dev[i]; x = pop[i]; fb = getattr(P[i], "fert", 1.0); fe = fert_eff(P[i], era)
-            K = pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr) * (fever if i in jungle else 1.0) * fe / fb
+            d = dev[i]; x = pop[i]; fe = fert_eff(P[i], era)       # pop0 = the land's room with the knowledge of the year 0 once it is fully opened; thin land not yet opened holds less
+            K = max(pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr) * (fever if i in jungle else 1.0) * fe / fert_eff(P[i], last), pop1[i] * D.POP_KEEP)
             r = r0 / (1.0 + D.POP_DEV_DROP * d) * (city_r if d > 0 else 1.0)
             if i in fought: x *= max(0.0, 1.0 - D.POP_BATTLE)
             elif x < K: x += r * dt * x * (1.0 - x / K)
@@ -156,8 +168,7 @@ def day(g):
                     if u_ >= 1.0: revolts.append((i, p.id))
             f = (D.INTEG_MIN + (1.0 - D.INTEG_MIN) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over))
             if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD
-            g_ = x / pop0[i]
-            g_ = max(0.0, g_ * fb / fe)                          # people now against what the land held in the year 0 at its present worth
+            g_ = max(0.0, x / pop0[i])                          # people now against what the land held in the year 0 at its present worth
             soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y; soc_mp[i] = g_ ** em * wm * f * fe ** D.FERT_MP
         p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0

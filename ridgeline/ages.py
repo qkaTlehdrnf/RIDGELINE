@@ -273,7 +273,7 @@ def era_of(p):
 
 def finish(game, p, name):
     """The discovery is made. Returns the text of what it brought."""
-    e, req, unlocks, fx, word = TREE[name]; p.known.add(name); p.known_t[name] = game.tick; out = []
+    e, req, unlocks, fx, word = TREE[name]; p.known.add(name); p.known_t[name] = game.tick; out = list(D.pop_fx(name))
     for code, label in unlocks:
         g = [i for i, x in enumerate(GENS[code]) if x[0] == name][0]
         if p.gen.get(code, -1) >= g: continue
@@ -293,7 +293,7 @@ def finish(game, p, name):
     elif fx == "ocean": p.ocean = True; out.append("ships and transports can cross deep water and use the long sea lanes")
     elif fx == "sat": p.sat = True; out.append("you now see every province in the world")
     elif fx == "missile": p.missile = True; out.append("'strike P<id>' is available (%s each)" % ", ".join("%d %s" % (v, k) for k, v in D.STRIKE.items()))
-    elif fx in D.POP_FX: out.append(D.POP_FX[fx])
+    elif fx in D.POP_FX and D.POP_FX[fx]: out.append(D.POP_FX[fx])
     elif fx == "aa":
         p.aa = True
         for c in ("inf", "mec", "grn", "mtn"):
