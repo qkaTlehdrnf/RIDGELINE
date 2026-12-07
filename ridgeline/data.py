@@ -66,6 +66,7 @@ DEPOSIT = dict(steel=(0.11, 2, 5), oil=(0.07, 2, 5), rare=(0.04, 1, 3), coal=(0.
 # the resources are gone and the line is closed. Nothing shows the depth or the sizes in advance, to anyone.
 TECH_LEVELS = 3
 TECH_SLOTS = 2                           # projects a faction can run at once
+DISC_SLOTS = 1                           # ... of which discoveries (v17: the gen 15 policies kept one slot for unit lines, so ages came about twice as late as the two-slot dates)
 TECH_HOURS = 96                          # level L takes L x this
 TECH_DEPTH = (0.22, 0.26, 0.28, 0.24)    # hidden: chance that a line is good for 0, 1, 2, 3 levels
 TECH_SIZE = (0.06, 0.16)                 # hidden: each successful level is worth this much (uniform)

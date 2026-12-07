@@ -617,6 +617,7 @@ class Game:
             if st == "locked" and all(r in p.known for r in A.TREE[line][1]): return "%s is locked: it needs %d more discoveries of the %s age first" % (line, A.gate(p, line), A.ERAS[A.TREE[line][0] - 1])
             if st != "open": return "%s is %s" % (line, "locked: it needs %s first" % ", ".join(r for r in A.TREE[line][1] if r not in p.known) if st == "locked" else st)
             if len(p.research) >= D.TECH_SLOTS: return "all %d research slots are busy" % D.TECH_SLOTS
+            if sum(1 for r in p.research if r[0] in A.TREE) >= D.DISC_SLOTS: return "your scholars work on one discovery at a time (%s); the other slot is for unit lines" % next(r[0] for r in p.research if r[0] in A.TREE)
             pay, res, extra = A.price(self, pid, line)
             if p.res < res: return "need %d res (have %d)%s" % (res, p.res, " (of which %d res to buy the strategic resources you lack, at %d res each)" % (extra, A.MARKET) if extra else "")
             p.res -= res; p.spent["research"] += res
