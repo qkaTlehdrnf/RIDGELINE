@@ -22,3 +22,14 @@
  war hour 31200 of 57600, 72719 units
  war hour 33600 of 57600, 74867 units
  war hour 36000 of 57600, 78877 units
+ war hour 38400 of 57600, 81204 units
+ war hour 40800 of 57600, 82700 units
+ war hour 43200 of 57600, 83262 units
+ call cascadia hour 45000 (year 1956) #3: Scheduled review year 1956: provinces 371 (peak 377), units 3835, age gunpowder, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 45600 of 57600, 81167 units
+ war hour 48000 of 57600, 78637 units
+ war hour 50400 of 57600, 72637 units
+ war hour 52800 of 57600, 57321 units
+ war hour 55200 of 57600, 60838 units
+ war hour 57600 of 57600, 65954 units
+review war done; holding the rewrite until /home/user/ridgeline/tools/../runs/league_world/gen16.approved exists
