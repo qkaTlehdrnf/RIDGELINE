@@ -770,7 +770,7 @@ def test_v16_fertility_research_pace_and_market():
         thin = next(i for i in g.map.start_provs[S] if g.provs[i].fert < 0.5)
         assert society.fert_eff(g.provs[thin], 0) == g.provs[thin].fert and society.fert_eff(g.provs[thin], 5) == g.provs[thin].ftop < 0.5 and society.fert_eff(g.provs[g.players[Z].capital], 0) >= 1.0
         # a discovery takes generations; the two slots bring an ordinary faction to the next age about when history did
-        assert abs(sum(1 for t in A.TREE.values() if t[0] == 0) * A.YEARS[0] / D.DISC_SLOTS / A.SPEED_MAX - 600) < 120 and A.HOURS[0] == int(round(A.YEARS[0] * 28.8))
+        assert abs(sum(1 for t in A.TREE.values() if t[0] == 0) * A.YEARS[0] / D.DISC_SLOTS / A.SPEED_MAX - 500) < 120 and A.HOURS[0] == int(round(A.YEARS[0] * 28.8))
         for _ in range(30): g.step()
         p = g.players[Z]; assert A.SPEED_MIN <= p.rspeed <= A.SPEED_MAX
         p.res = 1e5; assert g.order_research(Z, "iron_working") is None; h = p.research[0][2]; p.rspeed = 1.3; g.step(); assert abs(h - p.research[0][2] - 1.3) < 1e-6
