@@ -30,7 +30,7 @@ NEEDS = ((), (("steel", 20),), (("steel", 40),), (("steel", 60), ("coal", 60)), 
          (("steel", 100), ("oil", 120), ("rubber", 60), ("rare", 20)), (("steel", 120), ("oil", 140), ("rubber", 60), ("rare", 60)))   # ... and what else
 MARKET = 8                             # res per unit of a strategic resource you lack when you start a discovery (bought abroad; discoveries only)
 DIFFUSE = 0.10; DIFFUSE_MAX = 0.5      # a discovery is this much cheaper for every faction you have met that already has it
-SEEP_AGE = (1.0, 1.0, 1.5, 4.0, 8.0, 12.0, 12.0)    # v17: newer knowledge travels faster (print, telegraph, schools). Comin & Hobijn 2010 (AER): adoption lags fell from over a century for the inventions of 1800 to about two decades for those of the late 1900s
+SEEP_AGE = (1.0, 1.5, 3.0, 8.0, 16.0, 30.0, 30.0)    # v17: newer knowledge travels faster (print, telegraph, schools). Comin & Hobijn 2010 (AER): adoption lags fell from over a century for the inventions of 1800 to about two decades for those of the late 1900s. With one holder met a discovery arrives in about 434 years / this number (290, 145, 54, 27, 14); the 2026-12-08 check war with (1,1,1.5,4,8,12,12) left 17 of 23 factions in the gunpowder age in 1820 because few holders are ever met
 SEEP = 0.012; SEEP_FULL = 768; SEEP_CAP = 3.0     # share of a discovery that comes to you per day per met faction that has it (a holder counts fully once it has had it this many hours; at most this many holders count)
 START = dict(inf="spearmen", mil="levy", rec="runners")     # what everyone has in the year 0
 
