@@ -30,6 +30,7 @@ NEEDS = ((), (("steel", 20),), (("steel", 40),), (("steel", 60), ("coal", 60)), 
          (("steel", 100), ("oil", 120), ("rubber", 60), ("rare", 20)), (("steel", 120), ("oil", 140), ("rubber", 60), ("rare", 60)))   # ... and what else
 MARKET = 8                             # res per unit of a strategic resource you lack when you start a discovery (bought abroad; discoveries only)
 DIFFUSE = 0.10; DIFFUSE_MAX = 0.5      # a discovery is this much cheaper for every faction you have met that already has it
+SEEP_AGE = (1.0, 1.0, 1.5, 4.0, 8.0, 12.0, 12.0)    # v17: newer knowledge travels faster (print, telegraph, schools). Comin & Hobijn 2010 (AER): adoption lags fell from over a century for the inventions of 1800 to about two decades for those of the late 1900s
 SEEP = 0.012; SEEP_FULL = 768; SEEP_CAP = 3.0     # share of a discovery that comes to you per day per met faction that has it (a holder counts fully once it has had it this many hours; at most this many holders count)
 START = dict(inf="spearmen", mil="levy", rec="runners")     # what everyone has in the year 0
 
@@ -313,9 +314,10 @@ def leak(game):
         busy = set(r[0] for r in p.research)
         for name, v in TREE.items():
             if name in p.known or name in busy or any(r not in p.known for r in v[1]) or gate(p, name): continue
-            w = min(SEEP_CAP, sum(min(1.0, (t - q.known_t[name]) * pc / SEEP_FULL) for q in met if name in q.known_t))
+            k = SEEP_AGE[v[0]]
+            w = min(SEEP_CAP, sum(min(1.0, (t - q.known_t[name]) * pc * k / SEEP_FULL) for q in met if name in q.known_t))
             if w <= 0: continue
-            x = p.seep[name] = p.seep.get(name, 0.0) + SEEP * w * pc
+            x = p.seep[name] = p.seep.get(name, 0.0) + SEEP * w * pc * k
             if x >= 1.0:
                 text = finish(game, p, name)
                 p.tech_log.append(dict(t=t, line=name, level=0, ok=True, gain=0.0, text=text, leak=True))
