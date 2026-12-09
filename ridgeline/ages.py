@@ -314,6 +314,14 @@ def leak(game):
     for p in ps:
         if not p.alive or not hasattr(p, "known_t"): continue
         met = [ps[q] for q in game.met(p.id) if q != p.id and hasattr(ps[q], "known_t")]
+        pr = getattr(p, "practice", None)
+        if pr is None: pr = p.practice = set(); p.pseep = {}
+        e = era_of(p); dy = year_f(t) - year_f(t - 24)         # the people's own practice (D.POP_OWN): farmers, physicians and town councils work these out without the state's scholars
+        for name, yrs in D.POP_OWN.items():
+            if name in p.known or name in pr or TREE[name][0] > e: continue
+            x = p.pseep[name] = p.pseep.get(name, 0.0) + dy / yrs
+            if x >= 1.0:
+                pr.add(name); game.event(p.id, "people", "your own people have taken up the practice of %s: it now counts for them (what the land feeds, births and deaths), though the discovery itself is not yours" % name)
         if not met: continue
         busy = set(r[0] for r in p.research)
         for name, v in TREE.items():
@@ -326,8 +334,7 @@ def leak(game):
                 text = finish(game, p, name)
                 p.tech_log.append(dict(t=t, line=name, level=0, ok=True, gain=0.0, text=text, leak=True))
                 game.event(p.id, "tech", "learned from abroad: " + text)
-        pr = getattr(p, "practice", None)                      # what feeds and heals people travels as practice (D.POP_SEEP): no prerequisites, no age gate, and it counts for people only
-        if pr is None: pr = p.practice = set(); p.pseep = {}
+        # what feeds and heals people also travels as practice (D.POP_SEEP): no prerequisites, no age gate, and it counts for people only
         for name in _PRACTICE:
             if name in p.known or name in pr: continue
             k = SEEP_AGE[TREE[name][0]]

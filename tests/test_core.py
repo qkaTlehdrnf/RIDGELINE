@@ -739,6 +739,19 @@ def test_practice_seeps_for_people_only():
     assert abs(S.base_rate(a) - r0 - D.POP_R_TECH["antibiotics"]) < 1e-9
 
 
+def test_people_take_up_practice_themselves():
+    """v17: a people works out the practices in D.POP_OWN by itself some years after its faction enters the age, and only then."""
+    from ridgeline import ages as A
+    g = Game("world", seed=1, max_ticks=10)
+    if not g.ages: return
+    a = g.players[0]; g.tick = 2400; dy = A.year_f(g.tick) - A.year_f(g.tick - 24); n = int(D.POP_OWN["vaccination"] / dy) + 2
+    for _ in range(n): A.leak(g)
+    assert "vaccination" not in getattr(a, "practice", ())                     # an ancient people does not
+    a.known.add("steam_power"); a.known_t["steam_power"] = 0
+    for _ in range(n): A.leak(g)
+    assert "vaccination" in a.practice and "vaccination" not in a.known and "sanitation" not in a.practice and "antibiotics" not in a.practice
+
+
 def test_people_follow_history_and_sea_trade():
     from ridgeline import data as D, ages as A, society as SOC
     g = Game("world", seed=1, max_ticks=200); names = [p.faction for p in g.players]; P = g.provs
