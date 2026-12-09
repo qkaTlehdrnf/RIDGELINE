@@ -723,6 +723,22 @@ def test_refusal_code_losses_and_depot_exposure():
     assert api.refusals and api.last_refusal["text"]
 
 
+def test_practice_seeps_for_people_only():
+    """v17: what feeds and heals people comes from a met holder as practice: no age gate, people only, never a discovery."""
+    from ridgeline import society as S, ages as A
+    g = Game("world", seed=1, max_ticks=10)
+    if not g.ages: return
+    a, b = g.players[0], g.players[1]
+    a.met = set([1]); a._met_t = -99; g.met(0)
+    b.known.add("antibiotics"); b.known_t["antibiotics"] = -10 ** 7
+    r0 = S.base_rate(a); era0 = A.era_of(a)
+    for _ in range(4000):
+        A.leak(g)
+        if "antibiotics" in getattr(a, "practice", ()): break
+    assert "antibiotics" in a.practice and "antibiotics" not in a.known and A.era_of(a) == era0
+    assert abs(S.base_rate(a) - r0 - D.POP_R_TECH["antibiotics"]) < 1e-9
+
+
 def test_people_follow_history_and_sea_trade():
     from ridgeline import data as D, ages as A, society as SOC
     g = Game("world", seed=1, max_ticks=200); names = [p.faction for p in g.players]; P = g.provs

@@ -303,6 +303,9 @@ def finish(game, p, name):
     return "%s (%s age): %s" % (name, ERAS[e], "; ".join(out) or word)
 
 
+_PRACTICE = tuple(sorted(set(D.POP_R_TECH) | set(D.POP_CAP_TECH) | set([D.FEVER_CURE, 'sanitation'])))
+
+
 def leak(game):
     """Once a day: knowledge seeps in from the peoples you have met. Each discovery whose prerequisites you have fills up a little for every met
     faction that has it (more the longer they have had it); the filled share comes off its price and its hours, and at 100% it is yours."""
@@ -322,3 +325,13 @@ def leak(game):
                 text = finish(game, p, name)
                 p.tech_log.append(dict(t=t, line=name, level=0, ok=True, gain=0.0, text=text, leak=True))
                 game.event(p.id, "tech", "learned from abroad: " + text)
+        pr = getattr(p, "practice", None)                      # what feeds and heals people travels as practice (D.POP_SEEP): no prerequisites, no age gate, and it counts for people only
+        if pr is None: pr = p.practice = set(); p.pseep = {}
+        for name in _PRACTICE:
+            if name in p.known or name in pr: continue
+            k = SEEP_AGE[TREE[name][0]]
+            w = min(SEEP_CAP, sum(min(1.0, (t - q.known_t[name]) * pc * k / SEEP_FULL) for q in met if name in q.known_t))
+            if w <= 0: continue
+            x = p.pseep[name] = p.pseep.get(name, 0.0) + SEEP * w * pc * k * D.POP_SEEP
+            if x >= 1.0:
+                pr.add(name); game.event(p.id, "people", "the practice of %s has come from abroad: it now counts for your people (what the land feeds, births and deaths), though the discovery itself is not yours" % name)

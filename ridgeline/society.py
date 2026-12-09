@@ -80,17 +80,22 @@ def mult(p, key):
     return m
 
 
+def has(p, t):
+    """The discovery, or its practice come from abroad (people only)."""
+    return t in p.known or t in getattr(p, "practice", ())
+
+
 def cap_mult(p):
-    m = 1.0
+    m = 1.0; pr = getattr(p, "practice", ())
     for t, v in D.POP_CAP_TECH.items():
-        if t in p.known: m *= v
+        if t in p.known or t in pr: m *= v
     return m
 
 
 def base_rate(p):
-    r = D.POP_R
+    r = D.POP_R; pr = getattr(p, "practice", ())
     for t, v in D.POP_R_TECH.items():
-        if t in p.known: r += v
+        if t in p.known or t in pr: r += v
     return r
 
 
@@ -137,10 +142,10 @@ def day(g):
         era = A.era_of(p); owned = g.owned[p.id]; n = sum(1 for i in owned if i < sea0)
         cap = admin_cap(g, p); over = max(0.0, n / float(cap) - 1.0); p.realm = dict(size=n, admin=cap, over=round(over, 3))
         cm = cap_mult(p) * mult(p, "cap"); r0 = base_rate(p) * mult(p, "births") + (D.HEALTH_R * _w(p, "health")[1] if p.policy["health"] == "public" else 0.0)
-        city_r = mult(p, "city_births") if "sanitation" not in p.known else mult(p, "city_births_clean")
+        city_r = mult(p, "city_births") if not has(p, "sanitation") else mult(p, "city_births_clean")
         wy = mult(p, "res"); wm = mult(p, "mp"); icm = mult(p, "integ"); urm = mult(p, "unrest"); capd = mult(p, "cap_dev"); capr = mult(p, "cap_rural")
         hops = g.hops[p.id] if p.id < len(g.hops) and g.hops[p.id] else {}; sup = p.supplied; reach = D.REACH[era]
-        tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if D.FEVER_CURE not in p.known else 1.0; wild = D.WILD_REMOTE[era]
+        tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if not has(p, D.FEVER_CURE) else 1.0; wild = D.WILD_REMOTE[era]
         for i in sorted(owned):
             if i >= sea0: continue
             d = dev[i]; x = pop[i]; fe = fert_eff(P[i], era)       # pop0 = the land's room with the knowledge of the year 0 once it is fully opened; thin land not yet opened holds less
