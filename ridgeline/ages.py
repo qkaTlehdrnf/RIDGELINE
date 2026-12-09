@@ -256,15 +256,16 @@ def status(game, pid, name):
     return "open" if all(r in p.known for r in TREE[name][1]) and not gate(p, name) else "locked"
 
 
+GATE_SEEP = 0.4                                            # v17: to TAKE UP what others already have, less of the age before is enough (Gerschenkron 1962, the advantages of backwardness: Meiji Japan and Russia took up steam and rail without first walking the whole road of early modern Europe). In check war 6 fourteen of seventeen factions still sat in the gunpowder age in 1930 with three or four of its seven discoveries, because nobody they knew had the naval ones
 GATE = 0.6                                                 # v16: a discovery of an age can only be begun (or seep in) once you hold this share of the age before it
 _PER_AGE = [sum(1 for v in TREE.values() if v[0] == e) for e in range(len(ERAS))]
 
 
-def gate(p, name):
+def gate(p, name, share=None):
     """How many more discoveries of the age before this one the faction still needs before it can begin it (0: none). No age rested on one invention."""
     e = TREE[name][0]
     if e == 0: return 0
-    need = int(GATE * _PER_AGE[e - 1] + 0.999); have = sum(1 for t in p.known if TREE[t][0] == e - 1)
+    need = int((GATE if share is None else share) * _PER_AGE[e - 1] + 0.999); have = sum(1 for t in p.known if TREE[t][0] == e - 1)
     return max(0, need - have)
 
 
@@ -316,7 +317,7 @@ def leak(game):
         if not met: continue
         busy = set(r[0] for r in p.research)
         for name, v in TREE.items():
-            if name in p.known or name in busy or any(r not in p.known for r in v[1]) or gate(p, name): continue
+            if name in p.known or name in busy or any(r not in p.known for r in v[1]) or gate(p, name, GATE_SEEP): continue
             k = SEEP_AGE[v[0]]
             w = min(SEEP_CAP, sum(min(1.0, (t - q.known_t[name]) * pc * k / SEEP_FULL) for q in met if name in q.known_t))
             if w <= 0: continue

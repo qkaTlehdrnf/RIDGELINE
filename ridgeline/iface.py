@@ -337,7 +337,7 @@ class Session:
                      "What is counted in years goes by the YEAR: people, integration, unrest, the locals, policy locks, seeping knowledge, and discoveries (a discovery takes the same years whenever you begin it, "
                      "so fewer hours and a proportionally lower price in the early centuries; the hours and prices quoted below are for an even calendar, api.tree shows yours now). "
                      "So an early century gives you few hours to march and fight in, a late one many. api.year is the year now." % "; ".join(rows))
-        L.append("AN AGE RESTS ON THE ONE BEFORE: a discovery can only be begun (or seep in from abroad) once you hold %d%% of the discoveries of the age before it (api.tree[name]['gate'] says how many are still missing). "
+        L.append("AN AGE RESTS ON THE ONE BEFORE: a discovery can only be begun once you hold %d%% of the discoveries of the age before it (api.tree[name]['gate'] says how many are still missing); to seep in from abroad it needs only 40%% of them. "
                  "Towns grow with the age: the highest development a faction can build is %s and the highest infrastructure %s, by age (%s); what already stands is kept." % (
                      int(A.GATE * 100), "/".join("%g" % v for v in D.DEV_AGE), "/".join("%g" % v for v in D.INFRA_AGE), ", ".join(A.ERAS)))
         L.append("DISCOVERIES TAKE GENERATIONS: a discovery of the %s takes about %s years of work at ordinary speed, so a faction that keeps both slots busy comes to each age about when our own history did. "
