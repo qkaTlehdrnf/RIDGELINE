@@ -318,6 +318,7 @@ SEA_TRADE = (0.15, 0.2, 0.3, 0.4, 0.4, 0.4, 0.4)   # res yield added to coastal 
 SEA_TRADE_PORTS = 12      # harbour cities within reach for the full rate (the rate follows the square root of the share reached)
 SEA_PIRACY = 0.5          # share of sea trade that reaches home with no warship at all; SEA_GUARD harbour cities are kept safe by each warship
 SEA_GUARD = 2.0
+SEA_UNESCORTED = 0.15     # v17: strength lost per hour by troops on transports in a sea zone that does not touch their own supplied coast and holds no warship of their own. Troop fleets without escort were scattered or taken as a matter of course: the Mongol fleets of 1274 and 1281, the Armada of 1588 (about a third of its ships), Barbary corsairs taking transports through the 1600s-1700s; from the Spanish flota (1560s) to the convoys of 1917 and 1941 the answer was always the escorted convoy (Rodger, The Safeguard of the Sea, 1997; Parker, The Grand Strategy of Philip II, 1998). A crossing of eight zones costs unescorted troops roughly a tenth to a third of their strength, by the speed of their ships
 AT_SEA_DFN = 0.25         # troops on transports: helpless (cannot fire, this share of their defence)
 WAR_HOURS = 720           # two factions count as at war for this long after the last real attack, strike or declaration between them
 AIR_BURN = 4.0            # readiness an aircraft burns per hour away from its base (it turns back at AIR_HOME)

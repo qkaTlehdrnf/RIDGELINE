@@ -380,6 +380,7 @@ class Session:
                  "TRADE GOES BY SEA: a coastal province of yours that looks on a zone your shipping can use earns up to +%d%% res in your age (%s by age), in full when your shipping reaches %d harbour cities "
                  "(your own and those of factions you have met and are not at war with; fewer reach less, by the square root) and no pirate takes a share. With no warship pirates take %d%%; every warship keeps %g of your harbour cities safe. "
                  "A zone closed by an enemy warship carries no trade: a coast that looks only on closed zones earns nothing from the sea. api.budget['sea_trade'] = dict(income res a day, rate, ports, partners, kept, closed). "
+                 "Troops on transports in a sea zone that does not touch your own supplied coast lose 0.15 strength an hour (of 100) unless a warship of yours is in the same zone with them (an escort). "
                  "Troops left lying at sea with no destination eat their stores in about three weeks and then die off. "
                  "Ships fire at ships and at troops at sea; they fire at ground units (x their vg value) only in a province your side is assaulting, or one they `prepare` against (a zone next to it). "
                  "Ground units answer ships with x their vs value (artillery 0.6, others 0.2). Unit table columns for these: dom (0 land, 1 sea, 2 air), vg/vs/va = fire multiplier against ground units / ships / aircraft."

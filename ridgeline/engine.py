@@ -293,6 +293,7 @@ class Game:
         for z in range(S0, self.n):
             for u in self.pos[z]:
                 if u.st["dom"] == 1: ships.setdefault(z, set()).add(u.owner)
+        self.shipz = ships
         for p in self.players:
             if not p.alive: continue
             blk = set(z for z, os in ships.items() if p.id not in os and any(self.war(p.id, o) for o in os))
@@ -1264,6 +1265,10 @@ class Game:
         if dom == 0:                                             # troops on transports
             if near:
                 u.rdy = max(0.0, u.rdy - 0.2 * k)
+                if zone and not home and u.owner not in getattr(self, "shipz", {}).get(pr, ()):      # away from the home coast with no warship of its own in the zone: storms, corsairs and scattered ships (D.SEA_UNESCORTED)
+                    u.str -= D.SEA_UNESCORTED * k
+                    self.event(u.owner, "nosupply", "troops crossing P%d with no warship of yours in the zone are losing men and ships (%.2f strength an hour away from your own coast): a warship in the same zone escorts them" % (pr, D.SEA_UNESCORTED), key=("unescorted", u.owner), gap=2400)
+                    if u.str <= 0: self._die(u, None); return
                 if u.rdy <= 0.0 and not u.path:                  # lying at sea with nowhere to go: the ships' stores last about three weeks, then the men starve
                     u.str -= D.ATTRITION * D.SEA_IDLE * k
                     self.event(u.owner, "nosupply", "troops lying at sea in P%d have eaten their stores and are dying: land them or bring them home" % pr, key=("seaidle", pr), gap=240)

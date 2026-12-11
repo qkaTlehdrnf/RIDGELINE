@@ -739,6 +739,18 @@ def test_practice_seeps_for_people_only():
     assert abs(S.base_rate(a) - r0 - D.POP_R_TECH["antibiotics"]) < 1e-9
 
 
+def test_unescorted_transports_lose_men():
+    """v17: troops at sea away from their own coast lose strength unless a warship of theirs is in the zone."""
+    g = Game("world", seed=1, max_ticks=10)
+    if g.sea0 >= g.n: return
+    assert abs(D.SEA_UNESCORTED - 0.15) < 1e-9                                  # the briefing states this figure
+    p = g.players[0]; u = next(x for x in g.punits[0].values() if x.st["dom"] == 0)
+    z = next(z for z in range(g.sea0, g.n) if not any(g.owner[c] == 0 for c in g.provs[z].coast)); g.searange[0][z] = 3
+    u.prov = z; u.path = []; u.str = 100.0; u.rdy = 50.0; g.shipz = {}
+    g._hour_x(u, 1); assert abs(u.str - (100.0 - D.SEA_UNESCORTED)) < 1e-9
+    g.shipz = {z: set([0])}; g._hour_x(u, 1); assert abs(u.str - (100.0 - D.SEA_UNESCORTED)) < 1e-9
+
+
 def test_people_take_up_practice_themselves():
     """v17: a people works out the practices in D.POP_OWN by itself some years after its faction enters the age, and only then."""
     from ridgeline import ages as A
