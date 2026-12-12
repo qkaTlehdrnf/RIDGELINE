@@ -1,0 +1,250 @@
+UPKEEP = {"inf": 0.09, "mil": 0.03, "mtn": 0.105, "mot": 0.135, "arm": 0.18,
+          "art": 0.135, "eng": 0.09, "rec": 0.045, "cav": 0.084, "grn": 0.114,
+          "atg": 0.075, "mec": 0.15, "hvt": 0.27, "rkt": 0.165, "shp": 0.3}
+
+TREE = ["galleys", "roads", "iron_working", "sailing", "horse_riding", "masonry",
+        "irrigation", "crop_rotation", "siege_engines", "pikes_crossbows", "stirrup",
+        "castles", "trebuchet", "hillmen", "banking", "public_schooling", "vaccination",
+        "gunpowder", "matchlock", "steam_power", "sanitation", "navigation",
+        "ships_of_the_line", "rifling", "grenadiers", "railways", "steel_guns",
+        "field_engineering", "ironclads", "combustion", "fertiliser", "machine_guns",
+        "tanks", "flight", "heavy_artillery", "anti_tank_guns", "dreadnoughts",
+        "submarines", "bombers", "mechanisation", "heavy_armour", "assault_rifles",
+        "antibiotics", "rocket_artillery", "carriers", "jet_engines", "green_revolution",
+        "contraception", "rocketry", "satellites", "ballistic_missiles",
+        "guided_weapons", "composite_armour", "dragoons"]
+TREE_SET = set(TREE)
+
+UPG = ["farming", "conscription", "mining", "logistics", "medicine", "drill",
+       "discipline", "fieldworks", "inf.protection", "inf.weapons", "art.weapons"]
+
+RES_FLOOR = 120
+GARRISON = 5
+SHED_BATCH = 30
+
+
+def _c(api, line):
+    try:
+        r = api.cmd(line)
+    except Exception:
+        api.count("cmd_exception", 1)
+        return False
+    if str(r).startswith("ok"):
+        return True
+    api.count("refused", 1)
+    return False
+
+
+def _ids(lst):
+    return ",".join(str(i) for i in lst)
+
+
+def _chunks(lst, n=40):
+    return [_ids(lst[i:i + n]) for i in range(0, len(lst), n)]
+
+
+def _owned_ids(api):
+    return [p for p, pr in api.provs.items() if pr.get("owner") == "me"]
+
+
+def _contact(api, pid):
+    pr = api.provs.get(pid) or {}
+    for nb in pr.get("nbrs", []):
+        q = api.provs.get(nb) or {}
+        if q.get("owner") == "enemy" or nb in api.enemy:
+            return True
+    return False
+
+
+def _border(api):
+    return set(p for p in _owned_ids(api) if _contact(api, p))
+
+
+def _planned(u):
+    p = u.get("plan", -1)
+    return p is not None and p >= 0
+
+
+def _diplomacy(api, B):
+    for o in list(api.offers_in or []):
+        k = o.get("kind")
+        if k in ("pact", "alliance"):
+            _c(api, "accept %s" % o["id"])
+        else:
+            _c(api, "reject %s" % o["id"])
+    pacts = api.pacts or {}
+    last = api.mem.setdefault("pact_t", {})
+    owners = api.owner_name or {}
+    nb_f = set()
+    for pid in _owned_ids(api):
+        for nb in api.provs[pid].get("nbrs", []):
+            f = owners.get(nb)
+            if f:
+                nb_f.add(f)
+    for f in (api.met or []):
+        if f in pacts or f not in nb_f:
+            continue
+        if api.t - last.get(f, -999) < 240:
+            continue
+        last[f] = api.t
+        _c(api, "offer %s pact 240" % f)
+
+
+def _shed(api, B):
+    # cut upkeep until the purse stops falling: disband unsupplied, then rear, then weakest
+    b = api.budget or {}
+    net = b.get("net")
+    if net is None:
+        net = api.income or 0
+    n = len(api.units)
+    if n == 0:
+        return
+    upk = b.get("upkeep_units", 0) or 0
+    avg = max(upk / n, 0.03)
+    need = 0
+    if net < 3:
+        need = int((3 - net) / avg) + 1
+    if need <= 0:
+        return
+    pool = []
+    for u in api.units:
+        if u.get("dom", 0) != 0 or u.get("at_sea"):
+            continue
+        if u.get("state") in ("assault", "defending", "routing"):
+            continue
+        if u.get("fighting") or _planned(u):
+            continue
+        pool.append(u)
+    pool.sort(key=lambda u: (
+        u.get("supplied") is True,
+        u.get("prov") in B,
+        u.get("str", 0),
+    ))
+    k = min(need, SHED_BATCH)
+    ids = [u["id"] for u in pool[:k]]
+    if ids:
+        api.count("shed", len(ids))
+    for ch in _chunks(ids):
+        _c(api, "disband " + ch)
+
+
+def _research(api, B):
+    running = [r[0] for r in (api.research or [])]
+    disc_running = any(n in TREE_SET for n in running)
+    up_running = [n for n in running if n not in TREE_SET]
+    if not disc_running:
+        tree = api.tree or {}
+        for d in TREE:
+            t = tree.get(d)
+            if not t or t.get("status") != "open":
+                continue
+            need = t.get("res_now")
+            if need is None:
+                need = (t.get("cost") or {}).get("res", 0)
+            if api.stock.get("res", 0) < need + RES_FLOOR:
+                break
+            if _c(api, "research " + d):
+                disc_running = True
+            break
+    max_up = 1 if disc_running else 2
+    if len(up_running) >= max_up or (api.income or 0) < 6:
+        return
+    tech = api.tech or {}
+    for line in UPG:
+        if len(up_running) >= max_up:
+            break
+        if line in running:
+            continue
+        t = tech.get(line)
+        if not t or t.get("status") != "open":
+            continue
+        c = t.get("cost")
+        if not c:
+            continue
+        if api.stock.get("res", 0) - c.get("res", 0) < 300:
+            continue
+        if not all(api.stock.get(k, 0) >= v for k, v in c.items() if k != "res"):
+            continue
+        if _c(api, "research " + line):
+            up_running.append(line)
+
+
+def _economy(api, B):
+    if api.t < 24 or (api.income or 0) < 6:
+        return
+    res = api.stock.get("res", 0)
+    best = None
+    for pr in (api.economy or {}).get("provs") or []:
+        pid = pr.get("prov")
+        if pid is None or (api.provs.get(pid) or {}).get("owner") != "me":
+            continue
+        dev = pr.get("dev", 0) or 0
+        if pr.get("can_dev") and dev + 1 <= (pr.get("room", 0) or 0) and dev < 6:
+            c = (pr.get("dev_cost") or {}).get("res", 999)
+            if res - c >= 200:
+                y = pr.get("yield_now", 0) or 0
+                if best is None or y > best[0]:
+                    best = (y, pid)
+    if best:
+        _c(api, "develop P%d" % best[1])
+
+
+def _manage(api, B):
+    # no expansion: units hold their land, rest at home, garrison own provinces
+    cap = api.capital
+    fill = {}
+    for u in api.units:
+        if u.get("dom", 0) == 0 and u["prov"] in B:
+            fill[u["prov"]] = fill.get(u["prov"], 0) + 1
+    rest_ids = []
+    garrison = {}
+    for u in api.units:
+        if u.get("dom", 0) != 0 or u.get("path") or _planned(u):
+            continue
+        if u.get("state") in ("routing", "moving", "refitting", "assault", "digging"):
+            continue
+        if u["type"] == "rec":
+            if not u.get("explore"):
+                _c(api, "explore %d" % u["id"])
+            continue
+        if u.get("explore") or u.get("expand"):
+            continue
+        p = u["prov"]
+        s = u.get("str", 0)
+        inB = p in B
+        if s < 35:
+            if p != cap and inB:
+                rest_ids.append(u["id"])
+            continue
+        if inB and fill.get(p, 0) <= GARRISON:
+            continue
+        if inB:
+            if p != cap:
+                fill[p] = fill.get(p, 0) - 1
+                rest_ids.append(u["id"])
+            continue
+        if not B:
+            continue
+        open_ = [q for q in B if fill.get(q, 0) < GARRISON]
+        if not open_:
+            continue
+        dest = max(open_, key=lambda q: -fill.get(q, 0))
+        fill[dest] = fill.get(dest, 0) + 1
+        garrison.setdefault(dest, []).append(u["id"])
+    for ch in _chunks(rest_ids):
+        _c(api, "move %s P%d" % (ch, cap))
+    for dest, lst in garrison.items():
+        for ch in _chunks(lst):
+            _c(api, "move %s P%d" % (ch, dest))
+
+
+def tick(api):
+    try:
+        B = _border(api)
+    except Exception:
+        B = set()
+    for f in (_diplomacy, _shed, _research, _economy, _manage):
+        try:
+            f(api, B)
+        except Exception:
+            api.count("policy_exception", 1)
