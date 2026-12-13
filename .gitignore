@@ -13,3 +13,4 @@ node_modules/
 *.ckpt
 *.ckpt.tmp
 gen*_answer.json
+runs/asks/

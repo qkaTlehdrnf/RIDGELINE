@@ -63,6 +63,7 @@ def ask(model, system, prompt, info=None):
     """One answer from the faction's model. info = {section: {about, lines}}: offered as MCP tools the model may call before it answers (tools/info_mcp.py)."""
     if not any(k in model.lower() for k in ("haiku", "opus")):
         raise SystemExit("refusing %s: faction agents run on Haiku or Opus only" % model)
+    if os.environ.get("RL_ASK_DIR"): return ask_file(os.environ["RL_ASK_DIR"], model, system, prompt, info)
     base = ["claude", "-p", "--tools", "", "--strict-mcp-config", "--output-format", "json", "--model", model, "--system-prompt", system]
     spent = 0.0
     if info and INFO and not (INFO_USE.get("failed", 0) >= 3 and not INFO_USE.get("answers")):      # three failures and no answer yet: the tools stay off for the rest of this run
@@ -86,6 +87,33 @@ def ask(model, system, prompt, info=None):
     j = json.loads(r.stdout)
     if j.get("is_error"): raise RuntimeError(str(j.get("result"))[:400])
     return j.get("result", ""), spent + (j.get("total_cost_usd", 0.0) or 0.0)
+
+
+ASK_N = [0]
+ASK_COST = dict(haiku=0.08, opus=0.50)      # what one answer is counted as when the answering side states no cost (US dollars, an estimate)
+
+
+def ask_file(d, model, system, prompt, info=None, wait=6 * 3600):
+    """The same question put as a file for an answering service outside this process (RL_ASK_DIR): <id>.req.json goes out, <id>.ans.txt is waited for.
+    The optional information is written next to it as <id>.info.json, to be looked at or not. <id>.cost, if there, is what the answer cost."""
+    os.makedirs(d, exist_ok=True); ASK_N[0] += 1; k = "%d_%05d" % (os.getpid(), ASK_N[0]); b = os.path.join(d, k)
+    if info and INFO:
+        with open(b + ".info.json", "w", encoding="utf-8") as fh: json.dump({s_: dict(about=v["about"], lines=v["lines"]) for s_, v in info.items()}, fh, ensure_ascii=False, indent=0)
+        prompt = prompt + "\n\n" + ("OPTIONAL INFORMATION\nMore about your own faction is kept ready in the file %s and is NOT in this message. You may read any of it before you answer, or not at all. Its sections:\n%s"
+                                     % (b + ".info.json", "\n".join(" %s: %s (%d lines)" % (s_, v["about"], len(v["lines"])) for s_, v in info.items())))
+    with open(b + ".req.tmp", "w", encoding="utf-8") as fh: json.dump(dict(id=k, pid=os.getpid(), model=model, system=system, prompt=prompt, t=time.time()), fh, ensure_ascii=False)
+    os.rename(b + ".req.tmp", b + ".req.json"); t0 = time.time()
+    while time.time() - t0 < wait:
+        if os.path.exists(b + ".ans.txt") and time.time() - os.path.getmtime(b + ".ans.txt") > 8:       # written and left alone for a moment: complete
+            with open(b + ".ans.txt", encoding="utf-8") as fh: text = fh.read()
+            cost = next(v for s_, v in ASK_COST.items() if s_ in model.lower())
+            if os.path.exists(b + ".cost"):
+                try: cost = float(open(b + ".cost").read().strip())
+                except ValueError: pass
+            if text.strip(): return text, cost
+            raise RuntimeError("empty answer")
+        time.sleep(5)
+    raise RuntimeError("no answer within %d s" % wait)
 
 
 def sections(pid, factions, games):
