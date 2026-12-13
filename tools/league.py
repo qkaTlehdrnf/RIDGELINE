@@ -90,7 +90,8 @@ def ask(model, system, prompt, info=None):
 
 
 ASK_N = [0]
-ASK_COST = dict(haiku=0.08, opus=0.50)      # what one answer is counted as when the answering side states no cost (US dollars, an estimate)
+ASK_COST = dict(haiku=(0.015, 0.05), opus=(0.08, 0.30))      # what one answer is counted as when the answering side states no cost: (a short question, a long one), US dollars.
+# An estimate from what the answering agents used (about 36,000 tokens for a short question and 90,000 for a briefing, most of it read from cache).
 
 
 def ask_file(d, model, system, prompt, info=None, wait=6 * 3600):
@@ -102,11 +103,13 @@ def ask_file(d, model, system, prompt, info=None, wait=6 * 3600):
         prompt = prompt + "\n\n" + ("OPTIONAL INFORMATION\nMore about your own faction is kept ready in the file %s and is NOT in this message. You may read any of it before you answer, or not at all. Its sections:\n%s"
                                      % (b + ".info.json", "\n".join(" %s: %s (%d lines)" % (s_, v["about"], len(v["lines"])) for s_, v in info.items())))
     with open(b + ".req.tmp", "w", encoding="utf-8") as fh: json.dump(dict(id=k, pid=os.getpid(), model=model, system=system, prompt=prompt, t=time.time()), fh, ensure_ascii=False)
+    for nm, tx in (("system", system), ("prompt", prompt)):                # the same two texts as plain files, line by line, for a reader that cannot take one long JSON line
+        with open(b + "." + nm + ".txt", "w", encoding="utf-8") as fh: fh.write(tx)
     os.rename(b + ".req.tmp", b + ".req.json"); t0 = time.time()
     while time.time() - t0 < wait:
         if os.path.exists(b + ".ans.txt") and time.time() - os.path.getmtime(b + ".ans.txt") > 8:       # written and left alone for a moment: complete
             with open(b + ".ans.txt", encoding="utf-8") as fh: text = fh.read()
-            cost = next(v for s_, v in ASK_COST.items() if s_ in model.lower())
+            cost = next(v for s_, v in ASK_COST.items() if s_ in model.lower())[len(system) + len(prompt) > 20000]
             if os.path.exists(b + ".cost"):
                 try: cost = float(open(b + ".cost").read().strip())
                 except ValueError: pass
