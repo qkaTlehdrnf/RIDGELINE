@@ -773,7 +773,7 @@ def test_people_follow_history_and_sea_trade():
     assert abs(sum(g.pop0[i] for i in reg("north_am")) * D.POP_FULL - 313000.0) < 1.0                                # the land's room is its year-2000 people / POP_FULL
     S = names.index("siberia"); thin = next(i for i in g.map.start_provs[S] if P[i].fert < 0.5)
     assert SOC.fert_eff(P[thin], 6) == P[thin].ftop <= 0.35 and any(P[i].fert < 1.0 and P[i].ftop == 1.0 for i in range(g.sea0))      # taiga never becomes farmland; steppe and prairie do
-    # sea trade: an open coast earns more once you sail; pirates take half until warships guard the harbours; an enemy warship off the coast closes it
+    # sea trade: an open coast earns more once you sail; pirates take most of it until warships guard the harbours; an enemy warship off the coast closes it
     Y = names.index("yamato"); H = names.index("haedong"); y = g.players[Y]; h = g.players[H]
     for _ in range(25): g.step()
     assert y.sea_trade["income"] == 0.0
@@ -783,7 +783,7 @@ def test_people_follow_history_and_sea_trade():
     st = y.sea_trade; assert st["income"] > 0 and st["kept"] == D.SEA_PIRACY and st["partners"] >= 1 and abs(y.income - i0 - st["income"]) < 0.2 * i0
     r0 = st["rate"]; city = next(i for i in g.owned[Y] if P[i].city and P[i].coast)
     for _ in range(3): u = g.spawn(Y, "inf", city); u.st = dict(u.st, dom=1)
-    g._sea_trade(); assert y.sea_trade["kept"] == 1.0 and abs(y.sea_trade["rate"] - 2 * r0) < 1e-9
+    g._sea_trade(); assert y.sea_trade["kept"] == 1.0 and abs(y.sea_trade["rate"] - r0 / D.SEA_PIRACY) < 1e-9
 
 
 def test_uneven_calendar():

@@ -314,9 +314,13 @@ AIR_COST = 6.0            # the same for aircraft, over any ground
 EMBARK = 10.0             # extra hours to load troops on ships / land them
 SEA_SUPPLY_HOP = 2.0      # a sea zone counts as this many steps for supply carried by ship
 SEA_IDLE = 0.2            # troops lying idle at sea after their stores are gone lose this share of the out-of-supply rate
-SEA_TRADE = (0.15, 0.2, 0.3, 0.4, 0.4, 0.4, 0.4)   # res yield added to coastal provinces on open water, by the owner's age, when it reaches SEA_TRADE_PORTS harbour cities and pirates take nothing
+SEA_TRADE = (0.3, 0.5, 0.9, 1.2, 1.2, 1.2, 1.2)   # res yield added to coastal provinces on open water, by the owner's age, when it reaches SEA_TRADE_PORTS harbour cities and pirates take nothing.
+# v17b: raised from (0.15 .. 0.4), under which the sea was 4% of the world's income and nobody built a fleet. The states that lived by the sea drew a quarter and more of what they had from it:
+# Holland's trade and shipping about 30% of its income around 1650 (de Vries & van der Woude 1997), customs a quarter to a third of British tax revenue through the 18th century (O'Brien 1988),
+# and the Atlantic ports grew several times faster than inland towns after 1500 (Acemoglu, Johnson & Robinson 2005). A coast that is 35% of a realm earns it about a quarter more at the full rate.
 SEA_TRADE_PORTS = 12      # harbour cities within reach for the full rate (the rate follows the square root of the share reached)
-SEA_PIRACY = 0.5          # share of sea trade that reaches home with no warship at all; SEA_GUARD harbour cities are kept safe by each warship
+SEA_PIRACY = 0.25         # share of sea trade that reaches home with no warship at all; SEA_GUARD harbour cities are kept safe by each warship. v17b: was 0.5. Unguarded trade did not half survive:
+# the Cilician pirates all but stopped Rome's grain until Pompey's fleet of 67 BC (Plutarch, Pompey 24-28; de Souza 1999), the wokou emptied the Ming coast (So 1975), and the Barbary corsairs took those who paid no navy or tribute (Earle 1970).
 SEA_GUARD = 2.0
 SEA_UNESCORTED = 0.15     # v17: strength lost per hour by troops on transports in a sea zone that does not touch their own supplied coast and holds no warship of their own. Troop fleets without escort were scattered or taken as a matter of course: the Mongol fleets of 1274 and 1281, the Armada of 1588 (about a third of its ships), Barbary corsairs taking transports through the 1600s-1700s; from the Spanish flota (1560s) to the convoys of 1917 and 1941 the answer was always the escorted convoy (Rodger, The Safeguard of the Sea, 1997; Parker, The Grand Strategy of Philip II, 1998). A crossing of eight zones costs unescorted troops roughly a tenth to a third of their strength, by the speed of their ships
 AT_SEA_DFN = 0.25         # troops on transports: helpless (cannot fire, this share of their defence)
