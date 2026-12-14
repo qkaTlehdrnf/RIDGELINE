@@ -441,6 +441,9 @@ class Session:
                      "if the home realm is alive and borders the province, the province goes back to it. The same happens to homeland set free when the realm ruling it falls."
                      % (D.INTEG_TAKEN, D.INTEG_FREE, D.INTEG_BACK, D.INTEG_YEARS, yr(D.INTEG_YEARS), round(D.INTEG_MIN * 100), "/".join(str(v) for v in D.ADMIN), "/".join(A.ERAS), D.ADMIN_DEPOT, "/".join("%g" % v for v in D.REACH), "/".join("%g" % v for v in D.WILD_REMOTE), round(D.FEVER_CAP * 100), D.FEVER_CURE,
                         round(D.CORR_DIST * 100), round(D.CORR_OVER * 100), round(D.CORR_MAX * 100), D.UNREST_YEARS, D.UNREST_REST, D.UNREST_YEARS, D.UNREST_CALM, round(D.REVOLT_MILITIA * 100), round(D.POP_REVOLT * 100), D.REVOLT_SPREAD, round(D.REVOLT_MILITIA * 100)))
+            L.append("THE AGE OF NATIONS: once YOU are in the industrial age or later, a province that was another realm's homeland in the year 0 and is not yet fully integrated is no longer held down by one unit: "
+                     "it takes 1 unit + 1 for every %s thousand people there (industrial / great-war / modern and space); api.provs[id]['garrison_need'] gives the number, and the garrison standing order sends that many. "
+                     "With fewer the unrest grows as if there were no garrison, and at 1 the province rises with your troops still in it. Integrated land and your own old homeland need 1 as before." % " / ".join("%d" % x for x in D.NATION_POP[3:6]))
         if Session.CALL_EVERY:
             L.append(("SCHEDULED CHECK-INS: every %d years of the war you are asked, with a short view of your faction, whether you want to step in. If you do, you are shown the review of the war so far and your current file and may send a new one; "
                       "each step-in uses one of your %d calls for this war. Passing uses nothing." % (Session.CALL_EVERY, Session.CALLS)) if Session.CALL_MODE == "ask" else
@@ -1295,17 +1298,22 @@ class Session:
         if not self.garrison: return
         unrest = getattr(g, "unrest", None); integ = getattr(g, "integ", None)
         risk = (lambda i: unrest[i] + (1.0 - integ[i])) if unrest else (lambda i: 0.0)
-        gar = self.garrison; taken = set(); spare = []
+        gar = self.garrison; taken = set(); spare = []; have = {}
+        want = (lambda i: SOC.need(g, i, self.p)) if unrest else (lambda i: 1)      # v19: as many as it takes to hold the province down (the age of nations)
         for i in sorted(gar):
             u = g.units[i]
             if u.fighting or u.rout or u.prov >= sea0: continue
             d = u.path[-1] if u.path else u.prov
-            if own[d] == pid and d not in taken and risk(d) > 0: taken.add(d)
+            if own[d] == pid and risk(d) > 0 and have.get(d, 0) < want(d): have[d] = have.get(d, 0) + 1; taken.add(d)
             else: spare.append(u)
         if not spare: return
         cap = self.p.capital
-        need = sorted(((-risk(i), i) for i in g.owned[pid] if i < sea0 and i != cap and i not in taken and risk(i) > 0
-                       and not any(u.owner == pid and u.type != "rec" and u.id not in gar for u in pos[i])))[:len(spare)]
+        need = []
+        for i in g.owned[pid]:
+            if i >= sea0 or i == cap or risk(i) <= 0: continue
+            lack = want(i) - have.get(i, 0) - sum(1 for u in pos[i] if u.owner == pid and u.type != "rec" and u.id not in gar)
+            if lack > 0: need.extend([(-risk(i), i)] * lack)
+        need = sorted(need)[:len(spare)]
         for r, b in need:
             if not spare: break
             bx, by = P[b].cx, P[b].cy
@@ -1445,6 +1453,7 @@ class PolicyApi:
     api.tech              {line: dict(level (levels done), status 'open'|'researching'|'dead end'|'complete', cost (dict for the next level, or None), hours)}
     api.tech_log          [dict(t, line, level, ok, gain, text)]  every result so far; whether a line goes further is unknown until tried
     api.research          [[line, level, hours left]]  projects under way (at most 2)
+    api.discovery         name of the discovery your scholars work on now, or None (one discovery at a time; the other slot is for unit lines)
     api.army(level=0)     dict: condition of your own army and supply, at the detail you choose (same as `q army`): 0 totals {n, rdy, mor, str, ready, spent,
                           dry, moving, contact, fighting, unsupplied}; 1 adds by_type, by_order, front {units_per_province, stock_mean, stock_empty, inflow_per_h,
                           burn_per_h, short, holds, over}; 2 adds provinces [{prov, n, rdy, mor, dry, moving, stock, inflow, burn, holds, hops, fort, border}]
@@ -1470,7 +1479,7 @@ class PolicyApi:
                           works of roads and railways are 4-item lists [kind 'road'|'rail', province, hours left, other province]; economy also has roads, rails (stretches you hold)
     api.people            dict(people (heads), growth_per_year, policies {area: choice}, phase {area: 0-1 for choices still taking effect}, can_choose {area: [choices open to you now]},
                           health_cost, provinces, admin, over (overreach), integrated (count), restless [(unrest, province)] at 0.5 or more, worst first)   see PEOPLE AND POLICIES, RULING A REALM
-                          api.provs[id] also has people (thousands; None if you do not see the province), and for your own land integ and unrest (0-1).
+                          api.provs[id] also has people (thousands; None if you do not see the province), and for your own land integ and unrest (0-1) and garrison_need (units it takes to hold it down, see THE AGE OF NATIONS).
     api.economy           dict(income, upkeep, maint, works [[kind 'dev'|'infra', province, hours left]], access [factions sharing roads with you],
                           provs [dict(prov, dev, room, infra, agg, yield_now, base, city, dev_cost, infra_cost, can_dev, can_infra)] richest first)   see ECONOMY
                           provs is a LIST of dicts and holds only your provinces with dev > 0 or infra > 0 (others: api.provs[id]). prov = province id; room = the
@@ -1559,7 +1568,7 @@ class PolicyApi:
                     if ow[i] != pid and i in ex and d < self.overseas.get(i, 99): self.overseas[i] = d
         self.fort_cap = p.fort_cap; self.transport_speed = p.sail; self.sea_reach = p.sea_reach; self.ocean = p.ocean; self.missiles = p.missile; self.satellites = p.sat; self.strike_cost = dict(D.STRIKE)
         self.market = {k: dict(stock=int(g.mkt.get(k, 0)), price=round(g.market_price(k), 2), sell_price=round(g.market_price(k) * (1 - D.MARKET_CUT), 2), buy_price=round(g.market_price(k) * (1 + D.MARKET_CUT), 2)) for k in D.STRAT}
-        self.tech = sess.tech_view(); self.tech_log = [dict(x) for x in p.tech_log]; self.research = [list(r) for r in p.research]
+        self.tech = sess.tech_view(); self.tech_log = [dict(x) for x in p.tech_log]; self.research = [list(r) for r in p.research]; self.discovery = next((r[0] for r in p.research if r[0] in A.TREE), None)
         self.enemy_capitals = dict(p.known_caps); self.enemy_capital = sess._near_cap()
         ko = p.known_owner; rel = p.explored
         self.players = len(g.players); self.me = pid
@@ -1571,7 +1580,7 @@ class PolicyApi:
                                   dev=g.dev[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[0], infra=g.infra[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[1],
                                   agg=g.agg[pr.id] if g.owner[pr.id] == pid else None, yield_now=g.prod[pr.id] if g.owner[pr.id] == pid else None, room=g.room(pr.id) if g.owner[pr.id] == pid else None,
                                   locals=p.known_local.get(pr.id, 0),
-                                  people=round(g.pop[pr.id], 1) if (pr.id in p.visible or g.owner[pr.id] == pid) else None, land_room=round(g.pop0[pr.id], 1) if pr.id < g.sea0 else 0, integ=round(g.integ[pr.id], 3) if g.owner[pr.id] == pid else None, unrest=round(g.unrest[pr.id], 3) if g.owner[pr.id] == pid else None,
+                                  people=round(g.pop[pr.id], 1) if (pr.id in p.visible or g.owner[pr.id] == pid) else None, land_room=round(g.pop0[pr.id], 1) if pr.id < g.sea0 else 0, integ=round(g.integ[pr.id], 3), garrison_need=(SOC.need(g, pr.id, p) if g.owner[pr.id] == pid and pr.id < g.sea0 else None) if g.owner[pr.id] == pid else None, unrest=round(g.unrest[pr.id], 3) if g.owner[pr.id] == pid else None,
                                   links={b_: p.known_link.get((pr.id, b_) if pr.id < b_ else (b_, pr.id), 0) for b_ in g.lk[pr.id]} if g.lk[pr.id] else {},
                                   supplied=pr.id in p.supplied) for pr in (g.provs[i] for i in sorted(rel)) if pr.terrain != "water"}
         self.units = [dict(id=u.id, type=u.type, prov=u.prov, str=u.str, path=list(u.path), fighting=bool(u.fighting),

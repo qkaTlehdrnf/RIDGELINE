@@ -858,6 +858,21 @@ def test_v16_fertility_research_pace_and_market():
         A.set_calendar(9216)
 
 
+def test_v19_age_of_nations():
+    from ridgeline import ages as A, society as SOC
+    g = Game("world", seed=1); a, b = 26, 25; q = g.players[b]; hp = sorted(g.owned[a]); i = [x for x in hp if x != g.players[a].capital][0]
+    g._set_owner(i, b); g.integ[i] = 0.1
+    assert SOC.need(g, i, q) == 1                                                   # an old empire: one unit holds any province
+    q.era = 3 if hasattr(q, "era") else None
+    for n in list(A.TREE):
+        if A.TREE[n][0] <= 2: A.finish(g, q, n)
+    for n in [n for n in A.TREE if A.TREE[n][0] == 3][:1]: A.finish(g, q, n)
+    if A.era_of(q) >= 3:
+        g.pop[i] = D.NATION_POP[A.era_of(q)] * 3.5; assert SOC.need(g, i, q) == 4       # a nation: by its people
+        g.integ[i] = 1.0; assert SOC.need(g, i, q) == 1                             # integrated land
+        own = sorted(g.owned[b] - set(hp))[0]; g.integ[own] = 0.1; assert SOC.need(g, own, q) == 1   # its own homeland
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)

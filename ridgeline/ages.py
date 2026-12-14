@@ -307,6 +307,17 @@ def finish(game, p, name):
 _PRACTICE = tuple(sorted(set(D.POP_R_TECH) | set(D.POP_CAP_TECH) | set([D.FEVER_CURE, 'sanitation'])))
 
 
+def _pt(p):
+    """When each practice reached this people (hour)."""
+    d = getattr(p, "practice_t", None)
+    if d is None: d = p.practice_t = {}
+    return d
+
+def _held(q, name):
+    """Hour since which faction q has the discovery or its practice, or None."""
+    x = q.known_t.get(name)
+    return x if x is not None else getattr(q, "practice_t", {}).get(name)
+
 def leak(game):
     """Once a day: knowledge seeps in from the peoples you have met. Each discovery whose prerequisites you have fills up a little for every met
     faction that has it (more the longer they have had it); the filled share comes off its price and its hours, and at 100% it is yours."""
@@ -321,7 +332,7 @@ def leak(game):
             if name in p.known or name in pr or TREE[name][0] > e: continue
             x = p.pseep[name] = p.pseep.get(name, 0.0) + dy / yrs
             if x >= 1.0:
-                pr.add(name); game.event(p.id, "people", "your own people have taken up the practice of %s: it now counts for them (what the land feeds, births and deaths), though the discovery itself is not yours" % name)
+                pr.add(name); _pt(p)[name] = t; game.event(p.id, "people", "your own people have taken up the practice of %s: it now counts for them (what the land feeds, births and deaths), though the discovery itself is not yours" % name)
         if not met: continue
         busy = set(r[0] for r in p.research)
         for name, v in TREE.items():
@@ -338,8 +349,8 @@ def leak(game):
         for name in _PRACTICE:
             if name in p.known or name in pr: continue
             k = SEEP_AGE[TREE[name][0]]
-            w = min(SEEP_CAP, sum(min(1.0, (t - q.known_t[name]) * pc * k / SEEP_FULL) for q in met if name in q.known_t))
+            w = min(SEEP_CAP, sum(min(1.0, (t - _held(q, name)) * pc * k / SEEP_FULL) for q in met if _held(q, name) is not None))   # v19: a neighbour whose people merely PRACTISE it passes it on too (Preston 1975: the health techniques of 1930-60 were imported from wherever they were in use, not only from where they were invented)
             if w <= 0: continue
             x = p.pseep[name] = p.pseep.get(name, 0.0) + SEEP * w * pc * k * D.POP_SEEP
             if x >= 1.0:
-                pr.add(name); game.event(p.id, "people", "the practice of %s has come from abroad: it now counts for your people (what the land feeds, births and deaths), though the discovery itself is not yours" % name)
+                pr.add(name); _pt(p)[name] = t; game.event(p.id, "people", "the practice of %s has come from abroad: it now counts for your people (what the land feeds, births and deaths), though the discovery itself is not yours" % name)

@@ -163,7 +163,7 @@ def day(g):
             pop[i] = x; tot += x
             # rule: integration, distance, overreach
             ds = min(1.0, hops.get(i, reach) / reach * (wild if (P[i].biome or i in jungle) else 1.0)) if i in sup else 1.0
-            ig = integ[i]; held = any(u.owner == p.id and u.type != "rec" for u in pos[i])
+            ig = integ[i]; nd = need(g, i, p, ig, x); held = (any(u.owner == p.id and u.type != "rec" for u in pos[i]) if nd <= 1 else sum(1 for u in pos[i] if u.owner == p.id and u.type != "rec") >= nd)
             if ig < 1.0 and i not in fought:
                 ig = integ[i] = min(1.0, ig + dt / D.INTEG_YEARS * icm / (1.0 + over) * (1.0 - 0.5 * ds))
                 if ig >= 1.0: g.core[i] = p.id
@@ -179,7 +179,7 @@ def day(g):
         p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
     for i, o in revolts:
-        if own[i] != o or any(u.owner == o and u.type != "rec" for u in pos[i]): continue
+        if own[i] != o or sum(1 for u in pos[i] if u.owner == o and u.type != "rec") >= need(g, i, g.players[o], integ[i], pop[i]): continue
         h = g.home[i] if getattr(g, "home", None) else -1        # v18: a rising in the old homeland of another realm is that realm's: it comes back, or the province goes home
         if h >= 0 and h != o and not g.players[h].alive and g.restore(h, i, o, o):
             pop[i] *= 1.0 - D.POP_REVOLT; continue
@@ -192,6 +192,17 @@ def day(g):
         g.event(o, "revolt", "P%d has risen and thrown off your rule" % i, key="revolt%d" % i, gap=24)
         for b in P[i].nbrs:
             if b < sea0 and own[b] == o and integ[b] < 1.0: unrest[b] = min(0.99, unrest[b] + D.REVOLT_SPREAD)
+
+
+def need(g, i, p, ig=None, people=None):
+    """Units (other than scouts) it takes to hold province i down for faction p: 1, or in the age of nations (D.NATION_POP) more by its people
+    where the land was another realm's homeland and is not yet integrated."""
+    k = D.NATION_POP[min(A.era_of(p), len(D.NATION_POP) - 1)] if g.ages else 0
+    if not k: return 1
+    h = g.home[i] if getattr(g, "home", None) else -1
+    if h < 0 or h == p.id: return 1
+    if (g.integ[i] if ig is None else ig) >= 1.0: return 1
+    return 1 + int((g.pop[i] if people is None else people) / k)
 
 
 def view(g, pid):
