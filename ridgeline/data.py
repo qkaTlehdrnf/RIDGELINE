@@ -253,6 +253,7 @@ LOOT_MP = 0.25          # share of a fallen faction's manpower pool the victor c
 RESTORE_MAX = 40; RESTORE_RES = 300.0; RESTORE_MP = 20.0   # v18 (Game.restore): most provinces a restored realm takes at once (its homeland of the year 0); res per age it is in, and manpower per province, it starts again with
 PACT_MAX = 0            # 0 = no upper limit: how long a pact runs is for the two factions to decide (0 hours in an offer = until broken)
 PACT_RENEW = 96
+PACT_YEARS = 30.0       # v18: a pact or alliance runs at most this many years and must then be made again (it can be re-offered in its last PACT_RENEW hours). Treaties bound the rulers who swore them, not their heirs, and few outlived a generation: the Thirty Years' Peace of Athens and Sparta (446 BC) held 15 years, the 'Eternal Peace' of Rome and Persia (532) eight, and of the alliances of 1816-1989 the median ran about a decade and a third ended by one side breaking it (Bennett 1997, 'Testing alternative models of alliance duration'; Leeds & Savun 2007, 'Terminating alliances')
 FLANK_COVER = (0.65, 0.4)   # share of terrain and fort cover that still counts when a province is assaulted from 2 / 3+ directions
 
 # v7: where a faction keeps its treasury and where its supply starts is its own choice (depots); the physical limits are below

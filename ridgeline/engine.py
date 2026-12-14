@@ -759,6 +759,8 @@ class Game:
         if kind in ("pact", "alliance", "supply"):           # how long a pact runs is the two factions' own business (0 = until one of them breaks it)
             hours = int(hours) if hours and hours > 0 else 0
             if D.PACT_MAX: hours = min(hours or D.PACT_MAX, D.PACT_MAX)
+            if D.PACT_YEARS and self.ages and kind in ("pact", "alliance"):      # v18: no pact outlives the generation that made it (see data.PACT_YEARS)
+                cap = max(2 * D.PACT_RENEW, int(A.tick_of(A.year_f(self.tick) + D.PACT_YEARS)) - self.tick); hours = min(hours or cap, cap)
         self.offers[i] = dict(id=i, frm=pid, to=to, kind=kind, hours=max(0, int(hours)), give=give or {}, want=want or {}, t=self.tick)
         self.met(to); self.players[to].met.add(pid)
         self.event(to, "offer", "offer %d from %s: %s" % (i, self.players[pid].faction, self.offer_text(self.offers[i])))

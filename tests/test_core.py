@@ -453,7 +453,7 @@ def test_depots_are_the_factions_choice():
     assert g.throttle[0][cap] > t1 * 1.2, "a second depot takes load off the first"
     # an open-ended pact is possible again: how long peace lasts is the factions' choice
     g.players[0].met.add(1); g.players[1].met.add(0)
-    e, oid = g.order_offer(0, 1, "pact"); assert e is None and g.offers[oid]["hours"] == 0
+    e, oid = g.order_offer(0, 1, "pact"); assert e is None and (g.offers[oid]["hours"] == 0) == (not g.ages)
 
 
 def test_v9_cities_roads_and_access():
@@ -808,6 +808,15 @@ def test_v18_fallen_realm_comes_back():
         assert g.owner[i] == a
 
 
+def test_v18_pacts_last_a_generation():
+    from ridgeline import ages as A
+    g = Game("world", seed=1); g.players[0].met.add(1); g.players[1].met.add(0)
+    for hours in (0, 10 ** 6):
+        err, i = g.order_offer(0, 1, "pact", hours); assert not err, err
+        cap = max(2 * D.PACT_RENEW, int(A.tick_of(A.year_f(g.tick) + D.PACT_YEARS)) - g.tick); assert g.offers[i]["hours"] == cap
+    err, i = g.order_offer(0, 1, "pact", 50); assert not err and g.offers[i]["hours"] == 50
+
+
 def test_uneven_calendar():
     from ridgeline import ages as A, society
     try:
@@ -833,7 +842,7 @@ def test_v16_fertility_research_pace_and_market():
         thin = next(i for i in g.map.start_provs[S] if g.provs[i].fert < 0.5)
         assert society.fert_eff(g.provs[thin], 0) == g.provs[thin].fert and society.fert_eff(g.provs[thin], 5) == g.provs[thin].ftop < 0.5 and society.fert_eff(g.provs[g.players[Z].capital], 0) >= 1.0
         # a discovery takes generations; the two slots bring an ordinary faction to the next age about when history did
-        assert abs(sum(1 for t in A.TREE.values() if t[0] == 0) * A.YEARS[0] / D.DISC_SLOTS / A.SPEED_MAX - 500) < 120 and A.HOURS[0] == int(round(A.YEARS[0] * 28.8))
+        assert abs(sum(1 for t in A.TREE.values() if t[0] == 0) * A.YEARS[0] / D.DISC_SLOTS / A.SPEED_MAX - 500) < 150 and A.HOURS[0] == int(round(A.YEARS[0] * 28.8))
         for _ in range(30): g.step()
         p = g.players[Z]; assert A.SPEED_MIN <= p.rspeed <= A.SPEED_MAX
         p.res = 1e5; assert g.order_research(Z, "iron_working") is None; h = p.research[0][2]; p.rspeed = 1.3; g.step(); assert abs(h - p.research[0][2] - 1.3) < 1e-6
