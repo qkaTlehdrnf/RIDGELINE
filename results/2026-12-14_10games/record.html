@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ridgeline 10판 자율 시뮬레이션 기록</title>
+<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 14px;line-height:1.6;color:#1c1c1c}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #ccc;padding:5px 8px;text-align:right;font-size:14px}th{background:#f0f0f0}td:first-child,th:first-child{text-align:left}h2{margin-top:34px;border-bottom:2px solid #444}small{color:#666}</style>
+<h1>Ridgeline 10판 자율 시뮬레이션 기록</h1>
+<p>각 판은 서기 0년부터 2000년까지(57,600시간, 월 단위 달력) 31개 세력이 싸우는 전쟁입니다. 모든 판은 <b>개입을 켜고</b> 돌립니다(300년마다 물어보고 세력당 최대 3회, 판당 상한 20달러). 비용은 질문 크기로 계산한 추정치입니다. 판이 끝날 때마다 실제 역사와 크게 어긋난 점을 찾고, 출처가 있는 규칙만 고칩니다.</p>
+
+<h2>1판 (v17b 규칙, 17세대 정책, 시드 1)</h2>
+<p><a href="game01.html">결과 페이지</a>. 개입 켬. 개입 비용 추정 <b>10.46달러</b>, 14개 세력이 34번 직접 개입했습니다.</p>
+<p>최종: siberia 1,095개 주, amazonia 962, kongo 796, oceania 248, haedong 229, anahuac 117, nusantara 56, albion 26, austral 19, yamato 11, hindustan 4. 31개 중 11개 생존. 부대 128,414개, 잃은 부대 121,047개.</p>
+<table><tr><th>세계 인구 (백만)</th><th>1</th><th>1000</th><th>1500</th><th>1700</th><th>1820</th><th>1900</th><th>1950</th><th>2000</th></tr>
+<tr><td>게임</td><td>226</td><td>299</td><td>505</td><td>826</td><td>1,276</td><td>2,160</td><td>4,355</td><td>7,088</td></tr>
+<tr><td>실제 (Maddison)</td><td>226</td><td>267</td><td>438</td><td>603</td><td>1,042</td><td>1,547</td><td>2,518</td><td>6,048</td></tr></table>
+<table><tr><th>시대 도달 연도</th><th>중세</th><th>화약</th><th>산업</th><th>대전</th><th>현대</th><th>우주</th></tr>
+<tr><td>선두</td><td>605</td><td>1355</td><td>1732</td><td>1845</td><td>1875</td><td>1911</td></tr>
+<tr><td>중앙값</td><td>833</td><td>1496</td><td>1779</td><td>1866</td><td>1906</td><td>1929</td></tr>
+<tr><td>실제 목표</td><td>500</td><td>1300</td><td>1760</td><td>1900</td><td>1945</td><td>1960</td></tr></table>
+<h3>현실과 동떨어진 점</h3>
+<ul>
+<li><b>패권이 너무 큼.</b> siberia가 1500년에 세계 인구의 37%, 1800년 58%, 2000년 66%(수입 59%)를 가졌습니다. zhongyuan(1333), turan(1460), muscovy(1791), sarmatia(1816), anatolia(1851), germania(1933), iberia, scandia, persia를 차례로 삼켰고, 한 번 망한 나라는 다시 나타나지 않았습니다. amazonia는 아메리카 전체를, kongo는 아프리카 대부분을 통일했습니다. 실제 역사에서 가장 컸던 제국도 세계 인구의 25~35% 선이었고 수백 년 안에 갈라졌습니다.</li>
+<li><b>영원한 조약.</b> 불가침 조약이 500년에 166개, 1800년에 104개였고 한 번 맺으면 끝까지 갔습니다. 전쟁 중인 쌍은 7개에서 0개로 줄었습니다.</li>
+<li><b>해군 없음.</b> 군함 0척, 해전 0회. 해상 무역은 세계 수입의 3~8%까지 올랐지만 어느 세력도 배를 만들지 않았습니다. 군함이 있으면 바다 수입이 4배가 되는 규칙은 설명서에 있으나 17세대 정책은 그 규칙이 생기기 전에 쓰였습니다.</li>
+<li><b>후기 시대가 50년쯤 이름.</b> 대전 1845, 현대 1875, 우주 1911. 중세는 100년 늦었습니다.</li>
+<li><b>1900~1950년 인구가 1.4~1.7배 많음</b> (시대가 일찍 온 영향).</li>
+</ul>
+<h3>2판을 위해 바꾼 것 (v18)</h3>
+<ul>
+<li><b>후계 국가.</b> 멸망한 나라의 옛 본토에서 봉기가 일어나거나 그 땅을 가진 정복자가 무너지면, 그 나라가 정복자의 기술을 이어받아 본토 일부(최대 40개 주)와 민병대를 갖고 되살아납니다. 근거: 로마 이후의 후계 왕국들, 몽골 제국 분열 뒤의 명과 모스크바, 오스만과 합스부르크 해체 뒤의 민족 국가들.</li>
+<li><b>조약은 최대 30년.</b> 근거: 기원전 446년 아테네와 스파르타의 30년 평화는 15년 만에, 532년 로마와 페르시아의 "영구 평화"는 8년 만에 깨졌고, 동맹 지속 기간 연구(Bennett 1997, Leeds &amp; Savun 2007)에서도 한 세대를 넘기는 조약이 드뭅니다. 다시 맺는 것은 세력의 선택입니다.</li>
+<li><b>발견 소요 기간 재조정.</b> 두 번의 전쟁에서 관측한 도달 연도에 맞춰 중세는 당기고 대전 이후는 늦췄습니다.</li>
+<li>세력별 봉기 횟수를 기록에 추가했습니다.</li>
+</ul>
+<p><small>세 가지 모두 세력에게 무엇을 하라고 지시하지 않고, 지킬 수 없는 평화와 영원한 정복이 저절로 풀리게 하는 물리 규칙입니다.</small></p>
