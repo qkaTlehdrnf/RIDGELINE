@@ -58,3 +58,44 @@
  war hour 43200 of 57600, 115128 units
  call siberia hour 44706 (year 1955) #2: Land stalled at 1259 provinces for 3006 h. victim=hindustan. fronts: germania pa | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 45600 of 57600, 119055 units
+ war hour 48000 of 57600, 120458 units
+ call siberia hour 48708 (year 1969) #3: Land stalled at 1228 provinces for 4002 h. victim=hindustan. fronts: germania pa | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 50400 of 57600, 124508 units
+ war hour 52800 of 57600, 127699 units
+ war hour 55200 of 57600, 132642 units
+ war hour 57600 of 57600, 134430 units
+{"gen": 18, "summary": ["war 18 with gen17 policy: places 12, final provinces 0", "war 18 with gen17 policy: places 13, final provinces 0", "war 18 with gen17 policy: places 7, final provinces 111", "war 18 with gen17 policy: places 14, final provinces 0", "war 18 with gen17 policy: places 15, final provinces 0", "war 18 with gen17 policy: places 3, final provinces 964", "war 18 with gen17 policy: places 16, final provinces 0", "war 18 with gen17 policy: places 8, final provinces 34", "war 18 with gen17 policy: places 17, final provinces 0", "war 18 with gen17 policy: places 18, final provinces 0", "war 18 with gen17 policy: places 6, final provinces 119", "war 18 with gen17 policy: places 19, final provinces 0", "war 18 with gen17 policy: places 20, final provinces 0", "war 18 with gen17 policy: places 21, final provinces 0", "war 18 with gen17 policy: places 22, final provinces 0", "war 18 with gen17 policy: places 1, final provinces 344", "war 18 with gen17 policy: places 23, final provinces 0", "war 18 with gen17 policy: places 24, final provinces 0", "war 18 with gen17 policy: places 25, final provinces 0", "war 18 with gen17 policy: places 26, final provinces 0", "war 18 with gen17 policy: places 4, final provinces 258", "war 18 with gen17 policy: places 27, final provinces 0", "war 18 with gen17 policy: places 28, final provinces 0", "war 18 with gen17 policy: places 10, final provinces 6", "war 18 with gen17 policy: places 29, final provinces 0", "war 18 with gen17 policy: places 2, final provinces 1395", "war 18 with gen17 policy: places 30, final provinces 0", "war 18 with gen17 policy: places 9, final provinces 11", "war 18 with gen17 policy: places 11, final provinces 3", "war 18 with gen17 policy: places 5, final provinces 240", "war 18 with gen17 policy: places 31, final provinces 0"], "secs": 56031}
+ war taken up again at hour 57600
+{"gen": 18, "summary": ["war 18 with gen17 policy: places 12, final provinces 0", "war 18 with gen17 policy: places 13, final provinces 0", "war 18 with gen17 policy: places 7, final provinces 111", "war 18 with gen17 policy: places 14, final provinces 0", "war 18 with gen17 policy: places 15, final provinces 0", "war 18 with gen17 policy: places 3, final provinces 964", "war 18 with gen17 policy: places 16, final provinces 0", "war 18 with gen17 policy: places 8, final provinces 34", "war 18 with gen17 policy: places 17, final provinces 0", "war 18 with gen17 policy: places 18, final provinces 0", "war 18 with gen17 policy: places 6, final provinces 119", "war 18 with gen17 policy: places 19, final provinces 0", "war 18 with gen17 policy: places 20, final provinces 0", "war 18 with gen17 policy: places 21, final provinces 0", "war 18 with gen17 policy: places 22, final provinces 0", "war 18 with gen17 policy: places 1, final provinces 344", "war 18 with gen17 policy: places 23, final provinces 0", "war 18 with gen17 policy: places 24, final provinces 0", "war 18 with gen17 policy: places 25, final provinces 0", "war 18 with gen17 policy: places 26, final provinces 0", "war 18 with gen17 policy: places 4, final provinces 258", "war 18 with gen17 policy: places 27, final provinces 0", "war 18 with gen17 policy: places 28, final provinces 0", "war 18 with gen17 policy: places 10, final provinces 6", "war 18 with gen17 policy: places 29, final provinces 0", "war 18 with gen17 policy: places 2, final provinces 1395", "war 18 with gen17 policy: places 30, final provinces 0", "war 18 with gen17 policy: places 9, final provinces 11", "war 18 with gen17 policy: places 11, final provinces 3", "war 18 with gen17 policy: places 5, final provinces 240", "war 18 with gen17 policy: places 31, final provinces 0"], "secs": 12}
+ cascadia: written
+ laurentia: kept
+ anahuac: written
+ granada: written
+ andea: written (after 1 rejected draft(s))
+ amazonia: written
+ platina: written
+ albion: kept
+ gallia: written
+ iberia: kept
+ germania: written
+ scandia: kept
+ sarmatia: written
+ muscovy: kept
+ anatolia: kept
+ maghreb: kept
+ nilotica: kept
+ sahelia: written
+ abyssinia: written
+ kongo: written
+ austral: written
+ persia: kept
+ arabia: kept
+ hindustan: written
+ turan: written
+ siberia: written
+ zhongyuan: kept
+ yamato: written
+ nusantara: written
+ oceania: kept
+ haedong: written
+cost $73.78; current policies: ['runs/league_world/cascadia/gen18.py', 'runs/league_world/laurentia/gen17.py', 'runs/league_world/anahuac/gen18.py', 'runs/league_world/granada/gen18.py', 'runs/league_world/andea/gen18.py', 'runs/league_world/amazonia/gen18.py', 'runs/league_world/platina/gen18.py', 'runs/league_world/albion/gen15.py', 'runs/league_world/gallia/gen18.py', 'runs/league_world/iberia/gen17.py', 'runs/league_world/germania/gen18.py', 'runs/league_world/scandia/gen16.py', 'runs/league_world/sarmatia/gen18.py', 'runs/league_world/muscovy/gen17.py', 'runs/league_world/anatolia/gen16.py', 'runs/league_world/maghreb/gen17.py', 'runs/league_world/nilotica/gen17.py', 'runs/league_world/sahelia/gen18.py', 'runs/league_world/abyssinia/gen18.py', 'runs/league_world/kongo/gen18.py', 'runs/league_world/austral/gen18.py', 'runs/league_world/persia/gen17.py', 'runs/league_world/arabia/gen17.py', 'runs/league_world/hindustan/gen18.py', 'runs/league_world/turan/gen18.py', 'runs/league_world/siberia/gen18.py', 'runs/league_world/zhongyuan/gen17.py', 'runs/league_world/yamato/gen18.py', 'runs/league_world/nusantara/gen18.py', 'runs/league_world/oceania/gen17.py', 'runs/league_world/haedong/gen18.py']
