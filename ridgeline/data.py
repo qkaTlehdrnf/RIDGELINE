@@ -250,6 +250,7 @@ MAIL_LEN = 300; MAIL_KEEP = 40; MAIL_PER_DAY = 4
 # v6, from how real fronts behave (see README "역사에서 가져온 것")
 MOR_FLANK = 6.0         # morale lost by units next to a province their side has just lost: an open flank unsettles the neighbours
 LOOT_MP = 0.25          # share of a fallen faction's manpower pool the victor can press into service (its res and stockpiles go over whole)
+RESTORE_MAX = 40; RESTORE_RES = 300.0; RESTORE_MP = 20.0   # v18 (Game.restore): most provinces a restored realm takes at once (its homeland of the year 0); res per age it is in, and manpower per province, it starts again with
 PACT_MAX = 0            # 0 = no upper limit: how long a pact runs is for the two factions to decide (0 hours in an offer = until broken)
 PACT_RENEW = 96
 FLANK_COVER = (0.65, 0.4)   # share of terrain and fort cover that still counts when a province is assaulted from 2 / 3+ directions

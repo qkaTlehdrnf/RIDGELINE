@@ -1867,14 +1867,19 @@ class Game:
             if not p.depots:
                 p.alive = False; taker = getattr(p, "_fell_to", -1)
                 for u in list(self.punits[p.id].values()): self._die(u, taker if taker >= 0 else None)
-                tk = set(self.owned[taker]) if taker >= 0 else set()
+                tk = set(self.owned[taker]) if taker >= 0 else set(); freed = []
                 for i in sorted(self.owned[p.id]):               # a fallen realm breaks up: the victor keeps what its armies hold or border, the rest goes its own way
                     if taker >= 0 and (i >= self.sea0 or any(u.owner == taker and u.type != "rec" for u in self.pos[i]) or any(b in tk for b in self.provs[i].nbrs)): self._set_owner(i, taker)
                     else:
                         self._set_owner(i, -1)
-                        if i < self.sea0: self.local[i] = self.local0[i] * D.REVOLT_MILITIA
+                        if i < self.sea0: self.local[i] = self.local0[i] * D.REVOLT_MILITIA; freed.append(i)
                     self.fort[i] = 0.0
-                p.queue = []
+                p.queue = []; p.fell_t = self.tick
+                home = getattr(self, "home", None)               # v18: where the fallen realm had ruled the homeland of realms that fell before it, those come back (successor states)
+                if home:
+                    for i in freed:
+                        h = home[i]
+                        if self.owner[i] < 0 and h >= 0 and h != p.id and not self.players[h].alive: self.restore(h, i, -1, p.id)
                 if taker >= 0: self.players[taker].mp += p.mp * D.LOOT_MP
                 p.mp = 0.0; p.depot_build = {}; p.depot_want = {}
                 for k in [k for k in self.pacts if p.id in k]: del self.pacts[k]
@@ -1892,6 +1897,42 @@ class Game:
         if self.tick >= self.max_ticks:
             self.over = True; sc = sorted(((self.score(i), i) for i in live), reverse=True)
             self.winner = None if sc[0][0] == sc[1][0] else sc[0][1]
+
+    def restore(self, h, i, frm=-1, know=-1):
+        """v18: a realm that fell comes back in its old homeland. Conquered peoples outlived the empires over them: China threw off the Yuan after ninety years (1368),
+        the Bulgarians Byzantium after 170 (1185), Persia came back under the Safavids (1501), Greece in 1821, Poland in 1918, and when the Mongol, Habsburg, Ottoman and
+        Soviet realms broke the nations inside them were the pieces (Taagepera 1979, 'Size and Duration of Empires'; Turchin 2009). Here: province i, homeland of fallen
+        faction h, has risen (against frm) or was set free by the fall of its ruler. h lives again with its seat at i; the homeland provinces joined to i that are free,
+        or are frm's with no troops in them, come with it. It keeps what it knew and has learnt what its rulers (know) knew; militia stand up in each province."""
+        p = self.players[h]; home = getattr(self, "home", None)
+        if p.alive or not home or i >= self.sea0 or home[i] != h: return False
+        if any(u.type != "rec" for u in self.pos[i]): return False
+        got = [i]; seen = {i}; todo = [i]
+        while todo and len(got) < D.RESTORE_MAX:
+            a = todo.pop(0)
+            for b in self.provs[a].nbrs:
+                if b in seen or b >= self.sea0 or home[b] != h: continue
+                seen.add(b)
+                if self.owner[b] in (-1, frm) and not any(u.type != "rec" for u in self.pos[b]): got.append(b); todo.append(b)
+        p.alive = True; p._fell_to = -1; p.depots = {i: 1.0}; p.depot_want = {i: 1.0}; p.depot_build = {}; p._cap = i; p.queue = []
+        code = "mil" if "mil" in p.stats else sorted(p.stats)[0]
+        if know >= 0 and self.ages:
+            k = self.players[know]
+            for name in sorted(k.known - p.known, key=lambda n_: (A.TREE[n_][0], k.known_t.get(n_, 0), n_)):
+                if all(r in p.known for r in A.TREE[name][1]): A.finish(self, p, name)
+            p.research = [r for r in p.research if r[0] not in p.known]
+            code = "mil" if "mil" in p.stats else sorted(p.stats)[0]
+        for b in got:
+            old = self.owner[b]; self._set_owner(b, h)
+            if old >= 0: self.land_lost(old, b, "rising", h)
+            self.integ[b] = 1.0; self.core[b] = h; self.unrest[b] = 0.0; self.fort[b] = 0.0; self.stock[b] = max(self.stock[b], self.stock_cap(b) * 0.5)
+            for _ in range(max(1, int(round(self.local0[b] * D.REVOLT_MILITIA / 100.0)))): self.spawn(h, code, b)
+        p.res = D.RESTORE_RES * (1 + (A.era_of(p) if self.ages else 0)); p.mp = D.RESTORE_MP * len(got)
+        if frm >= 0: self.set_war(h, frm)
+        for q in self.players:
+            if q.alive: self.event(q.id, "fall", "P%d (%s) restored at P%d with %d provinces%s" % (h, p.faction, i, len(got), (" (risen against P%d)" % frm) if frm >= 0 else ""))
+        self._own_dirty = True
+        return True
 
     def _lose_depot(self, p, d, taker):
         """A depot has fallen: what was stored there goes to whoever took it. The rest of the treasury stays where it was."""

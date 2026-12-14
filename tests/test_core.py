@@ -786,6 +786,28 @@ def test_people_follow_history_and_sea_trade():
     g._sea_trade(); assert y.sea_trade["kept"] == 1.0 and abs(y.sea_trade["rate"] - r0 / D.SEA_PIRACY) < 1e-9
 
 
+def test_v18_fallen_realm_comes_back():
+    from ridgeline import ages as A
+    g = Game("world", seed=1); assert sum(1 for h in g.home if h >= 0) == sum(len(g.owned[p.id]) for p in g.players)
+    a, b = 26, 25; p = g.players[a]; q = g.players[b]; hp = sorted(g.owned[a])
+    for i in hp: g._set_owner(i, b)
+    p._fell_to = b; g._check_end(); assert not p.alive and q.alive
+    assert not g.restore(a, sorted(g.owned[b] - set(hp))[0], b, b)                  # not its homeland
+    for i in hp:
+        for u in list(g.pos[i]): g._die(u, None)
+    A.finish(g, q, "roads"); g.unrest[hp[3]] = 1.0; g.integ[hp[3]] = 0.1
+    for _ in range(48): g.step()                                                     # the rising in one homeland province brings the realm back
+    assert p.alive and g.owner[hp[3]] == a and p.capital in hp and len(g.owned[a]) >= 30 and "roads" in p.known and g.war(a, b) and len(g.punits[a]) >= len(g.owned[a])
+    assert any("restored" in x for t_, k, x in q.events if k == "fall")
+    lost = [i for i in hp if g.owner[i] == b]                                        # a living home realm gets back a bordering homeland province that rises
+    if lost:
+        i = [i for i in lost if any(g.owner[n] == a for n in g.provs[i].nbrs)][0]
+        for u in list(g.pos[i]): g._die(u, None)
+        g.unrest[i] = 1.0; g.integ[i] = 0.1
+        for _ in range(48): g.step()
+        assert g.owner[i] == a
+
+
 def test_uneven_calendar():
     from ridgeline import ages as A, society
     try:

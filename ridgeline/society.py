@@ -51,6 +51,7 @@ def init(g):
             if raw[i] > 0: g.pop[i] = g.pop1[i] = raw[i] * k; g.pop0[i] = g.pop[i] * 1.5 * fert_eff(P[i], last) / getattr(P[i], "fert", 1.0)
     for i in range(sea0):
         if g.owner[i] >= 0: g.core[i] = g.owner[i]
+    g.home = list(g.core)                                    # v18: whose homeland a province was in the year 0 (see Game.restore)
     for i in range(sea0):
         if g.owner[i] >= 0: g.players[g.owner[i]].pop += g.pop[i]
 
@@ -179,6 +180,13 @@ def day(g):
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
     for i, o in revolts:
         if own[i] != o or any(u.owner == o and u.type != "rec" for u in pos[i]): continue
+        h = g.home[i] if getattr(g, "home", None) else -1        # v18: a rising in the old homeland of another realm is that realm's: it comes back, or the province goes home
+        if h >= 0 and h != o and not g.players[h].alive and g.restore(h, i, o, o):
+            pop[i] *= 1.0 - D.POP_REVOLT; continue
+        if h >= 0 and h != o and g.players[h].alive and any(own[b] == h for b in P[i].nbrs):
+            g._set_owner(i, h); pop[i] *= 1.0 - D.POP_REVOLT; g.land_lost(o, i, "rising", h)
+            g.event(o, "revolt", "P%d has risen and gone back to P%d (%s)" % (i, h, g.players[h].faction), key="revolt%d" % i, gap=24)
+            g.event(h, "news", "P%d, old land of yours, has risen against P%d and joined you" % (i, o), key="back%d" % i, gap=24); continue
         g._set_owner(i, -1); g.local[i] = g.local0[i] * D.REVOLT_MILITIA; pop[i] *= 1.0 - D.POP_REVOLT
         g.land_lost(o, i, "rising")
         g.event(o, "revolt", "P%d has risen and thrown off your rule" % i, key="revolt%d" % i, gap=24)
