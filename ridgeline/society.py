@@ -178,6 +178,10 @@ def day(g):
             soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y; soc_mp[i] = g_ ** em * wm * f * fe ** D.FERT_MP
         p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
+    if getattr(g, "home", None):
+        for p in g.players:
+            if p.alive and p.realm["over"] >= D.SPLIT_OVER: breakaway(g, p)
+            else: p._split_y = A.year_f(g.tick)
     for i, o in revolts:
         if own[i] != o or sum(1 for u in pos[i] if u.owner == o and u.type != "rec") >= need(g, i, g.players[o], integ[i], pop[i]): continue
         h = g.home[i] if getattr(g, "home", None) else -1        # v18: a rising in the old homeland of another realm is that realm's: it comes back, or the province goes home
@@ -192,6 +196,38 @@ def day(g):
         g.event(o, "revolt", "P%d has risen and thrown off your rule" % i, key="revolt%d" % i, gap=24)
         for b in P[i].nbrs:
             if b < sea0 and own[b] == o and integ[b] < 1.0: unrest[b] = min(0.99, unrest[b] + D.REVOLT_SPREAD)
+
+
+def breakaway(g, p):
+    """v20 (D.SPLIT_OVER): once a generation a realm far beyond what it can administer loses the most distant fallen homeland it holds: that realm comes back."""
+    y = A.year_f(g.tick); y0 = getattr(p, "_split_y", None)
+    if y0 is None: p._split_y = y; return False
+    if y - y0 < D.SPLIT_YEARS: return False
+    p._split_y = y
+    hops = g.hops[p.id] if p.id < len(g.hops) and g.hops[p.id] else {}; home = g.home; sea0 = g.sea0; pos = g.pos
+    thin = lambda i: sum(1 for u in pos[i] if u.type != "rec") < D.SPLIT_HOLD and not any(u.owner != p.id and u.type != "rec" for u in pos[i])
+    far = {}
+    for i in g.owned[p.id]:
+        if i >= sea0 or i == p.capital or i in p.depots: continue
+        h = home[i]
+        if h < 0 or h == p.id or g.players[h].alive or not thin(i): continue
+        d = hops.get(i, 999)
+        if h not in far or (d, -i) > far[h][0]: far[h] = ((d, -i), i)
+    if not far: return False
+    h, (key, seat) = max(far.items(), key=lambda kv: (kv[1][0], -kv[0]))
+    seen = {seat}; todo = [seat]; got = [seat]                  # the thinly held homeland joined to the seat goes over with its garrisons
+    while todo and len(got) < D.RESTORE_MAX:
+        a = todo.pop(0)
+        for b in g.provs[a].nbrs:
+            if b in seen or b >= sea0 or home[b] != h or g.owner[b] != p.id or b == p.capital or b in p.depots: continue
+            seen.add(b)
+            if thin(b): got.append(b); todo.append(b)
+    for b in got:
+        for u in list(pos[b]):
+            if u.owner == p.id and u.type != "rec": g._die(u, None, quiet=True)
+    if not g.restore(h, seat, p.id, p.id): return False
+    g.event(p.id, "revolt", "your realm is too large to hold together (overreach %.1f): the governors of the old land of %s have made themselves its kings, and the garrisons there went with them" % (p.realm["over"], g.players[h].faction))
+    return True
 
 
 def need(g, i, p, ig=None, people=None):

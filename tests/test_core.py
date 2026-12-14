@@ -873,6 +873,22 @@ def test_v19_age_of_nations():
         own = sorted(g.owned[b] - set(hp))[0]; g.integ[own] = 0.1; assert SOC.need(g, own, q) == 1   # its own homeland
 
 
+def test_v20_realm_too_large_breaks():
+    from ridgeline import ages as A, society as SOC
+    g = Game("world", seed=1); a, b = 26, 25; p = g.players[a]; q = g.players[b]; hp = sorted(g.owned[a])
+    for i in hp: g._set_owner(i, b)
+    p._fell_to = b; g._check_end(); assert not p.alive
+    for i in hp:
+        for u in list(g.pos[i]): g._die(u, None)
+    q.realm["over"] = 0.5; q._split_y = A.year_f(g.tick) - 31
+    assert not (q.realm["over"] >= D.SPLIT_OVER)                                   # within what it can hold: nothing happens (society.day only calls breakaway past the limit)
+    q.realm["over"] = 2.0; q._split_y = A.year_f(g.tick) - 5
+    assert not SOC.breakaway(g, q) and not p.alive                                  # not yet a generation
+    q._split_y = A.year_f(g.tick) - 31
+    assert SOC.breakaway(g, q) and p.alive and len(g.owned[a]) >= 30 and g.war(a, b)
+    assert not SOC.breakaway(g, q)                                                  # and then not again for a generation
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)
