@@ -59,6 +59,20 @@ Rules v13 and v14 (in the repository now):
 
 That war (generation 9 policies, written before these rules): 974 real assaults, 403 won, four factions eliminated, 23 in the space age, still no ships or aircraft.
 
+Rules v15 to v21 (in the repository now). Each change answers something a finished war showed to be far from history, and each names its source in the code comments:
+
+- **v15, people and slow expansion.** Population is simulated and shown; six areas of population policy. New land integrates over about 60 years, each age has a governable size beyond which income falls and provinces rise, and a fallen nation yields only what the victor occupies.
+- **v16, land and pace of knowledge.** Provinces carry a historical fertility (river plains 2.2, bush 0.25; thin land opens with the owner's age). Every faction starts with 40 provinces. Discoveries take generations, a new age needs 60% of the previous one, development is capped per age, and there is an open market for goods.
+- **v17, calibrated to published history.** Year-1 and year-2000 people per region follow Maddison's tables, and growth is fitted to the world curve. Coastal provinces earn sea trade that pirates halve unless warships guard the harbours. One discovery is researched at a time.
+- **v18, successor states.** Provinces that rise can restore a fallen nation, and pacts last at most 30 years.
+- **v19, the age of nations.** From the ruler's industrial age a foreign homeland that is not yet integrated needs a garrison in proportion to its people, not one unit (Gellner 1983, Quinlivan 1995). Practices of feeding and healing travel between peoples faster than the discoveries themselves.
+- **v20, a realm too large breaks.** A faction held beyond its governable size for 30 years loses a region, which becomes a state of its own.
+- **v21, ideas whose time has come.** A discovery that is long overdue by the calendar is researched up to six times faster (Ogburn and Thomas 1922, Merton 1961 on multiple discovery), so a slow leader no longer holds the whole world back.
+
+A default front-line behaviour (weights toward factions at war, reserves that follow the border) is built into the `front` order; agents may override it. Information that agents asked for is offered as optional tools during rewrites (`tools/info_mcp.py`), not pushed into prompts.
+
+The current series of ten 2,000-year wars with check-ins is recorded in `results/2026-12-14_10games/record.html`.
+
 Earlier findings are kept in the Korean README: why fronts were static, why agents stopped attacking once pacts existed, and what was changed each time.
 
 ## Quick start
