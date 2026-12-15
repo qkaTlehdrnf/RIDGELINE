@@ -59,7 +59,7 @@ Rules v13 and v14 (in the repository now):
 
 That war (generation 9 policies, written before these rules): 974 real assaults, 403 won, four factions eliminated, 23 in the space age, still no ships or aircraft.
 
-Rules v15 to v21 (in the repository now). Each change answers something a finished war showed to be far from history, and each names its source in the code comments:
+Rules v15 to v23 (in the repository now). Each change answers something a finished war showed to be far from history, and each names its source in the code comments:
 
 - **v15, people and slow expansion.** Population is simulated and shown; six areas of population policy. New land integrates over about 60 years, each age has a governable size beyond which income falls and provinces rise, and a fallen nation yields only what the victor occupies.
 - **v16, land and pace of knowledge.** Provinces carry a historical fertility (river plains 2.2, bush 0.25; thin land opens with the owner's age). Every faction starts with 40 provinces. Discoveries take generations, a new age needs 60% of the previous one, development is capped per age, and there is an open market for goods.
@@ -68,6 +68,8 @@ Rules v15 to v21 (in the repository now). Each change answers something a finish
 - **v19, the age of nations.** From the ruler's industrial age a foreign homeland that is not yet integrated needs a garrison in proportion to its people, not one unit (Gellner 1983, Quinlivan 1995). Practices of feeding and healing travel between peoples faster than the discoveries themselves.
 - **v20, a realm too large breaks.** A faction held beyond its governable size for 30 years loses a region, which becomes a state of its own.
 - **v21, ideas whose time has come.** A discovery that is long overdue by the calendar is researched up to six times faster (Ogburn and Thomas 1922, Merton 1961 on multiple discovery), so a slow leader no longer holds the whole world back.
+- **v22, the few do not absorb the many.** Conquered homeland of another people integrates only as fast as the ruler's own people stand to the people ruled (Yuan China to 1368, Elliott 2001 on the Qing, Lieberman 2003, British India); credit growth from banking is slower (Maddison).
+- **v23, the tournament (off by default, `RL_TOURN=0.5`).** Military discoveries go faster while a faction is at war with a peer of similar strength (Hoffman 2015, Tilly 1990). The briefing states the mechanic only; it does not tell anyone to fight.
 
 A default front-line behaviour (weights toward factions at war, reserves that follow the border) is built into the `front` order; agents may override it. Information that agents asked for is offered as optional tools during rewrites (`tools/info_mcp.py`), not pushed into prompts.
 
