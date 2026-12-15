@@ -190,10 +190,20 @@ def daily(game):
                 if r[0] in TREE: r[2] = r[2] * old / pc
 
 
+RIPE_YEARS = 40.0; RIPE_MAX = 6.0                          # v21: an idea whose time has come. Once the age a discovery belongs to is over in our own history (ERA_YEAR of the age after it), it is worked out faster by 1/RIPE_YEARS for every year since, up to RIPE_MAX times: the tools, the mathematics and the travellers' tales it rests on are by then everywhere (Ogburn & Thomas 1922 list 148 inventions made independently by several people at once; Merton 1961 on multiples; Kremer 1993). Games 3 and 4 of the ten-game run: the leader came to gunpowder in 1419 and 1331 and to industry in 1831 and 1858, and then nobody at all left the industrial age by 2000 (game 2, where the leader had industry by 1748, reached space in 1974): a late start was never made up, though late starters in history (Germany, Japan, Russia) closed such gaps within decades
+
+
+def ripe(name, tick):
+    """How many times faster this discovery is worked out because its time has long come (1.0 until the age it belongs to is over in our own history)."""
+    e = TREE[name][0]
+    if e + 1 >= len(ERA_YEAR): return 1.0
+    return max(1.0, min(RIPE_MAX, 1.0 + (year_f(tick) - ERA_YEAR[e + 1]) / RIPE_YEARS))
+
+
 def hours(p, name, tick=0):
     """Hours the discovery still takes this faction: what has seeped in from abroad need not be worked out again.
     On an uneven calendar a discovery takes the same number of YEARS whenever it is begun."""
-    return max(6, int(round(HOURS[TREE[name][0]] * (1.0 - seeped(p, name)) / pace(tick))))
+    return max(6, int(round(HOURS[TREE[name][0]] * (1.0 - seeped(p, name)) / pace(tick) / ripe(name, tick))))
 
 
 def cost(game, pid, name):

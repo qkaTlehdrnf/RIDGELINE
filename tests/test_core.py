@@ -873,6 +873,17 @@ def test_v19_age_of_nations():
         own = sorted(g.owned[b] - set(hp))[0]; g.integ[own] = 0.1; assert SOC.need(g, own, q) == 1   # its own homeland
 
 
+def test_v21_ripe_ideas():
+    from ridgeline import ages as A
+    name = next(n for n, v in A.TREE.items() if v[0] == 3)
+    e1 = A.tick_of(1890); e2 = A.tick_of(1980)
+    assert A.ripe(name, e1) == 1.0
+    assert abs(A.ripe(name, e2) - 3.0) < 0.1
+    assert A.ripe(next(n for n, v in A.TREE.items() if v[0] == 0), A.tick_of(1500)) == A.RIPE_MAX
+    last = next(n for n, v in A.TREE.items() if v[0] == len(A.ERAS) - 1)
+    assert A.ripe(last, A.tick_of(1999)) == 1.0
+
+
 def test_v20_realm_too_large_breaks():
     from ridgeline import ages as A, society as SOC
     g = Game("world", seed=1); a, b = 26, 25; p = g.players[a]; q = g.players[b]; hp = sorted(g.owned[a])
