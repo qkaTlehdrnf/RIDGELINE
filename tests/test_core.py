@@ -900,6 +900,20 @@ def test_v20_realm_too_large_breaks():
     assert not SOC.breakaway(g, q)                                                  # and then not again for a generation
 
 
+def test_v22_few_do_not_absorb_the_many():
+    from ridgeline import society as SOC
+    g = Game("world", seed=1); a, b = 26, 25; q = g.players[b]; hp = sorted(g.owned[a])
+    for i in hp: g._set_owner(i, b)
+    assert all(g.integ[i] < 1.0 for i in hp)
+    for i in hp: g.pop[i] *= 50.0                                                   # a small people over a very large one
+    before = [g.integ[i] for i in hp]; g.tick += 24; SOC.day(g); slow = max(g.integ[i] - x for i, x in zip(hp, before))
+    assert q.realm["assim"] < 0.2 and SOC.view(g, b)["assim"] == q.realm["assim"]
+    for i in hp: g.pop[i] /= 5000.0                                                 # ... and over a small one
+    before = [g.integ[i] for i in hp]; g.tick += 24; SOC.day(g); fast = max(g.integ[i] - x for i, x in zip(hp, before))
+    assert q.realm["assim"] == 1.0 and fast > 4 * slow > 0
+    assert D.POP_R + D.POP_R_TECH["crop_rotation"] + D.POP_R_TECH["banking"] < 0.0046   # Maddison: under 0.46% a year before 1820
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)

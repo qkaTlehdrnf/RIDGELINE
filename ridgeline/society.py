@@ -146,6 +146,13 @@ def day(g):
         city_r = mult(p, "city_births") if not has(p, "sanitation") else mult(p, "city_births_clean")
         wy = mult(p, "res"); wm = mult(p, "mp"); icm = mult(p, "integ"); urm = mult(p, "unrest"); capd = mult(p, "cap_dev"); capr = mult(p, "cap_rural")
         hops = g.hops[p.id] if p.id < len(g.hops) and g.hops[p.id] else {}; sup = p.supplied; reach = D.REACH[era]
+        home = getattr(g, "home", None); mine = 0.0; theirs = 0.0                 # v22 (D.ASSIM): the few do not absorb the many
+        if home:
+            for i in owned:
+                if i >= sea0: continue
+                if home[i] >= 0 and home[i] != p.id and integ[i] < 1.0: theirs += pop[i]
+                else: mine += pop[i]
+        assim = min(1.0, mine / (D.ASSIM * theirs)) if theirs > 0 else 1.0; p.realm["assim"] = round(assim, 3)
         tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if not has(p, D.FEVER_CURE) else 1.0; wild = D.WILD_REMOTE[era]
         for i in sorted(owned):
             if i >= sea0: continue
@@ -165,7 +172,7 @@ def day(g):
             ds = min(1.0, hops.get(i, reach) / reach * (wild if (P[i].biome or i in jungle) else 1.0)) if i in sup else 1.0
             ig = integ[i]; nd = need(g, i, p, ig, x); held = (any(u.owner == p.id and u.type != "rec" for u in pos[i]) if nd <= 1 else sum(1 for u in pos[i] if u.owner == p.id and u.type != "rec") >= nd)
             if ig < 1.0 and i not in fought:
-                ig = integ[i] = min(1.0, ig + dt / D.INTEG_YEARS * icm / (1.0 + over) * (1.0 - 0.5 * ds))
+                ig = integ[i] = min(1.0, ig + dt / D.INTEG_YEARS * icm / (1.0 + over) * (1.0 - 0.5 * ds) * (assim if home and home[i] >= 0 and home[i] != p.id else 1.0))
                 if ig >= 1.0: g.core[i] = p.id
             if i != p.capital:
                 if held: unrest[i] = max(0.0, unrest[i] - dt / D.UNREST_CALM)
@@ -250,5 +257,5 @@ def view(g, pid):
     return dict(people=int(p.pop * 1000), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy),
                 phase={ax: round(p.policy_w[ax], 2) for ax in AXES if p.policy_w[ax] < 1.0},
                 can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or yn - A.year_f(p.policy_t[ax]) >= D.POLICY_LOCK},
-                health_cost=round(p.health_cost, 1), provinces=n, admin=p.realm["admin"], over=p.realm["over"],
+                health_cost=round(p.health_cost, 1), provinces=n, admin=p.realm["admin"], over=p.realm["over"], assim=p.realm.get("assim", 1.0),
                 integrated=sum(1 for i in own if g.integ[i] >= 1.0), restless=sorted(((round(g.unrest[i], 2), i) for i in own if g.unrest[i] >= 0.5), reverse=True)[:12])
