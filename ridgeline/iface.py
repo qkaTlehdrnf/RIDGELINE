@@ -445,6 +445,10 @@ class Session:
             L.append("A REALM TOO LARGE BREAKS: while your overreach (api.people['over']) is %g or more, that is while you hold at least %g times the provinces your age can administer, once every %d years the fallen realm "
                      "whose old homeland lies farthest from your depots comes back in that homeland (as under A FALLEN REALM CAN COME BACK), at war with you: its governors make themselves kings. Homeland provinces where %d or more of your units stand stay with you; "
                      "thinner garrisons go over and are lost. Depots raise what you can administer, a later age raises it more, and land you give up or never take does not count." % (D.SPLIT_OVER, D.SPLIT_OVER + 1, D.SPLIT_YEARS, D.SPLIT_HOLD))
+            if A.TOURN > 0:
+                L.append("THE TOURNAMENT: on any day your units fight those of another faction whose income is at least %d%% of yours, your ARMS stand at 1; in peace they fall back to 0 over %d years "
+                         "(fighting free peoples, rebels or a far poorer faction does not count). A discovery that opens a model of unit is worked out (1 + %g x arms) times as fast; other discoveries are not affected. "
+                         "api.budget['arms'] is the value now." % (round(A.TOURN_PEER * 100), A.TOURN_YEARS, A.TOURN))
             L.append("THE FEW DO NOT ABSORB THE MANY: land that was another realm's homeland in the year 0 becomes yours (integrates) at full speed only while your own people, "
                      "those of your homeland and of land already integrated, number at least %g times the homeland people you rule that are not yet integrated. With fewer, integration there slows in proportion "
                      "(own people / (%g x those people)); api.people['assim'] is the factor now (1 = full speed). Land of free peoples and land won a piece at a time by a larger people is not slowed." % (D.ASSIM, D.ASSIM))
@@ -500,7 +504,7 @@ class Session:
                     earned=round(p.earned), spent={k: round(v) for k, v in p.spent.items()}, upkeep_by_kind={k: round(v, 1) for k, v in sorted(kinds.items())},
                     units=len(g.punits[p.id]), in_training=len(p.queue), res_in_training=tied,
                     upkeep_in_training=round(upq, 1), net_after_training=round(net - upq, 1), upkeep_per_unit={c: round(st["upkeep"], 3) for c, st in sorted(p.stats.items())}, research=[r[0] for r in p.research],
-                    research_speed=round(getattr(p, "rspeed", 1.0), 2), traded={k: round(v) for k, v in p.trade.items()}, sea_trade={k: (round(v, 3) if isinstance(v, float) else v) for k, v in p.__dict__.get("sea_trade", {}).items() if k != "open"}, stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
+                    research_speed=round(getattr(p, "rspeed", 1.0), 2), arms=round(getattr(p, "arms", 0.0), 2), traded={k: round(v) for k, v in p.trade.items()}, sea_trade={k: (round(v, 3) if isinstance(v, float) else v) for k, v in p.__dict__.get("sea_trade", {}).items() if k != "open"}, stock=dict(p.bank), income_by=dict(p.inc), fuel_per_day=round(p.fuel, 2), open_discoveries=tree)
 
     def sea_view(self, around=None, steps=3):
         g, p = self.g, self.p; rz = g.searange[p.id]; blk = g.blockade[p.id]; out = {}

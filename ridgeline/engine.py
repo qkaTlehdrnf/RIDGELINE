@@ -1138,7 +1138,7 @@ class Game:
             elif p.nofuel and b["oil"] > p.fuel: p.nofuel = False
             if p.depot_build or len(p.depots) > 1: self._depots(p)
             for r in list(p.research):
-                r[2] -= getattr(p, "rspeed", 1.0) if r[0] in A.TREE else 1
+                r[2] -= getattr(p, "rspeed", 1.0) * (1.0 + A.TOURN * getattr(p, "arms", 0.0) if A.military(r[0]) else 1.0) if r[0] in A.TREE else 1
                 if r[2] <= 0: p.research.remove(r); self._finish_research(p, r[0], r[1])
             for q in list(p.queue):
                 q[2] -= 1

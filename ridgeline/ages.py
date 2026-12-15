@@ -23,6 +23,7 @@ QUALITY = (0.85, 1.20)                                     # HIDDEN factor per f
 # v16: a discovery takes YEARS, set so that a faction of ordinary weight among those it knows, working its two slots without a break, comes to each age
 # about when our own history did (medieval ~600, gunpowder ~1400, industrial ~1780, great war ~1900, modern ~1940, space ~1960). Before, the whole tree took ~700 years.
 YEARS = (69.0, 304.0, 145.0, 35.0, 11.0, 0.65, 10.4)   # (2026-12-14: with (84, 283, 123, 29, 7.3, 1.5) the gen 17 intervention war and game 1 of the ten-game run agreed: leader at medieval 612/605, gunpowder 1354/1355, industrial 1756/1732, great-war 1873/1845, modern 1903/1875, space 1937/1911, so each figure was scaled by aimed interval / interval seen) (check wars 5, 7, 8: the leader took 520 years, not 460, from gunpowder to industry and 25, not 15, from modern to space, so those two were shortened from 140 and 2.6) v17: one discovery at a time (D.DISC_SLOTS), and it is the leading faction (SPEED_MAX) that comes to each age when history did; the others follow by what seeps in. Dates aimed at: medieval 500, gunpowder 1300, industrial 1760, great-war 1900, modern 1945, space 1960 (the gen 16 war with the earlier figures had the first industrial age in 1372 and space in 1612; with (130, 208, 120, 30, 9.75, 3.3) the first medieval age came in 656, gunpowder 1356, industrial 1755, and nobody left the industrial age by 2000 because policies finish nearly every discovery of an age before the next, so the later ages are counted on about eight discoveries each, not six; with (100, 238, 120, 23, 7.3, 2.6) and the faster SEEP_AGE the leader came to medieval 597, gunpowder 1269, industrial 1665, great-war 1777, modern 1825, space 1851, so the middle ages were lengthened)
+TOURN = float(__import__('os').environ.get('RL_TOURN', '0')); TOURN_YEARS = 20.0; TOURN_PEER = 0.5      # v23, the tournament (an experiment, off unless the environment variable RL_TOURN gives the bonus, 0.5 in game 9 of the ten-game series): on a day a faction's units fight those of another faction whose income is at least TOURN_PEER of its own, its ARMS are at 1; they fall back to 0 over TOURN_YEARS of peace. Discoveries that open a model of unit are worked out (1 + TOURN x arms) times as fast. Hoffman 2015 (Why Did Europe Conquer the World?): gunpowder weapons improved fastest where rulers of like size fought each other without pause and learned by doing (western Europe 1400-1800: productivity of arms +1-2% a year), not where one empire faced only nomads or rebels (Qing, Mughal, Ottoman after 1700); Tilly 1990 (Coercion, Capital and European States)
 SPEED_MIN = 0.7; SPEED_MAX = 1.3                           # ... and faster or slower with your people and income against the factions you have met (see speed)
 HOURS = tuple(int(round(y * CAL_HOURS / CAL_YEARS)) for y in YEARS)                # research time of a discovery of that age, in hours of an even calendar
 COST = (200, 450, 800, 1400, 2100, 3000, 4500)             # its res cost ...
@@ -185,6 +186,12 @@ def daily(game):
     for p in game.players:
         if not p.alive: continue
         p.rspeed = speed(game, p)
+        dy = year_f(game.tick) - year_f(max(0, game.tick - 24)); arms = max(0.0, getattr(p, "arms", 0.0) - dy / TOURN_YEARS)
+        for prov, b in game.battles.items():
+            o = game.owner[prov]; q = b.get("side", -1)
+            if o < 0 or q < 0 or o == q or p.id not in (o, q): continue
+            if game.players[q if o == p.id else o].income >= TOURN_PEER * p.income: arms = 1.0; break
+        p.arms = arms
         if old != pc:
             for r in p.research:
                 if r[0] in TREE: r[2] = r[2] * old / pc
@@ -198,6 +205,11 @@ def ripe(name, tick):
     e = TREE[name][0]
     if e + 1 >= len(ERA_YEAR): return 1.0
     return max(1.0, min(RIPE_MAX, 1.0 + (year_f(tick) - ERA_YEAR[e + 1]) / RIPE_YEARS))
+
+
+def military(name):
+    """A discovery that opens a model of unit (v23: these go faster for a faction under arms)."""
+    return name in TREE and bool(TREE[name][2])
 
 
 def hours(p, name, tick=0):

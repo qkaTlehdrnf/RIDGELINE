@@ -914,6 +914,17 @@ def test_v22_few_do_not_absorb_the_many():
     assert D.POP_R + D.POP_R_TECH["crop_rotation"] + D.POP_R_TECH["banking"] < 0.0046   # Maddison: under 0.46% a year before 1820
 
 
+def test_v23_tournament():
+    from ridgeline import ages as A
+    g = Game("world", seed=1); a, b = 26, 25; p = g.players[a]; q = g.players[b]; assert A.TOURN == 0.0 or __import__("os").environ.get("RL_TOURN")   # off unless asked for
+    assert A.military("pikes_crossbows") and not A.military("crop_rotation")
+    A.daily(g); assert p.arms == 0.0
+    prov = sorted(g.owned[b])[0]; p.income = 100.0; q.income = 60.0
+    g.battles = {prov: dict(att=[], frm=[], side=a)}; A.daily(g); assert p.arms == 1.0 and q.arms == 1.0
+    g.battles = {}; g.tick += 24 * 30; A.daily(g); assert 0.0 <= p.arms < 1.0
+    p.arms = 0.0; q.income = 10.0; g.battles = {prov: dict(att=[], frm=[], side=a)}; A.daily(g); assert p.arms == 0.0 and q.arms == 1.0   # a far poorer foe teaches nothing
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)
