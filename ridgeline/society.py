@@ -150,7 +150,7 @@ def day(g):
         if home:
             for i in owned:
                 if i >= sea0: continue
-                if home[i] >= 0 and home[i] != p.id and integ[i] < 1.0: theirs += pop[i]
+                if (home[i] != p.id if D.PEOPLES else home[i] >= 0 and home[i] != p.id) and integ[i] < 1.0: theirs += pop[i]      # v24 (D.PEOPLES): free peoples' land counts too
                 else: mine += pop[i]
         assim = min(1.0, mine / (D.ASSIM * theirs)) if theirs > 0 else 1.0; p.realm["assim"] = round(assim, 3)
         tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if not has(p, D.FEVER_CURE) else 1.0; wild = D.WILD_REMOTE[era]
@@ -172,7 +172,7 @@ def day(g):
             ds = min(1.0, hops.get(i, reach) / reach * (wild if (P[i].biome or i in jungle) else 1.0)) if i in sup else 1.0
             ig = integ[i]; nd = need(g, i, p, ig, x); held = (any(u.owner == p.id and u.type != "rec" for u in pos[i]) if nd <= 1 else sum(1 for u in pos[i] if u.owner == p.id and u.type != "rec") >= nd)
             if ig < 1.0 and i not in fought:
-                ig = integ[i] = min(1.0, ig + dt / D.INTEG_YEARS * icm / (1.0 + over) * (1.0 - 0.5 * ds) * (assim if home and home[i] >= 0 and home[i] != p.id else 1.0))
+                ig = integ[i] = min(1.0, ig + dt / D.INTEG_YEARS * icm / (1.0 + over) * (1.0 - 0.5 * ds) * (assim if home and home[i] != p.id and (D.PEOPLES or home[i] >= 0) else 1.0))
                 if ig >= 1.0: g.core[i] = p.id
             if i != p.capital:
                 if held: unrest[i] = max(0.0, unrest[i] - dt / D.UNREST_CALM)
@@ -240,10 +240,11 @@ def breakaway(g, p):
 def need(g, i, p, ig=None, people=None):
     """Units (other than scouts) it takes to hold province i down for faction p: 1, or in the age of nations (D.NATION_POP) more by its people
     where the land was another realm's homeland and is not yet integrated."""
-    k = D.NATION_POP[min(A.era_of(p), len(D.NATION_POP) - 1)] if g.ages else 0
+    T = D.NATION_POP24 if D.PEOPLES else D.NATION_POP
+    k = T[min(A.era_of(p), len(T) - 1)] if g.ages else 0
     if not k: return 1
     h = g.home[i] if getattr(g, "home", None) else -1
-    if h < 0 or h == p.id: return 1
+    if h == p.id or (h < 0 and not (D.PEOPLES and getattr(g, "home", None))): return 1
     if (g.integ[i] if ig is None else ig) >= 1.0: return 1
     return 1 + int((g.pop[i] if people is None else people) / k)
 
