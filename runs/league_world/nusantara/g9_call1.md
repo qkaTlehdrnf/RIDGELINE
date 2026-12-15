@@ -1,0 +1,707 @@
+The treasury is empty, net income is -53 a day, and we hold 995 units for 7 provinces, so upkeep is what is killing us, not combat. v19 sheds units every six hours while net income is negative: interior units first, old models first, with a garrison kept in every province and a 150-unit floor. Recruiting needs net above +20 and res of 600; refits need net above +10. Surplus steel, oil, coal, rubber and rare is sold for res, buying is dropped, and research and offensives wait for a surplus. Idle front units expand into free land, rear units garrison their provinces, and waves are limited to one at a stricter ratio.
+
+```python
+# Nusantara standing orders, v19.
+# v19 (year-300 check-in): the treasury was empty with net -53 a day, 995 units
+# for 7 provinces, and units surrendering. Upkeep comes first: units are shed
+# while net income is negative (interior and old models first, every province
+# keeps a garrison), recruiting and refits wait for a clear surplus, surplus
+# strategic stock is sold for res, and offensives need a surplus too.
+
+BASE_MIX = [
+    ("inf", 0.28), ("grn", 0.05), ("cav", 0.05), ("mtn", 0.04),
+    ("art", 0.10), ("eng", 0.06), ("atg", 0.05), ("mot", 0.07),
+    ("arm", 0.10), ("mec", 0.05), ("hvt", 0.03), ("mil", 0.04),
+    ("rkt", 0.02),
+]
+
+HEAVY_MIX = [
+    ("inf", 0.24), ("grn", 0.05), ("cav", 0.03), ("mtn", 0.04),
+    ("art", 0.13), ("eng", 0.06), ("atg", 0.07), ("mot", 0.10),
+    ("arm", 0.13), ("mec", 0.06), ("hvt", 0.05), ("rkt", 0.03),
+]
+
+EXPAND_MIX = [("inf", 0.45), ("mil", 0.35), ("cav", 0.10), ("eng", 0.10)]
+
+DISC_ORDER = [
+    "iron_working", "horse_riding", "roads", "irrigation", "siege_engines",
+    "masonry", "pikes_crossbows", "stirrup", "crop_rotation", "galleys",
+    "hillmen", "trebuchet", "castles", "sailing", "gunpowder", "matchlock",
+    "banking", "dragoons", "grenadiers", "steam_power", "railways",
+    "vaccination", "sanitation", "public_schooling", "rifling", "steel_guns",
+    "field_engineering", "fertiliser", "combustion", "machine_guns", "tanks",
+    "anti_tank_guns", "heavy_artillery", "flight", "submarines", "ironclads",
+    "navigation", "ships_of_the_line", "dreadnoughts", "bombers",
+    "mechanisation", "heavy_armour", "rocket_artillery", "assault_rifles",
+    "antibiotics", "green_revolution", "contraception", "carriers",
+    "jet_engines", "rocketry", "ballistic_missiles", "satellites",
+    "guided_weapons", "composite_armour",
+]
+
+RESEARCH = [
+    "farming", "mining", "drilling", "logistics", "medicine",
+    "inf.protection", "arm.protection", "mec.protection", "drill",
+    "arm.weapons", "art.weapons", "mot.mobility", "conscription",
+    "mot.weapons", "inf.weapons", "refining", "industry", "discipline",
+    "staffwork", "fieldworks", "atg.weapons", "inf.mobility", "arm.mobility",
+]
+
+TERR_DEF = [("mountain", 2.0), ("hill", 1.5), ("forest", 1.25), ("plain", 1.0)]
+
+SELL_KEEP = {"steel": 100, "oil": 80, "coal": 40, "rubber": 40, "rare": 0}
+SELL_LOTS = 800
+
+MAX_WAVES = 1
+WAVE_CAP = 12
+MIN_READY = 60
+MIN_BONUS = 15
+PREP_MIN_H = 12
+PREP_ABORT_H = 40
+MIN_RATIO = 2.0
+MAX_FORT = 2
+REFIT_RESERVE = 600
+DEPOT_LOAD = 30
+DEPOT_MIN_RES = 400
+MAX_DEPOTS = 3
+ECON_RESERVE = 300
+UPKEEP_LIMIT = 0.7
+RECRUIT_NET = 20
+RECRUIT_RES = 600
+ARMY_CAP = 1200
+SHED_PER_TICK = 80
+SHED_RATE = 2.0
+ARMY_FLOOR = 150
+REST_RDY = 35
+FRONT_MAX = 4
+
+
+def _count(api, name, n=1):
+    try:
+        api.count(name, n)
+    except Exception:
+        pass
+
+
+def _sel(ids):
+    return ",".join(str(i) for i in ids)
+
+
+def _bonus(u):
+    b = float(u.get("bonus", 0) or 0)
+    if b <= 2.0:
+        b *= 100.0
+    return b
+
+
+def _is_land(u):
+    return u.get("dom", 0) == 0 and not u.get("at_sea")
+
+
+def _num(x):
+    if isinstance(x, (list, tuple, dict)):
+        return len(x)
+    try:
+        return float(x or 0)
+    except Exception:
+        return 0
+
+
+def _front_stress(api):
+    try:
+        a = api.army(1) or {}
+    except Exception:
+        return 0, 100
+    fr = a.get("front", {}) or {}
+    tot = a.get("totals", {}) or {}
+    empty = _num(fr.get("stock_empty", 0))
+    rdy = _num(a.get("rdy", tot.get("rdy", 100)))
+    return empty, rdy
+
+
+def _neighbour_factions(api):
+    nb = set()
+    for p, pv in api.provs.items():
+        if pv.get("owner") != "me":
+            continue
+        for n in pv.get("nbrs", []):
+            f = api.owner_name.get(n)
+            if f:
+                nb.add(f)
+    return nb
+
+
+def _can_pay(api, give):
+    for k, v in give.items():
+        if k == "res":
+            if api.res < v:
+                return False
+        elif k == "mp":
+            if api.mp < v:
+                return False
+        elif api.stock.get(k, 0) < v:
+            return False
+    return True
+
+
+def _diplomacy(api, mem):
+    nb = _neighbour_factions(api)
+    for o in list(api.offers_in):
+        kind = o.get("kind")
+        frm = o.get("frm")
+        if kind == "pact":
+            hrs = o.get("hours")
+            short = hrs is not None and hrs <= 120
+            if frm not in nb or short:
+                api.cmd("accept %d" % o["id"])
+            else:
+                api.cmd("reject %d" % o["id"])
+            continue
+        give = o.get("you_give", {}) or {}
+        recv = o.get("they_give", {}) or {}
+        cheap = give.get("res", 0) <= 150
+        pays = any(k != "res" for k in recv)
+        if cheap and pays and _can_pay(api, give):
+            api.cmd("accept %d" % o["id"])
+        else:
+            api.cmd("reject %d" % o["id"])
+
+    pt = mem.setdefault("pact_t", {})
+    sent = [o.get("to") for o in api.offers_out]
+    for f in api.met:
+        if f in api.pacts or f in sent or f in nb or f in api.wars:
+            continue
+        if api.t - pt.get(f, -999) < 480:
+            continue
+        pt[f] = api.t
+        api.cmd("offer %s pact" % f)
+
+    acc = set(api.economy.get("access", []) or [])
+    sent_acc = 0
+    for f in api.met:
+        if sent_acc >= 3:
+            break
+        if f in acc or f in api.wars:
+            continue
+        key = "acc_" + str(f)
+        if api.t - mem.get(key, -999) < 240:
+            continue
+        mem[key] = api.t
+        api.cmd("offer %s access" % f)
+        sent_acc += 1
+
+
+def _market(api, mem):
+    if api.t - mem.get("mkt_t", -999) < 6:
+        return
+    mkt = api.market or {}
+    if not mkt:
+        return
+    b = api.budget or {}
+    if (b.get("net", 0) or 0) >= 10 and api.res >= RECRUIT_RES:
+        return
+    sold = False
+    for good in ("steel", "oil", "coal", "rubber", "rare"):
+        have = api.stock.get(good, 0) or 0
+        n = int(min(have - SELL_KEEP[good], SELL_LOTS))
+        if n < 5:
+            continue
+        if api.cmd("sell %s %d" % (good, n)).startswith("ok"):
+            sold = True
+            _count(api, "sell_" + good)
+    if sold:
+        mem["mkt_t"] = api.t
+
+
+def _research(api):
+    b = api.budget or {}
+    if (b.get("net", 0) or 0) < 0:
+        return
+    tree = api.tree or {}
+    disc_busy = any(v.get("status") == "researching" for v in tree.values())
+    slots = len(api.research) + (1 if disc_busy else 0)
+    if slots >= 2:
+        return
+    if not disc_busy:
+        for d in DISC_ORDER:
+            v = tree.get(d)
+            if not v or v.get("status") != "open":
+                continue
+            need = v.get("res_now")
+            if need is None:
+                need = (v.get("cost") or {}).get("res", 0)
+            if api.res >= need + 200:
+                r = api.cmd("research %s" % d)
+                if r.startswith("ok"):
+                    _count(api, "disc_" + d)
+                    slots += 1
+                    break
+                _count(api, "disc_refused")
+    if slots >= 2:
+        return
+    for line in RESEARCH:
+        t = api.tech.get(line)
+        if not t or t.get("status") != "open":
+            continue
+        cost = t.get("cost")
+        if not cost:
+            continue
+        if api.res < cost.get("res", 0) + 300:
+            continue
+        ok = True
+        for k in cost:
+            if k == "res":
+                continue
+            if api.stock.get(k, 0) < cost[k] + 60:
+                ok = False
+                break
+        if not ok:
+            continue
+        r = api.cmd("research %s" % line)
+        if r.startswith("ok"):
+            return
+
+
+def _economy(api, mem):
+    b = api.budget or {}
+    if b.get("days_left") is not None:
+        return
+    if api.res < ECON_RESERVE + 50:
+        return
+    works = set()
+    for w in (api.economy.get("works") or []):
+        if len(w) > 1:
+            works.add(w[1])
+    rich = api.res >= RECRUIT_RES
+    spent = 0
+    for r in api.economy.get("provs", []) or []:
+        if api.res - spent < ECON_RESERVE + 50:
+            break
+        p = r.get("prov")
+        if p is None or p in works:
+            continue
+        if r.get("can_dev") and r.get("dev", 0) + 1 <= r.get("room", 0):
+            c = (r.get("dev_cost") or {}).get("res", 0)
+            if api.res - spent - c < ECON_RESERVE:
+                continue
+            if api.cmd("develop P%d" % p).startswith("ok"):
+                spent += c
+                works.add(p)
+                _count(api, "develop")
+            continue
+        if r.get("can_infra") and r.get("infra", 0) < 3 and rich:
+            c = (r.get("infra_cost") or {}).get("res", 0)
+            if api.cmd("build P%d" % p).startswith("ok"):
+                spent += c
+                works.add(p)
+                _count(api, "build")
+
+
+def _depots(api, mem):
+    if api.res < DEPOT_MIN_RES or len(api.depots) >= MAX_DEPOTS:
+        return
+    if api.t - mem.get("depot_t", -999) < 48:
+        return
+    overloaded = any((d.get("load", 0) or 0) > DEPOT_LOAD for d in api.depots.values())
+    if not overloaded and len(api.depots) >= 1 and api.t % 96 != 0:
+        return
+    border = api.border or {}
+    cdist = api.city_dist or {}
+    best = None
+    bestv = 0
+    for p, pv in api.provs.items():
+        if p in api.depots or p == api.capital:
+            continue
+        if p in border:
+            continue
+        if pv.get("owner") != "me" or not pv.get("supplied"):
+            continue
+        if pv.get("city"):
+            d = cdist.get(p)
+            far = d is None or d >= 3
+            v = 2 + (3 if far else d)
+        else:
+            v = 0.5
+        if v > bestv:
+            best = p
+            bestv = v
+    if best is None:
+        return
+    r = api.cmd("depot P%d 1" % best)
+    if r.startswith("ok"):
+        mem["depot_t"] = api.t
+        _count(api, "depot_opened")
+
+
+def _refit(api):
+    b = api.budget or {}
+    if api.old_units <= 0 or (b.get("net", 0) or 0) < 10:
+        return
+    budget = api.res - REFIT_RESERVE
+    if budget <= 0:
+        return
+    stock = dict(api.stock)
+    by_type = {}
+    n = 0
+    for u in api.units:
+        if n >= 40:
+            break
+        if not u.get("old") or u["type"] == "rec" or not _is_land(u):
+            continue
+        if u.get("path") or u.get("state") != "ready" or u.get("plan", -1) >= 0:
+            continue
+        pv = api.provs.get(u["prov"], {})
+        if pv.get("owner") != "me" or not pv.get("supplied"):
+            continue
+        rc = api.refit_cost.get(u["type"], {})
+        if rc.get("res", 0) > budget:
+            continue
+        if any(stock.get(k, 0) < rc.get(k, 0) for k in ("steel", "oil", "rare")):
+            continue
+        budget -= rc.get("res", 0)
+        for k in ("steel", "oil", "rare"):
+            stock[k] = stock.get(k, 0) - rc.get(k, 0)
+        by_type.setdefault(u["type"], []).append(u["id"])
+        n += 1
+    for typ in by_type:
+        api.cmd("refit %s" % _sel(by_type[typ]))
+        _count(api, "refit_" + typ, len(by_type[typ]))
+
+
+def _shed(api, mem):
+    b = api.budget or {}
+    net = b.get("net", 0) or 0
+    if net >= SHED_RATE and api.res >= ECON_RESERVE:
+        return
+    need = (-net if net < 0 else 0.0) + SHED_RATE
+    if api.res < ECON_RESERVE:
+        need += 3.0
+    if api.res < 60:
+        need += 5.0
+    ub = b.get("upkeep_per_unit") or {}
+    border = api.border or {}
+    waves_ids = set()
+    for w in mem.get("waves", {}).values():
+        waves_ids.update(w["ids"])
+    land = [u for u in api.units if _is_land(u)]
+    left = {}
+    for u in land:
+        left[u["prov"]] = left.get(u["prov"], 0) + 1
+    cand = []
+    for u in land:
+        if u["type"] == "rec" or u["id"] in waves_ids:
+            continue
+        if u.get("path") or u.get("plan", -1) >= 0:
+            continue
+        if u.get("state") not in ("ready", "shaken"):
+            continue
+        fr = 1 if u["prov"] in border else 0
+        cand.append((fr, 0 if u.get("old") else 1, u.get("str", 0),
+                     u["id"], u["prov"], u["type"]))
+    cand.sort()
+    ids = []
+    saved = 0.0
+    for fr, nw, s, uid, p, typ in cand:
+        if len(ids) >= SHED_PER_TICK or saved >= need:
+            break
+        if len(land) - len(ids) <= ARMY_FLOOR:
+            break
+        if left.get(p, 0) <= (3 if fr else 1):
+            continue
+        left[p] -= 1
+        ids.append(uid)
+        saved += ub.get(typ, 0.1) or 0.1
+    if ids:
+        api.cmd("disband %s" % _sel(ids))
+        _count(api, "shed", len(ids))
+
+
+def _mix(api):
+    st = api.stock
+    if api.neutral_border and len(api.neutral_border) > 0:
+        return EXPAND_MIX
+    if st.get("steel", 0) >= 250 and st.get("oil", 0) >= 100:
+        return HEAVY_MIX
+    if api.res >= RECRUIT_RES:
+        return HEAVY_MIX
+    return BASE_MIX
+
+
+def _recruit(api, mem):
+    b = api.budget or {}
+    net = b.get("net", 0) or 0
+    share = b.get("upkeep_share", 0) or 0
+    if net <= RECRUIT_NET or api.res < RECRUIT_RES or share >= UPKEEP_LIMIT:
+        _count(api, "recruit_held_upkeep")
+        return
+    empty, _rdy = _front_stress(api)
+    if len(api.units) >= ARMY_CAP or empty > 0:
+        _count(api, "recruit_held_supply")
+        return
+
+    counts = {}
+    for u in api.units:
+        counts[u["type"]] = counts.get(u["type"], 0) + 1
+    nonrec = sum(v for k, v in counts.items() if k != "rec")
+    res_left = api.res - ECON_RESERVE
+    mp_left = api.mp
+    stock_left = dict(api.stock)
+    mix = _mix(api)
+    for _ in range(2):
+        best = None
+        bestv = -1e9
+        for typ, share_t in mix:
+            if share_t <= 0 or typ not in api.costs:
+                continue
+            c = api.costs[typ]
+            uc = api.unit_costs.get(typ, {})
+            if res_left - c[0] < 0 or mp_left < c[1]:
+                continue
+            if any(stock_left.get(k, 0) < uc.get(k, 0) for k in ("steel", "oil", "rare")):
+                continue
+            deficit = share_t * (nonrec + 1) - counts.get(typ, 0)
+            if deficit > bestv:
+                best = typ
+                bestv = deficit
+        if best is None or bestv < 0:
+            break
+        c = api.costs[best]
+        uc = api.unit_costs.get(best, {})
+        r = api.cmd("recruit %s P%d" % (best, api.capital))
+        if not r.startswith("ok"):
+            _count(api, "recruit_refused")
+            break
+        res_left -= c[0]
+        mp_left -= c[1]
+        for k in ("steel", "oil", "rare"):
+            stock_left[k] = stock_left.get(k, 0) - uc.get(k, 0)
+        counts[best] = counts.get(best, 0) + 1
+        nonrec += 1
+        _count(api, "recruit_" + best)
+
+
+def _rest(api, mem, waves_ids):
+    if api.t - mem.get("rest_t", -999) < 24:
+        return
+    mem["rest_t"] = api.t
+    border = api.border or {}
+    ids = []
+    for u in api.units:
+        if len(ids) >= 200:
+            break
+        if not _is_land(u) or u["type"] == "rec":
+            continue
+        if u["id"] in waves_ids or u.get("path") or u.get("plan", -1) >= 0:
+            continue
+        if u.get("state") != "ready" and u.get("state") != "shaken":
+            continue
+        if u["prov"] not in border:
+            continue
+        if u.get("rdy", 100) >= REST_RDY:
+            continue
+        ids.append(u["id"])
+    if ids and api.capital is not None:
+        api.cmd("move %s P%d" % (_sel(ids), int(api.capital)))
+        _count(api, "rest_home", len(ids))
+
+
+def _orders(api, mem):
+    waves_ids = []
+    for w in mem.get("waves", {}).values():
+        waves_ids.extend(w["ids"])
+
+    _rest(api, mem, set(waves_ids))
+
+    border = api.border or {}
+    scouts = []
+    idle_front = []
+    idle_rear = []
+    for u in api.units:
+        if u.get("type") == "shp" or not _is_land(u):
+            continue
+        if u["type"] == "rec":
+            if not u.get("path") and not u.get("explore") and u["id"] not in waves_ids:
+                scouts.append(u["id"])
+            continue
+        if u.get("path") or u["id"] in waves_ids:
+            continue
+        if u.get("plan", -1) >= 0:
+            continue
+        if u.get("front") or u.get("expand") or u.get("explore") or u.get("garrison"):
+            continue
+        if u["prov"] in border:
+            idle_front.append(u["id"])
+        else:
+            idle_rear.append(u["id"])
+
+    if scouts:
+        api.cmd("explore %s" % _sel(scouts))
+
+    if idle_front:
+        if api.neutral_border:
+            api.cmd("expand %s" % _sel(idle_front))
+        else:
+            if api.t - mem.get("fmax_t", -999) >= 48:
+                mem["fmax_t"] = api.t
+                api.cmd("front %s max%d" % (_sel(idle_front), FRONT_MAX))
+            else:
+                api.cmd("front %s" % _sel(idle_front))
+    if idle_rear:
+        api.cmd("garrison %s" % _sel(idle_rear))
+        _count(api, "garrison_rear", len(idle_rear))
+
+
+def _attacks(api, mem):
+    t = api.t
+    waves = mem.setdefault("waves", {})
+    alive = {u["id"]: u for u in api.units}
+
+    for n in list(waves.keys()):
+        w = waves[n]
+        ids = [i for i in w["ids"] if i in alive]
+        pv = api.provs.get(int(n), {})
+        if not ids or pv.get("owner") == "me":
+            if pv.get("owner") == "me":
+                _count(api, "wave_taken")
+            del waves[n]
+            continue
+        w["ids"] = ids
+        if w["stage"] == "prep":
+            tot_b = 0.0
+            tot_r = 0.0
+            for i in ids:
+                tot_b += _bonus(alive[i])
+                tot_r += alive[i].get("rdy", 0)
+            avg_bonus = tot_b / float(len(ids))
+            avg_rdy = tot_r / float(len(ids))
+            waited = t - w["t0"]
+            go = (avg_bonus >= MIN_BONUS and avg_rdy >= MIN_READY) or \
+                 (waited >= PREP_MIN_H and avg_rdy >= MIN_READY)
+            if go:
+                api.cmd("move %s P%d" % (_sel(ids), int(n)))
+                w["stage"] = "move"
+                w["t0"] = t
+                _count(api, "wave_launch")
+            elif waited >= PREP_ABORT_H:
+                home = w.get("from", api.capital)
+                if api.provs.get(home, {}).get("owner") != "me":
+                    home = api.capital
+                api.cmd("move %s P%d" % (_sel(ids), int(home)))
+                del waves[n]
+                _count(api, "wave_abort_prep")
+        else:
+            tot_s = 0.0
+            moving = False
+            for i in ids:
+                tot_s += alive[i].get("str", 0)
+                if alive[i].get("path"):
+                    moving = True
+            worn = tot_s < 0.5 * max(1, len(ids)) * 100
+            if (not moving) and (t - w["t0"] >= 6 or worn):
+                home = w.get("from", api.capital)
+                if api.provs.get(home, {}).get("owner") != "me":
+                    home = api.capital
+                api.cmd("move %s P%d" % (_sel(ids), int(home)))
+                del waves[n]
+                _count(api, "wave_worn" if worn else "wave_pulled_back")
+
+    b = api.budget or {}
+    if len(waves) >= MAX_WAVES or api.res < RECRUIT_RES or (b.get("net", 0) or 0) < 5:
+        return
+
+    committed = []
+    for w in waves.values():
+        committed.extend(w["ids"])
+
+    by_prov = {}
+    for u in api.units:
+        if u["type"] in ("rec", "shp") or u["id"] in committed or not _is_land(u):
+            continue
+        if u.get("path") or u.get("state") != "ready":
+            continue
+        if u.get("rdy", 0) < MIN_READY:
+            continue
+        by_prov.setdefault(u["prov"], []).append(u)
+
+    best = None
+    bestv = 0.0
+    for p in by_prov:
+        lst = by_prov[p]
+        pv = api.provs.get(p)
+        if not pv or pv.get("owner") != "me":
+            continue
+        if (pv.get("stock", 0) or 0) < 30:
+            continue
+        s_total = sum(u.get("str", 0) for u in lst)
+        if len(lst) < 6 or s_total < 400:
+            continue
+        for n in pv.get("nbrs", []):
+            if n in waves:
+                continue
+            nv = api.provs.get(n)
+            if not nv or nv.get("owner") != "enemy":
+                continue
+            if api.owner_name.get(n) in api.pacts:
+                continue
+            info = api.enemy.get(n)
+            if not info:
+                continue
+            fort = nv.get("fort", 0) or 0
+            if fort > MAX_FORT:
+                continue
+            elev = (nv.get("elev", 0) or 0) - (pv.get("elev", 0) or 0)
+            if elev > 0:
+                continue
+            e = info.get("str", 0)
+            terr = str(nv.get("terrain", ""))
+            dm = 1.0
+            for k, v in TERR_DEF:
+                if k in terr:
+                    dm = v
+                    break
+            if nv.get("city"):
+                dm += 0.25
+            e_eff = e * dm * (1.0 + 0.25 * fort)
+            s_eff = s_total
+            if elev < 0:
+                s_eff = s_total * (1.08 ** (-elev))
+            if s_eff < MIN_RATIO * e_eff + 120:
+                continue
+            v = s_eff / (e_eff + 1.0)
+            if v > bestv:
+                best = (p, n, lst)
+                bestv = v
+
+    if best is None:
+        _count(api, "wave_none")
+        return
+    p, n, lst = best
+    lst = sorted(lst, key=lambda u: -u.get("str", 0))[:WAVE_CAP]
+    ids = [u["id"] for u in lst]
+    sel = _sel(ids)
+    api.cmd("group w%d %s" % (int(n), sel))
+    r = api.cmd("prepare %s P%d" % (sel, int(n)))
+    if r.startswith("ok"):
+        waves[n] = {"ids": ids, "stage": "prep", "t0": t, "from": p}
+        _count(api, "wave_prepare")
+
+
+def tick(api):
+    mem = api.mem
+    for name, fn in (
+        ("diplomacy", lambda: _diplomacy(api, mem)),
+        ("market", lambda: _market(api, mem)),
+        ("research", lambda: _research(api)),
+        ("economy", lambda: _economy(api, mem)),
+        ("depots", lambda: _depots(api, mem)),
+        ("refit", lambda: _refit(api)),
+        ("shed", lambda: _shed(api, mem)),
+        ("recruit", lambda: _recruit(api, mem)),
+        ("attacks", lambda: _attacks(api, mem)),
+        ("orders", lambda: _orders(api, mem)),
+    ):
+        try:
+            fn()
+        except Exception:
+            _count(api, "err_" + name)
+    mem["calls"] = mem.get("calls", 0) + 1
+```
