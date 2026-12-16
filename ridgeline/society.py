@@ -172,7 +172,7 @@ def day(g):
             ds = min(1.0, hops.get(i, reach) / reach * (wild if (P[i].biome or i in jungle) else 1.0)) if i in sup else 1.0
             ig = integ[i]; nd = need(g, i, p, ig, x); held = (any(u.owner == p.id and u.type != "rec" for u in pos[i]) if nd <= 1 else sum(1 for u in pos[i] if u.owner == p.id and u.type != "rec") >= nd)
             if ig < 1.0 and i not in fought:
-                ig = integ[i] = min(1.0, ig + dt / D.INTEG_YEARS * icm / (1.0 + over) * (1.0 - 0.5 * ds) * (assim if home and home[i] != p.id and (D.PEOPLES or home[i] >= 0) else 1.0))
+                ig = integ[i] = min(1.0, ig + dt / (D.INTEG_YEARS_PEOPLE if D.PEOPLES_GEN and home and home[i] != p.id else D.INTEG_YEARS) * icm / (1.0 + over) * (1.0 - 0.5 * ds) * (assim if home and home[i] != p.id and (D.PEOPLES or home[i] >= 0) else 1.0))
                 if ig >= 1.0: g.core[i] = p.id
             if i != p.capital:
                 if held: unrest[i] = max(0.0, unrest[i] - dt / D.UNREST_CALM)
