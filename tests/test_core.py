@@ -868,7 +868,7 @@ def test_v19_age_of_nations():
         if A.TREE[n][0] <= 2: A.finish(g, q, n)
     for n in [n for n in A.TREE if A.TREE[n][0] == 3][:1]: A.finish(g, q, n)
     if A.era_of(q) >= 3:
-        g.pop[i] = D.NATION_POP[A.era_of(q)] * 3.5; assert SOC.need(g, i, q) == 4       # a nation: by its people
+        g.pop[i] = (D.NATION_POP24 if D.PEOPLES else D.NATION_POP)[A.era_of(q)] * 3.5; assert SOC.need(g, i, q) == 4       # a nation: by its people
         g.integ[i] = 1.0; assert SOC.need(g, i, q) == 1                             # integrated land
         own = sorted(g.owned[b] - set(hp))[0]; g.integ[own] = 0.1; assert SOC.need(g, own, q) == 1   # its own homeland
 
@@ -912,6 +912,18 @@ def test_v22_few_do_not_absorb_the_many():
     before = [g.integ[i] for i in hp]; g.tick += 24; SOC.day(g); fast = max(g.integ[i] - x for i, x in zip(hp, before))
     assert q.realm["assim"] == 1.0 and fast > 4 * slow > 0
     assert D.POP_R + D.POP_R_TECH["crop_rotation"] + D.POP_R_TECH["banking"] < 0.0046   # Maddison: under 0.46% a year before 1820
+
+
+def test_v25_a_people_is_absorbed_over_generations():
+    from ridgeline import society as SOC
+    if not D.PEOPLES_GEN: return
+    g = Game("world", seed=1); a, b = 26, 25; q = g.players[b]; hp = sorted(g.owned[a]); i = [x for x in hp if x != g.players[a].capital][0]
+    g._set_owner(i, b); g.integ[i] = 0.1; own = [x for x in sorted(g.owned[b]) if x not in hp and x != q.capital and g.home[x] == b][0]; g.integ[own] = 0.1
+    free = next((x for x in range(g.sea0) if g.home[x] < 0 and g.owner[x] < 0), None)
+    if free is not None: g._set_owner(free, b); g.integ[free] = 0.1
+    g.tick += 24; SOC.day(g); d_foreign = g.integ[i] - 0.1; d_own = g.integ[own] - 0.1
+    assert d_own > 0 and 0 <= d_foreign < d_own * D.INTEG_YEARS / D.INTEG_YEARS_PEOPLE * 1.5      # another people's land: ten generations, not two
+    if free is not None: assert g.integ[free] - 0.1 < d_own * 0.6                             # free peoples' land too (v24)
 
 
 def test_v23_tournament():
