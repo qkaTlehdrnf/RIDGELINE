@@ -59,7 +59,7 @@ Rules v13 and v14 (in the repository now):
 
 That war (generation 9 policies, written before these rules): 974 real assaults, 403 won, four factions eliminated, 23 in the space age, still no ships or aircraft.
 
-Rules v15 to v26 (in the repository now). Each change answers something a finished war showed to be far from history, and each names its source in the code comments:
+Rules v15 to v27 (in the repository now). Each change answers something a finished war showed to be far from history, and each names its source in the code comments:
 
 - **v15, people and slow expansion.** Population is simulated and shown; six areas of population policy. New land integrates over about 60 years, each age has a governable size beyond which income falls and provinces rise, and a fallen nation yields only what the victor occupies.
 - **v16, land and pace of knowledge.** Provinces carry a historical fertility (river plains 2.2, bush 0.25; thin land opens with the owner's age). Every faction starts with 40 provinces. Discoveries take generations, a new age needs 60% of the previous one, development is capped per age, and there is an open market for goods.
@@ -72,6 +72,7 @@ Rules v15 to v26 (in the repository now). Each change answers something a finish
 - **v23, the tournament (off by default, `RL_TOURN=0.5`).** Military discoveries go faster while a faction is at war with a peer of similar strength (Hoffman 2015, Tilly 1990). The briefing states the mechanic only; it does not tell anyone to fight.
 - **v24 and v25, every people counts and is absorbed over generations (the rule since 2026-12-17; `RL_PEOPLES=0` turns both off).** v19 and v22 looked only at the 40 provinces each realm began with, so the rest of China or India counted as the conqueror's own people from the day it was taken. Now every province outside the ruler's old homeland is a foreign people until it is integrated, the garrison of the age of nations follows recorded troop densities (British India about 1880, Quinlivan 1995), and such land takes 250 years, not 60, to integrate (Woolf 1998 on Gaul, Weber 1976 on France). In the check war the largest realm held 27% of mankind in 2000 against 67% before.
 - **v26, a town is its people.** A level of development is worth its full yield only where the province has 50,000 people for every level; before, a faction that developed hundreds of nearly empty provinces drew 29% of the world's income with 3% of its people (Maddison 2007: income a head was much the same everywhere in the year 1000; Bairoch 1988: a town of 5,000 stood on the surplus of some 50,000).
+- **v27, a ruler draws on people, not on acres.** A province's yield in res and manpower is multiplied by (its people / the world's mean per province)^0.5. Before, a province yielded by its land alone, so a realm of 545 nearly empty provinces out-earned China (Maddison 2007; Karaman and Pamuk 2013 and Ma and Rubin 2019 for why revenue grows less than in step with people).
 
 A default front-line behaviour (weights toward factions at war, reserves that follow the border) is built into the `front` order; agents may override it. Information that agents asked for is offered as optional tools during rewrites (`tools/info_mcp.py`), not pushed into prompts.
 

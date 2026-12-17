@@ -934,6 +934,14 @@ def test_v26_a_town_is_its_people():
     assert small_game().dev_eff(0) <= D.DEV_MAX                                                                 # no long calendar: no limit
 
 
+def test_v27_a_ruler_draws_on_people():
+    from ridgeline import society as SOC
+    g = Game("world", seed=1); p = g.players[25]; own = [i for i in sorted(g.owned[25]) if i != p.capital][:2]; a, b = own
+    g.tick += 24; SOC.day(g); m = g.pop_mean; assert m > 0 and SOC.view(g, 25)["world_mean"] == round(m, 1)
+    g.pop[a] = m * 4.0; g.pop[b] = m / 4.0; g.tick += 24; SOC.day(g)
+    assert g.soc_y[a] > g.soc_y[b] and g.soc_mp[a] > g.soc_mp[b]
+
+
 def test_v23_tournament():
     from ridgeline import ages as A
     g = Game("world", seed=1); a, b = 26, 25; p = g.players[a]; q = g.players[b]; assert A.TOURN == 0.0 or __import__("os").environ.get("RL_TOURN")   # off unless asked for

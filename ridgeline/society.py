@@ -136,6 +136,7 @@ def day(g):
         pop[i] = x + D.POP_R * dt * x * (1.0 - x / K) if x < K else x - D.POP_FALL * dt * (x - K)
         soc_y[i] = soc_mp[i] = 1.0
     ey = D.POP_EXP_Y; em = D.POP_EXP_MP; revolts = []
+    mean = sum(pop[i] for i in range(sea0)) / float(max(1, sea0)); g.pop_mean = mean; ea = D.POP_ABS; amin = D.POP_ABS_MIN      # v27: yields follow the people of the province against the world's mean
     for p in g.players:
         if not p.alive: p.pop = 0.0; continue
         for ax in AXES:
@@ -182,7 +183,8 @@ def day(g):
             f = (D.INTEG_MIN + (1.0 - D.INTEG_MIN) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over))
             if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD
             g_ = max(0.0, x / pop0[i])                          # people now against what the land held in the year 0 at its present worth
-            soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y; soc_mp[i] = g_ ** em * wm * f * fe ** D.FERT_MP
+            ab = max(amin, (x / mean) ** ea) if mean > 0 else 1.0
+            soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y * ab; soc_mp[i] = g_ ** em * wm * f * fe ** D.FERT_MP * ab
         p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
     if getattr(g, "home", None):
@@ -258,5 +260,5 @@ def view(g, pid):
     return dict(people=int(p.pop * 1000), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy),
                 phase={ax: round(p.policy_w[ax], 2) for ax in AXES if p.policy_w[ax] < 1.0},
                 can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or yn - A.year_f(p.policy_t[ax]) >= D.POLICY_LOCK},
-                health_cost=round(p.health_cost, 1), provinces=n, admin=p.realm["admin"], over=p.realm["over"], assim=p.realm.get("assim", 1.0),
+                health_cost=round(p.health_cost, 1), world_mean=round(getattr(g, 'pop_mean', 0.0), 1), provinces=n, admin=p.realm["admin"], over=p.realm["over"], assim=p.realm.get("assim", 1.0),
                 integrated=sum(1 for i in own if g.integ[i] >= 1.0), restless=sorted(((round(g.unrest[i], 2), i) for i in own if g.unrest[i] >= 0.5), reverse=True)[:12])
