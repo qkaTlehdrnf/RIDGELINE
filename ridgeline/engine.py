@@ -952,9 +952,15 @@ class Game:
         """Development a province can carry before it chokes on its own traffic."""
         return max(0.0, D.DEV_ROOM + D.DEV_ROOM_INFRA * self.infra[prov] + (0.0 if self.provs[prov].city else D.DEV_ROOM_RURAL))
 
+    def hands(self, prov):
+        """Development the people of a province can work (v26, D.DEV_PEOPLE); no limit without the long calendar."""
+        return self.pop[prov] / D.DEV_PEOPLE if self.ages and getattr(self, "pop", None) else 99.0
+
     def dev_eff(self, prov):
         d = self.dev[prov]; r = self.room(prov)
-        return d if d <= r else r + (d - r) * D.DEV_CHOKE
+        if d > r: d = r + (d - r) * D.DEV_CHOKE
+        h = self.hands(prov)
+        return d if d <= h else h + (d - h) * D.DEV_CHOKE_PEOPLE
 
     def linked(self, a, b):
         oa = self.owner[a]; ob = self.owner[b]
@@ -1002,7 +1008,7 @@ class Game:
                 elif d > 0 and i in fought: dev[i] = d = max(0.0, d - D.DEV_BATTLE * 24)
                 elif d > 0 and i in p.supplied and i not in fought:
                     r = self.room(i)
-                    if d < r and d < dtop: dev[i] = d = min(dtop, d + D.DEV_GROW * dgm * (self.agg[i] - 1.0) * (1.0 - d / r))
+                    if d < r and d < dtop and d < self.hands(i): dev[i] = d = min(dtop, d + D.DEV_GROW * dgm * (self.agg[i] - 1.0) * (1.0 - d / r))
                 m += D.DEV_KEEP * d * d + D.INFRA_KEEP * L
             p.maint = m
             net = p.income - p.upkeep - m

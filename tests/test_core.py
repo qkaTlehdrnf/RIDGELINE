@@ -926,6 +926,14 @@ def test_v25_a_people_is_absorbed_over_generations():
     if free is not None: assert g.integ[free] - 0.1 < d_own * 0.6                             # free peoples' land too (v24)
 
 
+def test_v26_a_town_is_its_people():
+    g = Game("world", seed=1); p = g.players[25]; i = p.capital
+    g.dev[i] = 2.0; g.pop[i] = D.DEV_PEOPLE * 2.0; assert abs(g.dev_eff(i) - min(2.0, g.room(i))) < 1e-9      # enough people: the town is worth what it was
+    g.pop[i] = D.DEV_PEOPLE * 0.5; assert abs(g.dev_eff(i) - (0.5 + 1.5 * D.DEV_CHOKE_PEOPLE)) < 1e-9             # a town without people
+    g._wealth(); thin = g.prod[i]; g.pop[i] = D.DEV_PEOPLE * 2.0; g._wealth(); assert g.prod[i] > thin
+    assert small_game().dev_eff(0) <= D.DEV_MAX                                                                 # no long calendar: no limit
+
+
 def test_v23_tournament():
     from ridgeline import ages as A
     g = Game("world", seed=1); a, b = 26, 25; p = g.players[a]; q = g.players[b]; assert A.TOURN == 0.0 or __import__("os").environ.get("RL_TOURN")   # off unless asked for
