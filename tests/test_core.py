@@ -969,6 +969,26 @@ def test_v23_tournament():
     p.arms = 0.0; q.income = 10.0; g.battles = {prov: dict(att=[], frm=[], side=a)}; A.daily(g); assert p.arms == 0.0 and q.arms == 1.0   # a far poorer foe teaches nothing
 
 
+def test_v29_sinews_sea_and_the_great_dying():
+    from ridgeline import ages as A, society as SOC
+    if not D.SINEWS: return
+    g = Game("world", seed=1); a = 10; p = g.players[a]; S0 = g.sea0; cd = g.cap_dist(a)
+    assert cd[p.capital] == 0 and all(cd[i] <= 8 for i in g.owned[a] if i < S0)                 # the homeland is near its capital
+    far = max((i for i in range(S0) if cd[i] < 9999), key=lambda i: cd[i]); assert cd[far] > D.CAP_REACH[0]
+    g.tick += 24; g._economy() if hasattr(g, "_economy") else None
+    u = g.spawn(a, "inf", sorted(g.owned[a])[0]); base = u.st["upkeep"]
+    def far_up():
+        return sum(x.st["upkeep"] * min(1.0, g.cap_dist(a)[x.prov] / D.CAP_REACH[A.era_of(p)]) for x in g.punits[a].values()) * D.FAR_UPKEEP
+    f0 = far_up(); g.pos[u.prov].remove(u); u.prov = far; g.pos[far].append(u); assert abs(far_up() - f0 - base * D.FAR_UPKEEP) < base * D.FAR_UPKEEP * 0.5   # a unit at the far end costs up to (1 + FAR_UPKEEP) x
+    d0 = list(cd); p.sail = 1.5; p.ocean = True; d1 = g.cap_dist(a); assert all(x <= y for x, y in zip(d1, d0)) and sum(d1[:S0]) < sum(d0[:S0]) * 0.8   # by water the world is nearer
+    b = 6; q = g.players[b]; base_ = SOC.admin_cap(g, q); q.depots.update({i: 1.0 for i in sorted(g.owned[b])}); assert SOC.admin_cap(g, q) <= D.ADMIN[A.era_of(q)] * (1 + D.ADMIN_DEPOT_MAX)
+    z = [i for i in range(S0) if g.provs[i].lon is not None and g.provs[i].lon < -30 and abs(g.provs[i].lat) < 50 and g.owner[i] != b]; i = z[0]; old = [k for k in range(S0) if g.provs[k].lon is not None and 0 < g.provs[k].lon < 40 and g.provs[k].lat > 40][0]
+    pa, po = g.pop[i], g.pop[old]; SOC.plague_day(g); assert not g.__dict__.get("plague") and g.pop[i] == pa                 # no contact, no dying
+    g._set_owner(i, a); SOC.plague_day(g); assert 0 in g.plague and g.pop[i] < pa and g.pop[old] == po
+    while A.year_f(g.tick) - g.plague[0] < D.PLAGUE_YEARS + 5: g.tick += 24; SOC.plague_day(g)
+    assert pa * D.PLAGUE_LEFT * 0.8 <= g.pop[i] <= pa * D.PLAGUE_LEFT * 1.25, (g.pop[i] / pa)
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"): f(); print("ok", k)

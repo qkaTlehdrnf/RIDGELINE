@@ -101,7 +101,8 @@ def base_rate(p):
 
 
 def admin_cap(g, p):
-    return D.ADMIN[A.era_of(p)] + D.ADMIN_DEPOT * sum(1 for d in p.depots if d not in p.depot_build and g.owner[d] == p.id)
+    base = D.ADMIN[A.era_of(p)]; dep = D.ADMIN_DEPOT * sum(1 for d in p.depots if d not in p.depot_build and g.owner[d] == p.id)
+    return base + (min(dep, int(base * D.ADMIN_DEPOT_MAX)) if D.SINEWS else dep)                    # v29: depots add at most the age's own number again
 
 
 def options(p, ax):
@@ -122,6 +123,32 @@ def order_policy(g, pid, ax, opt):
     p.policy[ax] = opt; p.policy_t[ax] = g.tick; p.policy_w[ax] = 0.0
     g.event(pid, "policy", "%s policy is now %s; it takes full effect over %d years" % (ax, opt, D.POLICY_PHASE))
     return None
+
+
+def plague_day(g):
+    """v29, the great dying (see D.PLAGUE): once a faction of one world holds land in the other, the peoples of the zone that had been apart die of the newcomers' diseases."""
+    if not (D.PLAGUE and g.ages): return
+    P = g.provs; S0 = g.sea0; z = g.__dict__.get("_pz")
+    if z is None:
+        z = g._pz = [next((k for k, (nm, f) in enumerate(D.PLAGUE_ZONES) if P[i].lon is not None and f(P[i].lat, P[i].lon)), -1) for i in range(S0)]
+    st = g.__dict__.setdefault("plague", {}); own = g.owner; yr = A.year_f(g.tick)
+    if len(st) < len(D.PLAGUE_ZONES):
+        seat = {p.id: z[p.capital] for p in g.players if p.alive and p.capital is not None and 0 <= p.capital < S0}
+        for i in range(S0):
+            o = own[i]
+            if o < 0 or o not in seat or seat[o] == z[i] or abs(P[i].lat) >= D.PLAGUE_LAT: continue
+            for k in (z[i], seat[o]):
+                if k >= 0 and k not in st:
+                    st[k] = yr
+                    for q in g.players:
+                        if q.alive and (q.id == o or seat.get(q.id) == k): g.event(q.id, "news", "the crowd diseases of the Old World have reached %s: its peoples will fall to %d%% of their number over %d years" % (D.PLAGUE_ZONES[k][0], round(D.PLAGUE_LEFT * 100), D.PLAGUE_YEARS))
+    if not st: return
+    dt = dt_years(g.tick); pop = g.pop
+    for k, y0 in st.items():
+        if yr - y0 >= D.PLAGUE_YEARS: continue
+        f = D.PLAGUE_LEFT ** (min(dt, D.PLAGUE_YEARS - (yr - y0)) / D.PLAGUE_YEARS)
+        for i in range(S0):
+            if z[i] == k: pop[i] *= f
 
 
 def day(g):
@@ -155,6 +182,7 @@ def day(g):
                 if (home[i] != p.id if D.PEOPLES else home[i] >= 0 and home[i] != p.id) and integ[i] < 1.0: theirs += pop[i]      # v24 (D.PEOPLES): free peoples' land counts too
                 else: mine += pop[i]
         assim = min(1.0, mine / (D.ASSIM * theirs)) if theirs > 0 else 1.0; p.realm["assim"] = round(assim, 3)
+        cdist = g.cap_dist(p.id) if D.SINEWS else None; creach = D.CAP_REACH[era]
         tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if not has(p, D.FEVER_CURE) else 1.0; wild = D.WILD_REMOTE[era]
         for i in sorted(owned):
             if i >= sea0: continue
@@ -184,11 +212,12 @@ def day(g):
                 else:
                     u_ = unrest[i] = max(0.0, unrest[i] + dt / D.UNREST_YEARS * ((1.0 - ig) * (0.3 + ds + 2.0 * over) + over * ds - (D.UNREST_REST if ig >= 1.0 and over <= 0.0 else 0.0)) * urm)
                     if u_ >= 1.0: revolts.append((i, p.id, 0))
-            f = (D.INTEG_MIN + (1.0 - D.INTEG_MIN) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over))
-            if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD
+            lo = D.INTEG_MIN * (1.0 - min(1.0, cdist[i] / creach)) if cdist is not None and ig < 1.0 and home and home[i] != p.id else D.INTEG_MIN   # v29: far land of another people does not pay for its rule
+            f = (lo + (1.0 - lo) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over)); f0 = (D.INTEG_MIN + (1.0 - D.INTEG_MIN) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over))
+            if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD; f0 *= D.AUTONOMY_YIELD
             g_ = max(0.0, x / pop0[i])                          # people now against what the land held in the year 0 at its present worth
             ab = max(amin, (x / mean) ** ea) if mean > 0 else 1.0
-            soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y * ab; soc_mp[i] = g_ ** em * wm * f * fe ** D.FERT_MP * ab
+            soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y * ab; soc_mp[i] = g_ ** em * wm * f0 * fe ** D.FERT_MP * ab
         p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
     if getattr(g, "home", None):
@@ -265,7 +294,7 @@ def view(g, pid):
     if not g.ages: return None
     own = [i for i in g.owned[pid] if i < sea0]; n = len(own)
     yn = A.year_f(g.tick)
-    return dict(people=int(p.pop * 1000), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy),
+    return dict(people=int(p.pop * 1000), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy), plague={D.PLAGUE_ZONES[k][0]: int(y) for k, y in g.__dict__.get('plague', {}).items()},
                 phase={ax: round(p.policy_w[ax], 2) for ax in AXES if p.policy_w[ax] < 1.0},
                 can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or yn - A.year_f(p.policy_t[ax]) >= D.POLICY_LOCK},
                 health_cost=round(p.health_cost, 1), world_mean=round(getattr(g, 'pop_mean', 0.0), 1), provinces=n, admin=p.realm["admin"], over=p.realm["over"], assim=p.realm.get("assim", 1.0),

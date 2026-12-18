@@ -198,11 +198,13 @@ def daily(game):
 
 
 RIPE_YEARS = 40.0; RIPE_MAX = 6.0                          # v21: an idea whose time has come. Once the age a discovery belongs to is over in our own history (ERA_YEAR of the age after it), it is worked out faster by 1/RIPE_YEARS for every year since, up to RIPE_MAX times: the tools, the mathematics and the travellers' tales it rests on are by then everywhere (Ogburn & Thomas 1922 list 148 inventions made independently by several people at once; Merton 1961 on multiples; Kremer 1993). Games 3 and 4 of the ten-game run: the leader came to gunpowder in 1419 and 1331 and to industry in 1831 and 1858, and then nobody at all left the industrial age by 2000 (game 2, where the leader had industry by 1748, reached space in 1974): a late start was never made up, though late starters in history (Germany, Japan, Russia) closed such gaps within decades
+RIPE_AT = dict(sailing=1150, navigation=1420)                # v29: these two ripen from the year the thing itself was at sea in our history, not from the end of their age: the cog carried the Hanse's trade from the 1100s (Unger 1980, The Ship in the Medieval Economy), the caravel and the Portuguese volta do mar date from the 1420s-40s (Parry 1963, The Age of Reconnaissance). In the gen 19 war nine factions of 31 ever had ocean-going ships, the first about 1730
 
 
 def ripe(name, tick):
     """How many times faster this discovery is worked out because its time has long come (1.0 until the age it belongs to is over in our own history)."""
     e = TREE[name][0]
+    if name in RIPE_AT: return max(1.0, min(RIPE_MAX, 1.0 + (year_f(tick) - RIPE_AT[name]) / RIPE_YEARS))
     if e + 1 >= len(ERA_YEAR): return 1.0
     return max(1.0, min(RIPE_MAX, 1.0 + (year_f(tick) - ERA_YEAR[e + 1]) / RIPE_YEARS))
 

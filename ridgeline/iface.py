@@ -428,7 +428,7 @@ class Session:
                      % (D.HEALTH_R * 100, D.HEALTH_COST, D.MIGRATE * 100, D.AUTONOMY_YIELD))
             L.append("RULING A REALM: land you gain is not at once part of you. Every province has an integration share (api.provs[id]['integ'], 0-1): %g when taken from another faction, %g when it came from free people, "
                      "%g if it was fully yours once before, 1 for your land of the year 0. It rises to 1 over about %d years (%d days) and stops while there is fighting there. A province yields %d%% at integration 0 and 100%% at 1. "
-                     "Your age can administer a certain number of provinces (%s for %s; +%d for every working depot; api.people['admin']). overreach = provinces / that number - 1, never below 0. "
+                     "Your age can administer a certain number of provinces (%s for %s; +%d for every working depot, see THE SINEWS OF POWER for the limit; api.people['admin']). overreach = provinces / that number - 1, never below 0. "
                      "remoteness = a province's supply distance from your nearest depot / %s (by age), at most 1; roads and railways shorten the distance; a province cut off counts as 1; "
                      "desert, tundra and jungle provinces count x %s as remote (by age). Jungle land feeds only %d%% as many people for an owner without %s. "
                      "Every province loses %d%% x remoteness + %d%% x overreach of its yield (at most %d%%), and integration goes slower: x 1/(1 + overreach) x (1 - remoteness/2). "
@@ -449,6 +449,19 @@ class Session:
             L.append("A REALM TOO LARGE BREAKS: while your overreach (api.people['over']) is %g or more, that is while you hold at least %g times the provinces your age can administer, once every %d years the fallen realm "
                      "whose old homeland lies farthest from your depots comes back in that homeland (as under A FALLEN REALM CAN COME BACK), at war with you: its governors make themselves kings. Homeland provinces where %d or more of your units stand stay with you; "
                      "thinner garrisons go over and are lost. Depots raise what you can administer, a later age raises it more, and land you give up or never take does not count." % (D.SPLIT_OVER, D.SPLIT_OVER + 1, D.SPLIT_YEARS, D.SPLIT_HOLD))
+            if D.SINEWS:
+                L.append("THE SINEWS OF POWER (rules of this version): distance from your CAPITAL costs. A province's capital distance (api.provs[id]['cap_dist']) is the land steps from your capital; "
+                         "once you have ships a sea zone counts %g and going through a harbour %g, so land reached by water is near (deep water and the long lanes only with navigation). Your age reaches %s such steps (%s). "
+                         "A unit standing at capital distance d costs its upkeep x (1 + %g x d / that reach, d / reach at most 1); api.budget['far_upkeep'] is what distance adds each day now. "
+                         "Land that was another people's homeland and is not yet integrated yields %d%% x (1 - d / reach) at integration 0 instead of %d%%: tribute from the far end of a realm does not arrive. "
+                         "Depots add at most %d%% of your age's own number to what you can administer. A realm that comes back with ten or more provinces has %d seats, not one."
+                         % (D.SEA_STEP_DIST, D.SEA_PORT_DIST, "/".join("%g" % v for v in D.CAP_REACH), "/".join(A.ERAS), D.FAR_UPKEEP, round(D.INTEG_MIN * 100), round(D.INTEG_MIN * 100), round(D.ADMIN_DEPOT_MAX * 100), D.RESTORE_SEATS))
+                L.append("THE TRADE OF THE OCEANS: with navigation the sea-trade rate of your open coast is up to %g times the figure of your age, following the square root of (harbour cities you reach / %d) instead of / %d. "
+                         "sailing is worked out faster for every year after %d and navigation for every year after %d (as under AN IDEA WHOSE TIME HAS COME)." % (D.OCEAN_TRADE, D.OCEAN_TRADE_PORTS, D.SEA_TRADE_PORTS, A.RIPE_AT["sailing"], A.RIPE_AT["navigation"]))
+            if D.PLAGUE:
+                L.append("THE GREAT DYING: %s were apart from the rest of the world for ten thousand years and have not met its crowd diseases. From the day a faction seated outside one of them holds land inside it "
+                         "(or one seated inside holds land outside), below %g degrees of latitude, the people of every province of that zone fall to %d%% of their number over %d years, whoever rules them; "
+                         "yields and manpower follow the people. api.people['plague'] = {zone: year it began}." % (" and ".join(z[0] for z in D.PLAGUE_ZONES), D.PLAGUE_LAT, round(D.PLAGUE_LEFT * 100), D.PLAGUE_YEARS))
             if A.TOURN > 0:
                 L.append("THE TOURNAMENT: on any day your units fight those of another faction whose income is at least %d%% of yours, your ARMS stand at 1; in peace they fall back to 0 over %d years "
                          "(fighting free peoples, rebels or a far poorer faction does not count). A discovery that opens a model of unit is worked out (1 + %g x arms) times as fast; other discoveries are not affected. "
@@ -503,7 +516,7 @@ class Session:
             if g.ages and A.status(g, p.id, t) == "open":
                 c = A.cost(g, p.id, t); pay, res, extra = A.price(g, p.id, t); lack = sorted(k for k, v in c.items() if k != "res" and p.bank[k] < v)
                 tree[t] = dict(cost=c, res_now=res, bought=extra, can_pay_now=p.res >= res, lacking=lack, days_of_net_income=round(res / net, 1) if net > 0 else None)
-        return dict(res=round(p.res, 1), income=round(p.income, 1), upkeep_units=round(p.upkeep, 1), upkeep_works=round(p.maint, 1), net=round(net, 1),
+        return dict(res=round(p.res, 1), income=round(p.income, 1), upkeep_units=round(p.upkeep, 1), upkeep_works=round(p.maint, 1), far_upkeep=round(p.__dict__.get('far_upkeep', 0.0), 1), net=round(net, 1),
                     days_left=round(p.res / -net, 1) if net < 0 else None, upkeep_share=round((p.upkeep + p.maint) / p.income, 3) if p.income > 0 else None,
                     earned=round(p.earned), spent={k: round(v) for k, v in p.spent.items()}, upkeep_by_kind={k: round(v, 1) for k, v in sorted(kinds.items())},
                     units=len(g.punits[p.id]), in_training=len(p.queue), res_in_training=tied,
@@ -1585,13 +1598,13 @@ class PolicyApi:
         self.market = {k: dict(stock=int(g.mkt.get(k, 0)), price=round(g.market_price(k), 2), sell_price=round(g.market_price(k) * (1 - D.MARKET_CUT), 2), buy_price=round(g.market_price(k) * (1 + D.MARKET_CUT), 2)) for k in D.STRAT}
         self.tech = sess.tech_view(); self.tech_log = [dict(x) for x in p.tech_log]; self.research = [list(r) for r in p.research]; self.discovery = next((r[0] for r in p.research if r[0] in A.TREE), None)
         self.enemy_capitals = dict(p.known_caps); self.enemy_capital = sess._near_cap()
-        ko = p.known_owner; rel = p.explored
+        ko = p.known_owner; rel = p.explored; _cd = g.cap_dist(pid) if D.SINEWS else None
         self.players = len(g.players); self.me = pid
         self.provs = {pr.id: dict(terrain=pr.terrain, elev=pr.elev, y=pr.y, mp=pr.mp, fert=getattr(pr, "fert", 1.0), fert_top=getattr(pr, "ftop", 1.0), city=pr.city, nbrs=pr.nbrs,
                                   fort=p.known_fort.get(pr.id, 0), stock=g.stock[pr.id] if g.owner[pr.id] == pid else 0,
                                   flow=g.stock_flow(pid, pr.id), holds=g.holds(pid, pr.id),
                                   owner="me" if ko.get(pr.id, -1) == pid else "neutral" if ko.get(pr.id, -1) < 0 else "enemy",
-                                  who=ko.get(pr.id, -1), visible=pr.id in p.visible, harsh=bool(pr.biome), sea=pr.sea, river=sorted(pr.river), coast=list(pr.coast), x=pr.cx, y0=pr.cy, steel=pr.steel, oil=pr.oil, rare=pr.rare, coal=pr.coal, rubber=pr.rubber, lat=pr.lat, cold=pr.id in g.cold, freezes=g.freezes(pr.id, 3), jungle=pr.id in g.jungle,
+                                  who=ko.get(pr.id, -1), visible=pr.id in p.visible, harsh=bool(pr.biome), sea=pr.sea, river=sorted(pr.river), coast=list(pr.coast), x=pr.cx, y0=pr.cy, steel=pr.steel, oil=pr.oil, rare=pr.rare, coal=pr.coal, rubber=pr.rubber, lat=pr.lat, cap_dist=(round(_cd[pr.id], 1) if _cd is not None else None), cold=pr.id in g.cold, freezes=g.freezes(pr.id, 3), jungle=pr.id in g.jungle,
                                   dev=g.dev[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[0], infra=g.infra[pr.id] if g.owner[pr.id] == pid else kd.get(pr.id, (0.0, 0.0))[1],
                                   agg=g.agg[pr.id] if g.owner[pr.id] == pid else None, yield_now=g.prod[pr.id] if g.owner[pr.id] == pid else None, dev_hands=round(g.hands(pr.id), 2) if g.owner[pr.id] == pid else None, room=g.room(pr.id) if g.owner[pr.id] == pid else None,
                                   locals=p.known_local.get(pr.id, 0),

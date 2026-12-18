@@ -340,6 +340,7 @@ class Game:
             ships = sum(1 for u in self.punits[p.id].values() if u.st["dom"] == 1)
             kept = D.SEA_PIRACY + (1.0 - D.SEA_PIRACY) * min(1.0, ships * D.SEA_GUARD / max(1.0, float(len(mine))))
             link = min(1.0, max(0, n) / float(D.SEA_TRADE_PORTS)) ** 0.5
+            if D.SINEWS and p.ocean: link = max(link, D.OCEAN_TRADE * min(1.0, max(0, n) / float(D.OCEAN_TRADE_PORTS)) ** 0.5)   # v29: the trade of the oceans
             st.update(rate=D.SEA_TRADE[min(len(D.SEA_TRADE) - 1, A.era_of(p) if self.ages else 0)] * link * kept if mine else 0.0, open=op, partners=max(0, n), ports=len(mine), kept=round(kept, 2), closed=closed)
 
     def _slot(self, u, k):
@@ -1010,6 +1011,13 @@ class Game:
                     r = self.room(i)
                     if d < r and d < dtop and d < self.hands(i): dev[i] = d = min(dtop, d + D.DEV_GROW * dgm * (self.agg[i] - 1.0) * (1.0 - d / r))
                 m += D.DEV_KEEP * d * d + D.INFRA_KEEP * L
+            far = 0.0
+            if D.SINEWS and self.ages:                          # v29 (D.FAR_UPKEEP): an army far from the capital costs more to keep
+                cd = self.cap_dist(p.id); cr = D.CAP_REACH[A.era_of(p)]
+                if cd is not None:
+                    for u in self.punits[p.id].values(): far += u.st["upkeep"] * min(1.0, cd[u.prov] / cr)
+                far *= D.FAR_UPKEEP
+            p.far_upkeep = far; m += far
             p.maint = m
             net = p.income - p.upkeep - m
             if net < 0: self.event(p.id, "warn", "upkeep is above income: net %d res a day, the treasury (%d res) lasts %d more days" % (round(net), p.res, int(p.res / -net)), key="netneg", gap=240)
@@ -1102,7 +1110,7 @@ class Game:
     def _economy(self):
         provs = self.provs
         if self.tick % 24 == 0:
-            SOC.day(self); self._econ_day(); self._locals_day(); self._sea_trade()
+            SOC.day(self); SOC.plague_day(self); self._econ_day(); self._locals_day(); self._sea_trade()
             if self.ages: A.daily(self); A.leak(self)
         for p in self.players:
             if not p.alive: continue
@@ -1866,6 +1874,38 @@ class Game:
         est = max(50, int(round(tot * r.uniform(0.7, 1.3) / 50.0)) * 50)
         return (1, None, est, max(1, int(round(len(es) * r.uniform(0.7, 1.3)))))
 
+    def cap_dist(self, pid):
+        """v29: how far every province lies from pid's capital, in land steps. A sea zone counts D.SEA_STEP_DIST and a harbour D.SEA_PORT_DIST once the faction
+        has ships (deep water once it has ocean-going ones); long sea lanes need ocean-going ships too. Worked out once per capital and kind of shipping."""
+        p = self.players[pid]; c = p.capital
+        if c is None or c < 0: return None
+        key = (c, p.sail > 0, bool(p.ocean)); memo = self.__dict__.setdefault("_capd", {})
+        d = memo.get(key)
+        if d is None:
+            import heapq
+            S0 = self.sea0; P = self.provs; sail = p.sail > 0; ocean = bool(p.ocean); ss = D.SEA_STEP_DIST; sp = D.SEA_PORT_DIST
+            d = [9999.0] * self.n; d[c] = 0.0; h = [(0.0, c)]
+            while h:
+                da, a = heapq.heappop(h)
+                if da > d[a]: continue
+                pa = P[a]
+                if a >= S0:
+                    for b in pa.nbrs:
+                        if P[b].deep and not ocean: continue
+                        if d[b] > da + ss: d[b] = da + ss; heapq.heappush(h, (da + ss, b))
+                    for b in pa.coast:
+                        if d[b] > da + sp: d[b] = da + sp; heapq.heappush(h, (da + sp, b))
+                    continue
+                lane = pa.lane
+                for b in pa.nbrs:
+                    if b >= S0 or (b in lane and not ocean): continue
+                    if d[b] > da + 1.0: d[b] = da + 1.0; heapq.heappush(h, (da + 1.0, b))
+                if sail:
+                    for b in pa.coast:
+                        if d[b] > da + sp: d[b] = da + sp; heapq.heappush(h, (da + sp, b))
+            memo[key] = d
+        return d
+
     def _check_end(self):
         """A faction that has lost its last depot is out: its remaining land goes to the captor and its units disband.
         The last faction standing wins; at the time limit the highest score wins."""
@@ -1923,6 +1963,11 @@ class Game:
                 seen.add(b)
                 if self.owner[b] in (-1, frm) and not any(u.type != "rec" for u in self.pos[b]): got.append(b); todo.append(b)
         p.alive = True; p._fell_to = -1; p.depots = {i: 1.0}; p.depot_want = {i: 1.0}; p.depot_build = {}; p._cap = i; p.queue = []
+        if D.SINEWS and len(got) >= 10:                         # v29 (D.RESTORE_SEATS): a nation that rises again does not fall with one town
+            seats = [i]
+            while len(seats) < D.RESTORE_SEATS:
+                far_ = max((b for b in got if b not in seats), key=lambda b: (min((self.provs[b].cx - self.provs[s_].cx) ** 2 + (self.provs[b].cy - self.provs[s_].cy) ** 2 for s_ in seats), -b))
+                seats.append(far_); p.depots[far_] = 1.0; p.depot_want[far_] = 1.0
         code = "mil" if "mil" in p.stats else sorted(p.stats)[0]
         if know >= 0 and self.ages:
             k = self.players[know]
