@@ -50,3 +50,16 @@
  war hour 24000 of 57600, 98188 units
  call germania hour 26016 (year 1867) #4: periodic review at t26016 year 1867, provinces 706 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 26400 of 57600, 103509 units
+ war hour 28800 of 57600, 103595 units
+ call haedong hour 28800 (year 1900) #2: Scheduled review (year 1900, age industrial): own 279 (peak 290), units 5565, ne | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 29004 (year 1900) #5: Review at year ~1900: defence vs advanced rivals, spend reserves. res 366230 net | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 31200 of 57600, 106733 units
+ war hour 33600 of 57600, 115489 units
+ call germania hour 34020 (year 1918) #5: periodic review at t34020 year 1918, provinces 982 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 36000 of 57600, 120783 units
+ war taken up again at hour 36000
+ call haedong hour 36426 (year 1926) #3: Crisis: provinces 231, down from peak 290. wars germania. year 1926, target None | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war taken up again at hour 36000
+ call haedong hour 36426 (year 1926) #3: Crisis: provinces 231, down from peak 290. wars germania. year 1926, target None | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 38400 of 57600, 126478 units
+ call haedong hour 39426 (year 1936) #4: Crisis: provinces 24, down from peak 231. wars . year 1936, target None | the budget for calls in this war is used up; no answer | calls cost so far $0.00

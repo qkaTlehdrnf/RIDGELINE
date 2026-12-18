@@ -160,7 +160,7 @@ def day(g):
             d = dev[i]; x = pop[i]; fe = fert_eff(P[i], era)       # pop0 = the land's room with the knowledge of the year 0 once it is fully opened; thin land not yet opened holds less
             K = max(pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr) * (fever if i in jungle else 1.0) * fe / fert_eff(P[i], last), pop1[i] * D.POP_KEEP)
             r = r0 / (1.0 + D.POP_DEV_DROP * d) * (city_r if d > 0 else 1.0)
-            if i in fought: x *= max(0.0, 1.0 - D.POP_BATTLE)
+            if i in fought: x *= max(0.0, 1.0 - min(D.POP_BATTLE, 1.0 - (1.0 - D.POP_BATTLE_YEAR) ** dt))
             elif x < K: x += r * dt * x * (1.0 - x / K)
             else: x -= D.POP_FALL * dt * (x - K)
             if openb and x < K:                                   # open borders: people come from crowded land next door that is not yours
