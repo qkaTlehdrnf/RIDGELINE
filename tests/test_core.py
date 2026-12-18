@@ -942,6 +942,21 @@ def test_v27_a_ruler_draws_on_people():
     assert g.soc_y[a] > g.soc_y[b] and g.soc_mp[a] > g.soc_mp[b]
 
 
+def test_v28_no_garrison_holds_a_nation_for_ever():
+    from ridgeline import ages as A, society as SOC
+    if not D.PEOPLES_GEN: return
+    g = Game("world", seed=1); a, b = 26, 25; q = g.players[b]; hp = sorted(g.owned[a]); i = [x for x in hp if x != g.players[a].capital][0]
+    g._set_owner(i, b); g.integ[i] = 0.1
+    for n in list(A.TREE):
+        if A.TREE[n][0] <= 3: A.finish(g, q, n)
+    assert A.era_of(q) >= 3; g.pop[i] = D.NATION_POP24[A.era_of(q)] * 1.5; nd = SOC.need(g, i, q); assert nd == 2
+    for u in list(g.pos[i]): g._die(u, None)
+    for _ in range(nd): g.spawn(b, "inf", i)
+    g.unrest[i] = 0.3; g.tick += 24; SOC.day(g); assert g.unrest[i] > 0.3                         # a nation under its full garrison
+    own = [x for x in sorted(g.owned[b]) if g.home[x] == b and x != q.capital and any(u.owner == b for u in g.pos[x])][0]
+    g.unrest[own] = 0.3; g.tick += 24; SOC.day(g); assert g.unrest[own] < 0.3                     # its own land calms as before
+
+
 def test_v23_tournament():
     from ridgeline import ages as A
     g = Game("world", seed=1); a, b = 26, 25; p = g.players[a]; q = g.players[b]; assert A.TOURN == 0.0 or __import__("os").environ.get("RL_TOURN")   # off unless asked for

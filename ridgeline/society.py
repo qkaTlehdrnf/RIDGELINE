@@ -176,7 +176,10 @@ def day(g):
                 ig = integ[i] = min(1.0, ig + dt / (D.INTEG_YEARS_PEOPLE if D.PEOPLES_GEN and home and home[i] != p.id else D.INTEG_YEARS) * icm / (1.0 + over) * (1.0 - 0.5 * ds) * (assim if home and home[i] != p.id and (D.PEOPLES or home[i] >= 0) else 1.0))
                 if ig >= 1.0: g.core[i] = p.id
             if i != p.capital:
-                if held: unrest[i] = max(0.0, unrest[i] - dt / D.UNREST_CALM)
+                if held and nd > 1 and D.PEOPLES_GEN:              # v28 (D.NATION_HELD): a nation under its full garrison still grows restless
+                    u_ = unrest[i] = max(0.0, unrest[i] + dt / D.UNREST_YEARS * ((1.0 - ig) * (0.3 + ds + 2.0 * over) + over * ds) * urm * D.NATION_HELD)
+                    if u_ >= 1.0: revolts.append((i, p.id))
+                elif held: unrest[i] = max(0.0, unrest[i] - dt / D.UNREST_CALM)
                 else:
                     u_ = unrest[i] = max(0.0, unrest[i] + dt / D.UNREST_YEARS * ((1.0 - ig) * (0.3 + ds + 2.0 * over) + over * ds - (D.UNREST_REST if ig >= 1.0 and over <= 0.0 else 0.0)) * urm)
                     if u_ >= 1.0: revolts.append((i, p.id))
