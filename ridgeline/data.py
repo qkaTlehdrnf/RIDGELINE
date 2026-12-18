@@ -408,6 +408,7 @@ MARKET_CUT = 0.10       # the merchants' share: a seller gets the price less thi
 FRONT_WAR = 3.0; FRONT_PACT = 0.3                            # v16 baseline of the 'front' order: weight of a border with a faction you are at war with / have a pact with (a commander can set its own)
 START_PROVS = 40                                             # every faction starts with the same number of provinces around its capital; what the land is worth differs
 POP_LOCAL_CAP = (1.0, 1.3, 1.5, 2.0, 3.0, 5.0, 7.0)          # what free peoples' land feeds, by their age
+POP_LOCAL_R = (0.0004, 0.0016, 0.005, 0.009, 0.012, 0.019, 0.019)   # 2026-12-18: growth a year of free peoples by their age (it was POP_R, 0.04%, in every age: in the gen 19 review war 720 provinces with 393 million people were free land in 1975, most of it risen from an empire, and stood still). The figures are the rates of the discoveries of each age (POP_R_TECH) up to the world's peak of 1.9% a year in 1950-75
 MIGRATE = 0.002                                              # open borders: share of a foreign neighbour province's people that moves in per year, x the room left
 HEALTH_R = 0.004; HEALTH_COST = 0.02                         # public health: growth added per year; res per day per million people
 POLICY_LOCK = 20; POLICY_PHASE = 15                          # years before the same area can be changed again; years over which a new choice takes effect

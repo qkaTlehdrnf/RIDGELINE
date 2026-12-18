@@ -130,10 +130,11 @@ def day(g):
     dt = dt_years(g.tick); P = g.provs; sea0 = g.sea0; own = g.owner; pop = g.pop; pop0 = g.pop0; pop1 = getattr(g, 'pop1', None) or [0.0] * g.n; last = len(D.FERT_OPEN) - 1; dev = g.dev; integ = g.integ; unrest = g.unrest; pos = g.pos
     fought = set(k for k in g.battles if k < sea0); soc_y = g.soc_y; soc_mp = g.soc_mp
     lcap = D.POP_LOCAL_CAP[min(len(D.POP_LOCAL_CAP) - 1, g.local_era)]
+    lr = D.POP_LOCAL_R[min(len(D.POP_LOCAL_R) - 1, g.local_era)]
     for i in range(sea0):                                    # peoples under no faction
         if own[i] >= 0 or pop[i] <= 0: continue
         K = max(pop0[i] * D.POP_ROOM0 * lcap * fert_eff(P[i], g.local_era) / fert_eff(P[i], last), pop1[i] * D.POP_KEEP); x = pop[i]
-        pop[i] = x + D.POP_R * dt * x * (1.0 - x / K) if x < K else x - D.POP_FALL * dt * (x - K)
+        pop[i] = x + lr * dt * x * (1.0 - x / K) if x < K else x - D.POP_FALL * dt * (x - K)
         soc_y[i] = soc_mp[i] = 1.0
     ey = D.POP_EXP_Y; em = D.POP_EXP_MP; revolts = []
     mean = sum(pop[i] for i in range(sea0)) / float(max(1, sea0)); g.pop_mean = mean; ea = D.POP_ABS; amin = D.POP_ABS_MIN      # v27: yields follow the people of the province against the world's mean
