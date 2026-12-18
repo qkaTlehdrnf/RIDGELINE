@@ -955,6 +955,7 @@ def test_v28_no_garrison_holds_a_nation_for_ever():
     g.unrest[i] = 0.3; g.tick += 24; SOC.day(g); assert g.unrest[i] > 0.3                         # a nation under its full garrison
     own = [x for x in sorted(g.owned[b]) if g.home[x] == b and x != q.capital and any(u.owner == b for u in g.pos[x])][0]
     g.unrest[own] = 0.3; g.tick += 24; SOC.day(g); assert g.unrest[own] < 0.3                     # its own land calms as before
+    g.unrest[i] = 0.9999; g.tick += 24 * 400; SOC.day(g); assert g.owner[i] != b and not any(u.owner == b and u.type != "rec" for u in g.pos[i])   # and in the end it rises, garrison or not
 
 
 def test_v23_tournament():

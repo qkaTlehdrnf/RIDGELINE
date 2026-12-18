@@ -74,3 +74,43 @@
  call siberia hour 49872 (year 1973) #5: Net income negative for 2418 h (net -7/day, res 2100, units 12, old 0, garrisons | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  call germania hour 50028 (year 1973) #7: periodic review at t50028 year 1973, provinces 1221 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 50400 of 57600, 57809 units
+ call haedong hour 52440 (year 1982) #6: Crisis: lost a depot holding >20k res. year 1982, target None | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 52800 of 57600, 60357 units
+ war hour 55200 of 57600, 45811 units
+ call haedong hour 56424 (year 1995) #7: Crisis: lost a depot holding >20k res. year 1995, target None | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 57600 of 57600, 50198 units
+review war done; holding the rewrite until /home/user/ridgeline/tools/../runs/league_world/gen19.approved exists
+ war taken up again at hour 57600
+{"gen": 19, "summary": ["war 19 with gen18 policy: places 11, final provinces 0", "war 19 with gen18 policy: places 12, final provinces 0", "war 19 with gen18 policy: places 13, final provinces 0", "war 19 with gen18 policy: places 14, final provinces 0", "war 19 with gen18 policy: places 15, final provinces 0", "war 19 with gen18 policy: places 2, final provinces 1138", "war 19 with gen18 policy: places 16, final provinces 0", "war 19 with gen18 policy: places 17, final provinces 0", "war 19 with gen18 policy: places 18, final provinces 0", "war 19 with gen18 policy: places 19, final provinces 0", "war 19 with gen18 policy: places 1, final provinces 1060", "war 19 with gen18 policy: places 20, final provinces 0", "war 19 with gen18 policy: places 21, final provinces 0", "war 19 with gen18 policy: places 22, final provinces 0", "war 19 with gen18 policy: places 23, final provinces 0", "war 19 with gen18 policy: places 24, final provinces 0", "war 19 with gen18 policy: places 25, final provinces 0", "war 19 with gen18 policy: places 26, final provinces 0", "war 19 with gen18 policy: places 10, final provinces 7", "war 19 with gen18 policy: places 27, final provinces 0", "war 19 with gen18 policy: places 4, final provinces 147", "war 19 with gen18 policy: places 28, final provinces 0", "war 19 with gen18 policy: places 9, final provinces 31", "war 19 with gen18 policy: places 8, final provinces 38", "war 19 with gen18 policy: places 29, final provinces 0", "war 19 with gen18 policy: places 30, final provinces 0", "war 19 with gen18 policy: places 7, final provinces 39", "war 19 with gen18 policy: places 31, final provinces 0", "war 19 with gen18 policy: places 5, final provinces 82", "war 19 with gen18 policy: places 3, final provinces 236", "war 19 with gen18 policy: places 6, final provinces 40"], "secs": 8}
+ cascadia: written
+ laurentia: kept
+ anahuac: kept
+ granada: written
+ andea: written
+ amazonia: written
+ platina: written
+ albion: kept
+ gallia: kept
+ iberia: written
+ germania: kept
+ scandia: kept
+ sarmatia: kept
+ muscovy: written
+ anatolia: kept
+ maghreb: written
+ nilotica: written
+ sahelia: written
+ abyssinia: kept
+ kongo: written
+ austral: written
+ persia: written
+ arabia: kept
+ hindustan: written
+ turan: written
+ siberia: written
+ zhongyuan: kept
+ yamato: written
+ nusantara: written
+ oceania: written
+ haedong: written
+cost $77.08; current policies: ['runs/league_world/cascadia/gen19.py', 'runs/league_world/laurentia/gen17.py', 'runs/league_world/anahuac/gen18.py', 'runs/league_world/granada/gen19.py', 'runs/league_world/andea/gen19.py', 'runs/league_world/amazonia/gen19.py', 'runs/league_world/platina/gen19.py', 'runs/league_world/albion/gen15.py', 'runs/league_world/gallia/gen18.py', 'runs/league_world/iberia/gen19.py', 'runs/league_world/germania/gen18.py', 'runs/league_world/scandia/gen16.py', 'runs/league_world/sarmatia/gen18.py', 'runs/league_world/muscovy/gen19.py', 'runs/league_world/anatolia/gen16.py', 'runs/league_world/maghreb/gen19.py', 'runs/league_world/nilotica/gen19.py', 'runs/league_world/sahelia/gen19.py', 'runs/league_world/abyssinia/gen18.py', 'runs/league_world/kongo/gen19.py', 'runs/league_world/austral/gen19.py', 'runs/league_world/persia/gen19.py', 'runs/league_world/arabia/gen17.py', 'runs/league_world/hindustan/gen19.py', 'runs/league_world/turan/gen19.py', 'runs/league_world/siberia/gen19.py', 'runs/league_world/zhongyuan/gen17.py', 'runs/league_world/yamato/gen19.py', 'runs/league_world/nusantara/gen19.py', 'runs/league_world/oceania/gen19.py', 'runs/league_world/haedong/gen19.py']

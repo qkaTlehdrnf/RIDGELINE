@@ -179,11 +179,11 @@ def day(g):
             if i != p.capital:
                 if held and nd > 1 and D.PEOPLES_GEN:              # v28 (D.NATION_HELD): a nation under its full garrison still grows restless
                     u_ = unrest[i] = max(0.0, unrest[i] + dt / D.UNREST_YEARS * ((1.0 - ig) * (0.3 + ds + 2.0 * over) + over * ds) * urm * D.NATION_HELD)
-                    if u_ >= 1.0: revolts.append((i, p.id))
+                    if u_ >= 1.0: revolts.append((i, p.id, 1))
                 elif held: unrest[i] = max(0.0, unrest[i] - dt / D.UNREST_CALM)
                 else:
                     u_ = unrest[i] = max(0.0, unrest[i] + dt / D.UNREST_YEARS * ((1.0 - ig) * (0.3 + ds + 2.0 * over) + over * ds - (D.UNREST_REST if ig >= 1.0 and over <= 0.0 else 0.0)) * urm)
-                    if u_ >= 1.0: revolts.append((i, p.id))
+                    if u_ >= 1.0: revolts.append((i, p.id, 0))
             f = (D.INTEG_MIN + (1.0 - D.INTEG_MIN) * ig) * (1.0 - min(D.CORR_MAX, D.CORR_DIST * ds + D.CORR_OVER * over))
             if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD
             g_ = max(0.0, x / pop0[i])                          # people now against what the land held in the year 0 at its present worth
@@ -195,8 +195,12 @@ def day(g):
         for p in g.players:
             if p.alive and p.realm["over"] >= D.SPLIT_OVER: breakaway(g, p)
             else: p._split_y = A.year_f(g.tick)
-    for i, o in revolts:
-        if own[i] != o or sum(1 for u in pos[i] if u.owner == o and u.type != "rec") >= need(g, i, g.players[o], integ[i], pop[i]): continue
+    for i, o, nation in revolts:
+        if own[i] != o: continue
+        if nation:                                               # v28: the nation rises under its garrison, and the garrison there is lost with the province (Dien Bien Phu 1954, Lisbon 1974)
+            for u in list(pos[i]):
+                if u.owner == o and u.type != "rec": g._die(u, None, quiet=True)
+        elif sum(1 for u in pos[i] if u.owner == o and u.type != "rec") >= need(g, i, g.players[o], integ[i], pop[i]): continue
         h = g.home[i] if getattr(g, "home", None) else -1        # v18: a rising in the old homeland of another realm is that realm's: it comes back, or the province goes home
         if h >= 0 and h != o and not g.players[h].alive and g.restore(h, i, o, o):
             pop[i] *= 1.0 - D.POP_REVOLT; continue
