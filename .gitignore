@@ -14,3 +14,4 @@ node_modules/
 *.ckpt.tmp
 gen*_answer.json
 runs/asks/
+runs/league_world/log.json

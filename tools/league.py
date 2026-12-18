@@ -343,7 +343,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
     n = len(factions)
     if game: g, sess = game; gmap = g.map                 # a war somebody else set up (tools/record_war.py); `each` is called after every hour
     elif ckpt and os.path.exists(ckpt):                   # a war that was cut off goes on from where it was last written down
-        g, sess, back = _ckpt_load(ckpt); gmap = g.map; letters = None
+        g, sess, back = _ckpt_load(ckpt); gmap = g.map; letters = None; g.max_ticks = max_ticks     # a war taken up again runs to the length asked for now
         print(" war taken up again at hour %d" % g.tick, flush=True)
     else:
         gmap = _map(seed, n)
