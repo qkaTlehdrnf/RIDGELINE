@@ -1832,6 +1832,22 @@ class Game:
             for a, b in self.allies:                          # allies show each other what they see
                 if a == p.id: vis |= self.players[b].visible
             p.visible = vis; p.explored |= vis
+            if D.CHART and p.sail > 0 and refresh:            # v30: the coasts your shipping sails along are charted (see D.CHART)
+                zl = self.__dict__.get("_zland")
+                if zl is None:
+                    zl = self._zland = {}
+                    for i in range(self.sea0):
+                        for z in provs[i].coast: zl.setdefault(z, []).append(i)
+                ex = p.explored; new = 0; ko_ = p.known_owner; kl_ = p.known_local
+                for z in self.searange[p.id]:
+                    if z in ex: continue
+                    ex.add(z)
+                    for i in zl.get(z, ()):
+                        if i not in ex: ex.add(i); new += 1
+                        if i not in vis:
+                            ko_[i] = self.owner[i]
+                            if self.owner[i] < 0: kl_[i] = round(self.local[i])
+                if new >= D.CHART_NEWS: self.event(p.id, "news", "your ships have charted %d coastal provinces not known to you before" % new)
             ko = p.known_owner; kf = p.known_fort; owner = self.owner
             kd = p.known_dev; dev = self.dev; infra = self.infra; lk = self.lk; kl = p.known_link; kloc = p.known_local; loc = self.local
             for i in vis:

@@ -969,6 +969,18 @@ def test_v23_tournament():
     p.arms = 0.0; q.income = 10.0; g.battles = {prov: dict(att=[], frm=[], side=a)}; A.daily(g); assert p.arms == 0.0 and q.arms == 1.0   # a far poorer foe teaches nothing
 
 
+def test_v30_coasts_in_reach_of_shipping_are_charted():
+    if not D.CHART: return
+    g = Game("world", seed=1); names = [x[0] for x in D.WORLD]; a = names.index("iberia"); p = g.players[a]; S0 = g.sea0; P = g.provs
+    am = [i for i in range(S0) if P[i].lon is not None and P[i].lon < -30 and P[i].lat < 60 and P[i].coast]
+    g.tick = 24; g.vdirty[a] = True; g._vision(); assert not any(i in p.explored for i in am)          # no ships: the far shore is unknown
+    p.sail = 2.5; p.sea_reach = 10; p.ocean = True; g._sea_update(); g.tick = 48; g._vision()
+    seen = [i for i in am if i in p.explored]; assert seen, "ocean-going shipping charts the far shore"
+    assert all(any(z in g.searange[a] for z in P[i].coast) for i in seen)                               # only coast on zones its shipping uses
+    assert not any(i in p.visible for i in seen) and all(i in p.known_owner for i in seen)              # charted, ruler known, armies not seen
+    b = names.index("muscovy"); assert not any(i in g.players[b].explored for i in am)                 # and only for the faction whose ships go there
+
+
 def test_v29_sinews_sea_and_the_great_dying():
     from ridgeline import ages as A, society as SOC
     if not D.SINEWS: return

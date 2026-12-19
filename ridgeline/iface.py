@@ -456,6 +456,7 @@ class Session:
                          "Land that was another people's homeland and is not yet integrated yields %d%% x (1 - d / reach) at integration 0 instead of %d%%: tribute from the far end of a realm does not arrive. "
                          "Depots add at most %d%% of your age's own number to what you can administer. A realm that comes back with ten or more provinces has %d seats, not one."
                          % (D.SEA_STEP_DIST, D.SEA_PORT_DIST, "/".join("%g" % v for v in D.CAP_REACH), "/".join(A.ERAS), D.FAR_UPKEEP, round(D.INTEG_MIN * 100), round(D.INTEG_MIN * 100), round(D.ADMIN_DEPOT_MAX * 100), D.RESTORE_SEATS))
+                if D.CHART: L.append("THE CHARTING OF THE COASTS: once your troops can go by sea, the land on every sea zone your shipping can use is put on your map, as pilots and traders report it: you know that land is there and who rules it (api.provs, api.overseas), and you can deal with its rulers, but you do not see armies there. With ocean-going ships that reaches across the deep water.")
                 L.append("THE TRADE OF THE OCEANS: with navigation the sea-trade rate of your open coast is up to %g times the figure of your age, following the square root of (harbour cities you reach / %d) instead of / %d. "
                          "sailing is worked out faster for every year after %d and navigation for every year after %d (as under AN IDEA WHOSE TIME HAS COME)." % (D.OCEAN_TRADE, D.OCEAN_TRADE_PORTS, D.SEA_TRADE_PORTS, A.RIPE_AT["sailing"], A.RIPE_AT["navigation"]))
             if D.PLAGUE:
