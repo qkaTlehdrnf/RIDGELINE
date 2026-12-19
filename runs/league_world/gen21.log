@@ -1,2 +1,72 @@
  call persia hour 0 (year 0) #1: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  call sarmatia hour 48 (year 8) #1: Down to 1 depot(s) at hour 48; treasury at risk, please review. | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 2004 (year 334) #1: periodic review at t2004 year 334, provinces 72 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 2400 of 20400, 23082 units
+ call cascadia hour 2400 (year 400) #1: Scheduled review year 400: prov 70 (peak 70), admin 110, depots 3, units 70, age | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 3000 (year 500) #1: Review at year ~500: is research running nonstop? discoveries so far vs others.  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 3000 (year 500) #1: Scheduled review year 500: 124 provinces (peak 124), age ancient, income 79, res | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 4800 of 20400, 29189 units
+ call austral hour 6504 (year 938) #2: Scheduled review year 938: 153 provinces (peak 153), age medieval, income 236, r | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call muscovy hour 6684 (year 960) #1: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 7002 (year 1000) #2: Review at year ~1000: research pace and ages vs rivals, conquest. res 39462 net  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 7200 of 20400, 35668 units
+ call cascadia hour 9000 (year 1166) #2: Scheduled review year 1166: prov 150 (peak 150), admin 160, depots 15, units 131 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call muscovy hour 9090 (year 1174) #2: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call siberia hour 9468 (year 1205) #1: Land falling: 185 provinces, peak 265. units 638, res 89385, net 142, depots 67, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 9600 of 20400, 44106 units
+ call austral hour 9600 (year 1216) #3: Scheduled review year 1216: 162 provinces (peak 162), age medieval, income 231,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 10008 (year 1250) #2: periodic review at t10008 year 1250, provinces 403 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call siberia hour 10968 (year 1330) #2: Land falling: 86 provinces, peak 185. units 550, res 60482, net 3, depots 25, wa | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 12000 of 20400, 52536 units
+ call siberia hour 12468 (year 1455) #3: Land falling: 21 provinces, peak 86. units 313, res 23043, net -16, depots 4, wa | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call muscovy hour 12942 (year 1495) #3: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 13002 (year 1500) #3: Review at year ~1500: research pace, budget, conquest. res 66356 net 293.3412167 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 13008 (year 1500) #4: Scheduled review year 1500: 162 provinces (peak 162), age gunpowder, income 346, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 14400 of 20400, 59032 units
+ call haedong hour 14400 (year 1558) #1: Scheduled review (year 1558, age gunpowder): own 319 (peak 319), units 4675, net | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 16008 (year 1625) #3: Scheduled review year 1625: prov 240 (peak 240), admin 220, depots 25, units 303 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 16512 (year 1646) #5: Scheduled review year 1646: 162 provinces (peak 162), age gunpowder, income 405, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call siberia hour 16584 (year 1649) #4: Land stalled at 2 provinces for 4116 h. over=0.00 depots=1 victim=None sea=0. fr | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 16800 of 20400, 73486 units
+ call cascadia hour 17880 (year 1703) #4: Invaded: 4 provinces lost to assault in 10 days. year 1703: prov 261 (peak 265), | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 18012 (year 1708) #3: periodic review at t18012 year 1708, provinces 775 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 18360 (year 1723) #5: Land falling year 1723: prov 225 (peak 265), admin 300, depots 23, units 455, ag | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 19200 of 20400, 76531 units
+ call germania hour 19536 (year 1772) #4: land shrank to 588 from peak 791 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call muscovy hour 19848 (year 1785) #4: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 20202 (year 1800) #4: Review at year ~1800: age vs rivals, spend reserves. res 129120 net 509.81675482 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 20208 (year 1800) #6: Scheduled review year 1800: 162 provinces (peak 162), age industrial, income 906 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 20304 (year 1801) #6: Invaded: 10 provinces lost to assault in 10 days. year 1801: prov 85 (peak 265), | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+{"gen": 21, "summary": ["war 21 with gen20 policy: places 13, final provinces 85", "war 21 with gen20 policy: places 17, final provinces 36", "war 21 with gen20 policy: places 10, final provinces 101", "war 21 with gen20 policy: places 23, final provinces 0", "war 21 with gen20 policy: places 24, final provinces 0", "war 21 with gen20 policy: places 2, final provinces 608", "war 21 with gen20 policy: places 9, final provinces 104", "war 21 with gen20 policy: places 18, final provinces 27", "war 21 with gen20 policy: places 25, final provinces 0", "war 21 with gen20 policy: places 11, final provinces 88", "war 21 with gen20 policy: places 1, final provinces 559", "war 21 with gen20 policy: places 26, final provinces 0", "war 21 with gen20 policy: places 27, final provinces 0", "war 21 with gen20 policy: places 28, final provinces 0", "war 21 with gen20 policy: places 29, final provinces 0", "war 21 with gen20 policy: places 14, final provinces 72", "war 21 with gen20 policy: places 12, final provinces 86", "war 21 with gen20 policy: places 6, final provinces 166", "war 21 with gen20 policy: places 21, final provinces 1", "war 21 with gen20 policy: places 4, final provinces 238", "war 21 with gen20 policy: places 7, final provinces 162", "war 21 with gen20 policy: places 8, final provinces 124", "war 21 with gen20 policy: places 15, final provinces 61", "war 21 with gen20 policy: places 19, final provinces 13", "war 21 with gen20 policy: places 30, final provinces 0", "war 21 with gen20 policy: places 31, final provinces 0", "war 21 with gen20 policy: places 22, final provinces 1", "war 21 with gen20 policy: places 20, final provinces 11", "war 21 with gen20 policy: places 16, final provinces 58", "war 21 with gen20 policy: places 5, final provinces 229", "war 21 with gen20 policy: places 3, final provinces 381"], "secs": 5313}
+ cascadia: written
+ laurentia: kept
+ anahuac: kept
+ granada: written
+ andea: kept
+ amazonia: written
+ platina: written
+ albion: kept
+ gallia: kept
+ iberia: kept
+ germania: kept
+ scandia: kept
+ sarmatia: written
+ muscovy: kept
+ anatolia: kept
+ maghreb: written
+ nilotica: written
+ sahelia: kept
+ abyssinia: kept
+ kongo: kept
+ austral: written
+ persia: kept
+ arabia: kept
+ hindustan: kept
+ turan: kept
+ siberia: written
+ zhongyuan: written
+ yamato: kept
+ nusantara: kept
+ oceania: kept
+ haedong: written
+cost $83.68; current policies: ['runs/league_world/cascadia/gen21.py', 'runs/league_world/laurentia/gen17.py', 'runs/league_world/anahuac/gen18.py', 'runs/league_world/granada/gen21.py', 'runs/league_world/andea/gen20.py', 'runs/league_world/amazonia/gen21.py', 'runs/league_world/platina/gen21.py', 'runs/league_world/albion/gen20.py', 'runs/league_world/gallia/gen18.py', 'runs/league_world/iberia/gen20.py', 'runs/league_world/germania/gen18.py', 'runs/league_world/scandia/gen16.py', 'runs/league_world/sarmatia/gen21.py', 'runs/league_world/muscovy/gen20.py', 'runs/league_world/anatolia/gen20.py', 'runs/league_world/maghreb/gen21.py', 'runs/league_world/nilotica/gen21.py', 'runs/league_world/sahelia/gen20.py', 'runs/league_world/abyssinia/gen18.py', 'runs/league_world/kongo/gen19.py', 'runs/league_world/austral/gen21.py', 'runs/league_world/persia/gen19.py', 'runs/league_world/arabia/gen17.py', 'runs/league_world/hindustan/gen20.py', 'runs/league_world/turan/gen19.py', 'runs/league_world/siberia/gen21.py', 'runs/league_world/zhongyuan/gen21.py', 'runs/league_world/yamato/gen19.py', 'runs/league_world/nusantara/gen19.py', 'runs/league_world/oceania/gen19.py', 'runs/league_world/haedong/gen21.py']
