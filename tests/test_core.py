@@ -979,6 +979,8 @@ def test_v30_coasts_in_reach_of_shipping_are_charted():
     assert all(any(z in g.searange[a] for z in P[i].coast) for i in seen)                               # only coast on zones its shipping uses
     assert not any(i in p.visible for i in seen) and all(i in p.known_owner for i in seen)              # charted, ruler known, armies not seen
     b = names.index("muscovy"); assert not any(i in g.players[b].explored for i in am)                 # and only for the faction whose ships go there
+    from ridgeline import society as SOC
+    if D.PLAGUE: g.plague = {}; SOC.plague_day(g); assert 0 in g.plague                              # the sickness travels with the ships, ahead of any conquest
 
 
 def test_v29_sinews_sea_and_the_great_dying():

@@ -142,6 +142,18 @@ def plague_day(g):
                     st[k] = yr
                     for q in g.players:
                         if q.alive and (q.id == o or seat.get(q.id) == k): g.event(q.id, "news", "the crowd diseases of the Old World have reached %s: its peoples will fall to %d%% of their number over %d years" % (D.PLAGUE_ZONES[k][0], round(D.PLAGUE_LEFT * 100), D.PLAGUE_YEARS))
+        zl = g.__dict__.get("_zland") if D.CHART else None       # v30: the sickness travels with the ships, ahead of any conquest (Crosby 1972: smallpox reached Hispaniola in 1518 and the mainland before Cortes took Tenochtitlan)
+        if zl:
+            for p in g.players:
+                if not p.alive or p.sail <= 0 or p.id not in seat: continue
+                for sz in g.searange[p.id]:
+                    for i in zl.get(sz, ()):
+                        if z[i] == seat[p.id] or abs(P[i].lat) >= D.PLAGUE_LAT or own[i] == p.id: continue
+                        for k in (z[i], seat[p.id]):
+                            if k >= 0 and k not in st:
+                                st[k] = yr
+                                for q in g.players:
+                                    if q.alive and (q.id == p.id or seat.get(q.id) == k): g.event(q.id, "news", "the crowd diseases of the Old World have reached %s with the ships: its peoples will fall to %d%% of their number over %d years" % (D.PLAGUE_ZONES[k][0], round(D.PLAGUE_LEFT * 100), D.PLAGUE_YEARS))
     if not st: return
     dt = dt_years(g.tick); pop = g.pop
     for k, y0 in st.items():

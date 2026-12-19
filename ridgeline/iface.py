@@ -460,7 +460,7 @@ class Session:
                 L.append("THE TRADE OF THE OCEANS: with navigation the sea-trade rate of your open coast is up to %g times the figure of your age, following the square root of (harbour cities you reach / %d) instead of / %d. "
                          "sailing is worked out faster for every year after %d and navigation for every year after %d (as under AN IDEA WHOSE TIME HAS COME)." % (D.OCEAN_TRADE, D.OCEAN_TRADE_PORTS, D.SEA_TRADE_PORTS, A.RIPE_AT["sailing"], A.RIPE_AT["navigation"]))
             if D.PLAGUE:
-                L.append("THE GREAT DYING: %s were apart from the rest of the world for ten thousand years and have not met its crowd diseases. From the day a faction seated outside one of them holds land inside it "
+                L.append("THE GREAT DYING: %s were apart from the rest of the world for ten thousand years and have not met its crowd diseases. From the day a faction seated outside one of them holds land inside it, or its shipping reaches that coast, "
                          "(or one seated inside holds land outside), below %g degrees of latitude, the people of every province of that zone fall to %d%% of their number over %d years, whoever rules them; "
                          "yields and manpower follow the people. api.people['plague'] = {zone: year it began}." % (" and ".join(z[0] for z in D.PLAGUE_ZONES), D.PLAGUE_LAT, round(D.PLAGUE_LEFT * 100), D.PLAGUE_YEARS))
             if A.TOURN > 0:
