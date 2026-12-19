@@ -32,7 +32,7 @@ def main():
     factions = tuple(w[0] for w in D.WORLD); bm = os.path.join(ROOT, "policies", "model.json"); used = []
     ck = out + ".ckpt"; back = None; rw = None            # the war is written to disk every 2,400 hours; started again with the same command it goes on from there
     if os.path.exists(ck) and os.path.exists(out + ".rlr"):
-        g, sess, extra = LG._ckpt_load(ck); back = extra["play"]; rw = extra["more"]; used = rw["used"]; n = len(g.players)
+        g, sess, extra = LG._ckpt_load(ck); back = extra["play"]; rw = extra["more"]; used = rw["used"]; n = len(g.players); g.max_ticks = hours      # a war taken up again runs to the length asked for now
         print("war taken up again at hour %d" % g.tick, flush=True)
     else:
         g = Game(factions=factions, seed=seed, gmap=gen_world(seed, scale=1.0), max_ticks=hours); n = len(g.players); sess = [Session(g, i) for i in range(n)]
