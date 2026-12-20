@@ -33,6 +33,16 @@ input[type=range]{flex:1;height:32px;accent-color:#58a6ff}
 #log{position:relative;padding:2px 12px 6px;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#e6edf3}#logn{flex:1;min-height:34px;max-height:52px;overflow:hidden}#logn div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#logn div:first-child{color:#ffd33d}#logn small{color:#9da7b3}#logb{font-size:12px;padding:5px 8px;white-space:nowrap}#logall{display:none;position:absolute;z-index:9;left:12px;right:12px;top:100%;max-height:60vh;overflow-y:auto;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:6px 10px}#logall.on{display:block}#logall div{padding:3px 0;cursor:pointer;border-bottom:1px solid #21262d}#logall div.fut{color:#6e7681}
 @media(min-width:900px){#log{grid-column:1/3;grid-row:2}}
 #legend{font-size:11.5px;color:#9da7b3;padding:0 12px 4px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:4px}#stats .tile{background:#161b22;border:1px solid #21262d;border-radius:6px;padding:4px 7px}#stats .tile b{display:block;color:#e6edf3;font-size:14px}#stats .tile span{font-size:11px}#stats .mk{grid-column:1/-1;font-size:11.5px}
+#tabs{display:flex;gap:6px;padding:6px 0 4px;position:sticky;top:0;background:#0d1117;z-index:2;flex-wrap:wrap}#tabs button{font-size:12.5px;padding:5px 10px;min-width:0}#tabs .gap{flex:1}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}table.t th{text-align:right;color:#9da7b3;font-weight:500;padding:4px 4px;border-bottom:1px solid #30363d;cursor:pointer;white-space:nowrap}table.t th:first-child,table.t td:first-child{text-align:left}table.t th.on{color:#e6edf3}
+table.t td{text-align:right;padding:4px 4px;border-bottom:1px solid #161b22;white-space:nowrap}table.t td.nm{max-width:130px;overflow:hidden;text-overflow:ellipsis}table.t td.nm .sw{display:inline-block;vertical-align:-1px;margin-right:6px}table.t td.nm small{color:#6e7681;margin-left:4px}
+table.t td.bar{background:linear-gradient(90deg,rgba(88,166,255,.30) var(--w),transparent 0)}table.t tr.row{cursor:pointer;display:table-row}
+table.kv{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}table.kv caption{text-align:left;font-weight:600;padding:4px 0}table.kv td{padding:3px 4px;border-bottom:1px solid #161b22;vertical-align:top}table.kv td:first-child{color:#9da7b3;white-space:nowrap;width:1%}
+#gbox{position:relative}#gc{position:static;display:block;width:100%;height:240px;touch-action:none}#gt{position:absolute;top:4px;left:48px;background:rgba(13,17,23,.92);border:1px solid #30363d;border-radius:6px;padding:4px 7px;font-size:12px;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
+.hb{display:grid;grid-template-columns:96px 1fr auto;gap:6px;align-items:center;font-size:12.5px;padding:2px 0;cursor:pointer}.hb .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hb .nm .sw{display:inline-block;vertical-align:-1px;margin-right:6px}.hb .tr{height:10px;background:#161b22;border-radius:4px;overflow:hidden}.hb .tr i{display:block;height:100%;border-radius:0 4px 4px 0}.hb .vv{color:#9da7b3;font-variant-numeric:tabular-nums}
+#gcap{font-size:11.5px;color:#9da7b3;padding:2px 0 6px}
+@media(max-width:899px){#mapbox{flex-basis:44%}#stats{display:flex;overflow-x:auto;scrollbar-width:none}#stats .tile{flex:none;display:flex;gap:5px;align-items:baseline;padding:3px 7px}#stats .tile b{display:inline;font-size:13px}#stats .mk{flex:none;white-space:nowrap;align-self:center}#gc{height:200px}}
 </style></head><body><div id="wrap">
 <div id="top"><b>__TITLE__</b><span id="day"></span></div>
 <div id="log"><div id="logn"></div><button id="logb">기록 전체</button><div id="logall"></div></div>
@@ -40,7 +50,7 @@ input[type=range]{flex:1;height:32px;accent-color:#58a6ff}
 <div id="ctl"><button id="play">▶</button><input id="sl" type="range" min="0" value="0"><button id="spd">1x</button></div>
 <div id="stats"></div>
 <details id="legend"><summary>지도 보는 법</summary>점 = 그 지역의 유닛 수, 빨간 고리 = 돌격 중, 흰 네모 = 보급 거점, 주황 마름모 = 도시(클수록 산출이 큼, 확대하면 이름), ★ = 수도, 연한 갈색 선 = 도로, 검고 흰 점선 = 철도. 지도는 끌어서 옮기고 두 손가락, 휠, + − 단추로 확대합니다. ⤢ = 화면에 꽉 채움과 세계 전체 보기 전환, ☰ = 목록 숨기고 지도만 크게. 지역이나 진영을 누르면 자세히 나옵니다.</details>
-<div id="list"></div></div>
+<div id="list"><div id="tabs"><button data-tab="t" class="on">표</button><button data-tab="g">그래프</button><span class="gap"></span><span id="mets"></span></div><div id="tbl"></div><div id="gpane" style="display:none"><div id="gbox"><canvas id="gc"></canvas><div id="gt"></div></div><div id="gcap"></div><div id="gbars"></div></div></div></div>
 <script>
 function YR(i){return DATA.years?(DATA.yr?DATA.yr[i]:Math.round(DATA.t[i]*DATA.years/DATA.t[DATA.t.length-1]))+'년':Math.floor(DATA.t[i]/24+1)+'일차'}
 function MEN(v){return v>=1e4?(v/1e4).toFixed(v>=1e5?0:1)+'만':Math.round(v).toLocaleString()}
@@ -87,12 +97,46 @@ function draw(){const cs=cam.s*2/RES;if(lastPaint!==fr||lastSel!==sel)paintMap()
  if(selP>=0){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx(DATA.px[selP]),sy(DATA.py[selP]),9,0,7);ctx.stroke()}
  ui()}
 const ERA=['고대','중세','화약','산업','세계대전','현대','우주'];
+let tab='t',met='land',sortK='land',hov=-1;
+const PCS=new Uint16Array(F*NF);for(let i=0;i<F;i++){const o=own[i];for(let p=0;p<P;p++){const w=o[p];if(w>=0)PCS[i*NF+w]++}}
+const SD=i=>DATA.side[Math.min(DATA.side.length-1,i)]||{};
+const MET={land:['땅',(i,f)=>PCS[i*NF+f],v=>Math.round(v)+''],pop:['인구',(i,f)=>{const a=SD(i).pop;return a&&PCS[i*NF+f]?a[f]||0:0},PF],inc:['경제력',(i,f)=>{const a=SD(i).inc;return a&&PCS[i*NF+f]?a[f]||0:0},v=>Math.round(v).toLocaleString()],men:['병력',(i,f)=>{const a=SD(i).men;return a&&PCS[i*NF+f]?a[f]||0:0},MEN]};
+function tops(n){const V=MET[met][1];const a=[...Array(NF).keys()].filter(f=>V(fr,f)>0).sort((x,y)=>V(fr,y)-V(fr,x)).slice(0,n);if(sel>=0&&!a.includes(sel)&&V(fr,sel)>0)a.push(sel);return a}
+function chart(){const cv=document.getElementById('gc'),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;const dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const V=MET[met][1],fmt=MET[met][2],ts=tops(6),ml=46,mr=78,mt=10,mb=22,pw=W-ml-mr,ph=H-mt-mb,st=Math.max(1,Math.floor(F/pw));
+ let mx=0;for(const f of ts)for(let i=0;i<F;i+=st)mx=Math.max(mx,V(i,f));for(const f of ts)mx=Math.max(mx,V(fr,f));if(!mx)mx=1;const X=i=>ml+pw*i/(F-1),Y=v=>mt+ph*(1-v/mx);
+ g.font='11px -apple-system,"Segoe UI",Roboto,"Noto Sans KR",sans-serif';g.lineWidth=1;g.strokeStyle='#21262d';g.fillStyle='#9da7b3';g.textBaseline='middle';g.textAlign='right';
+ for(let k=0;k<=4;k++){const v=mx*k/4,y=Math.round(Y(v))+.5;g.beginPath();g.moveTo(ml,y);g.lineTo(ml+pw,y);g.stroke();g.fillText(fmt(v),ml-5,y)}
+ g.textBaseline='top';for(const q of [0,.5,1]){const i=Math.round((F-1)*q);g.textAlign=q===0?'left':q===1?'right':'center';g.fillText(YR(i),X(i),mt+ph+6)}
+ for(const f of ts){g.strokeStyle='rgb('+COL[f].join(',')+')';g.lineWidth=sel===f?3:2;g.lineJoin='round';g.beginPath();for(let i=0;i<F;i+=st){const x=X(i),y=Y(V(i,f));i?g.lineTo(x,y):g.moveTo(x,y)}g.lineTo(X(F-1),Y(V(F-1,f)));g.stroke()}
+ const at=hov>=0?hov:fr,cx=Math.round(X(at))+.5;g.strokeStyle='#6e7681';g.lineWidth=1;g.beginPath();g.moveTo(cx,mt);g.lineTo(cx,mt+ph);g.stroke();
+ for(const f of ts){const y=Y(V(at,f));g.beginPath();g.arc(cx,y,4,0,7);g.fillStyle='rgb('+COL[f].join(',')+')';g.fill();g.lineWidth=2;g.strokeStyle='#0d1117';g.stroke()}
+ const lab=ts.map(f=>[Y(V(F-1,f)),f]).sort((a,b)=>a[0]-b[0]);for(let k=1;k<lab.length;k++)if(lab[k][0]<lab[k-1][0]+13)lab[k][0]=lab[k-1][0]+13;for(let k=lab.length-1;k>=0;k--){if(lab[k][0]>mt+ph)lab[k][0]=mt+ph;if(k<lab.length-1&&lab[k][0]>lab[k+1][0]-13)lab[k][0]=lab[k+1][0]-13}
+ g.textAlign='left';g.textBaseline='middle';for(const [y,f] of lab){g.fillStyle='rgb('+COL[f].join(',')+')';g.fillRect(ml+pw+6,y-4,8,8);g.fillStyle='#e6edf3';g.fillText(DATA.factions[f].slice(0,9),ml+pw+18,y)}
+ const tip=document.getElementById('gt');if(hov>=0){tip.style.display='block';tip.innerHTML='<b>'+YR(hov)+'</b>'+ts.slice().sort((a,b)=>V(hov,b)-V(hov,a)).map(f=>'<br><span class="sw" style="display:inline-block;width:8px;height:8px;margin-right:5px;background:rgb('+COL[f].join(',')+')"></span>'+DATA.factions[f]+' '+fmt(V(hov,f))).join('');tip.style.left=(X(hov)>ml+pw/2?ml+4:ml+pw-150)+'px'}else tip.style.display='none';
+ document.getElementById('gcap').textContent=MET[met][0]+' · 지금 상위 '+ts.length+'개 세력의 전체 기간 추이. 세로선은 '+YR(fr)+'. 그래프 위에 올리면 그 해의 값이 나오고, 누르면 그 해로 갑니다.';
+ const b8=tops(10);let tot=0;for(let f=0;f<NF;f++)tot+=V(fr,f);document.getElementById('gbars').innerHTML=b8.map(f=>{const v=V(fr,f);return '<div class="hb row'+(sel===f?' sel':'')+'" data-f="'+f+'"><span class="nm"><span class="sw" style="background:rgb('+COL[f].join(',')+')"></span>'+DATA.factions[f]+'</span><span class="tr"><i style="width:'+(tot?v*100/V(fr,b8[0]):0)+'%;background:rgb('+COL[f].join(',')+')"></i></span><span class="vv">'+fmt(v)+(tot?' · '+Math.round(v*100/tot)+'%':'')+'</span></div>'}).join('')}
+function setTab(){document.querySelectorAll('#tabs button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));document.getElementById('tbl').style.display=tab==='t'?'':'none';document.getElementById('gpane').style.display=tab==='g'?'':'none';
+ document.getElementById('mets').innerHTML=tab==='g'?Object.keys(MET).filter(k=>k==='land'||SD(0)[k]).map(k=>'<button data-met="'+k+'"'+(met===k?' class="on"':'')+'>'+MET[k][0]+'</button>').join(' '):''}
 function ui(){const t=DATA.t[fr];document.getElementById('day').textContent=Math.min(Math.floor(t/24)+1,Math.ceil(DATA.t[F-1]/24))+'일차 / '+Math.ceil(DATA.t[F-1]/24)+'일'+(DATA.years?' · 서기 '+(DATA.yr?DATA.yr[fr]:Math.round(t*DATA.years/DATA.t[F-1]))+'년':'');
  const o=own[fr],pc=new Array(NF).fill(0),uc=new Array(NF).fill(0);for(let p=0;p<P;p++){const w=o[p];if(w>=0){pc[w]++;uc[w]+=cnt[fr*P+p]*DATA.div}}
  const alive=pc.filter(v=>v>0).length,dp=DATA.depots[Math.min(DATA.depots.length-1,fr)]||[];const st=DATA.side[Math.min(DATA.side.length-1,fr)]||{};
- document.getElementById('stats').textContent='남은 진영 '+alive+' · 불가침 협정 '+(st.pacts||0)+(DATA.years?' · 전쟁 중인 관계 '+(st.wars||0):'')+' · 지금까지 실제 공격 '+(st.att||0)+'회 (성공 '+(st.won||0)+')'+(st.popw?' · 세계 인구 '+PF(st.popw):'')+(st.deals!==undefined&&st.deals!==null?' · 진행 중인 거래 '+st.deals+'건':'')+(st.mkt?' · 공개 시장 '+Object.keys(st.mkt).filter(k=>st.mkt[k][0]>0).map(k=>(GOOD[k]||k)+' '+st.mkt[k][0].toLocaleString()+'개(개당 '+st.mkt[k][1]+')').join(', ')+(Object.keys(st.mkt).some(k=>st.mkt[k][0]>0)?'':'비어 있음'):'')+(st.free!==undefined&&st.free!==null?' · 토착 세력의 땅 '+st.free:'');
- const ord=[...Array(NF).keys()].sort((a,b)=>pc[b]-pc[a]);let incw=0;if(st.inc)for(let f=0;f<NF;f++)if(pc[f])incw+=st.inc[f];let h='';for(const f of ord){const nd=Object.keys(dp[f]||{}).length;h+='<div class="row'+(pc[f]?'':' dead')+(sel===f?' sel':'')+'" data-f="'+f+'"><span class="sw" style="background:rgb('+COL[f].join(',')+')"></span><span class="n">'+DATA.factions[f]+' <small style="color:#6e7681">'+DATA.models[f]+(st.pol&&st.pol[f]&&POLK(st.pol[f])?' · '+POLK(st.pol[f]):'')+'</small></span><span class="v">'+(st.era?ERA[st.era[f]]+' · ':'')+'땅 '+pc[f]+(st.pop&&st.pop[f]?' · 인구 '+PF(st.pop[f]):'')+(st.inc&&pc[f]?' · 경제력 '+st.inc[f].toLocaleString()+(incw?' ('+Math.round(st.inc[f]*100/incw)+'%)':''):'')+(st.men?' · 병력 '+MEN(st.men[f])+'명 (유닛 '+uc[f]+')':' · 유닛 '+uc[f])+(st.trade&&(st.trade[f][0]||st.trade[f][1])?' · 시장에서 번 돈 '+st.trade[f][0].toLocaleString()+', 쓴 돈 '+st.trade[f][1].toLocaleString():'')+(st.rsp&&pc[f]?' · 연구 속도 '+st.rsp[f]:'')+(st.kill&&st.kill.length&&(st.kill[f]||st.lost[f])?'<br>교환비 '+(st.lost[f]?(st.kill[f]/st.lost[f]).toFixed(2):'∞')+' (격파 '+st.kill[f].toLocaleString()+' / 손실 '+st.lost[f].toLocaleString()+' 유닛)':'')+(st.sup&&st.sup[f][0]?'<br>국경 보급: '+st.sup[f][0]+'개 지역에 유닛 '+st.sup[f][1].toLocaleString()+' / 버틸 수 있는 수 '+st.sup[f][2].toLocaleString()+(st.sup[f][3]?' · 초과 지역 '+st.sup[f][3]:''):'')+(st.over&&st.over[f]>0?' · 과잉 확장 '+Math.round(st.over[f]*100)+'%':'')+(st.seatr&&st.seatr[f]?' · 해상 무역 '+st.seatr[f].toLocaleString()+'/일':'')+(st.ships&&st.ships[f]?' · 함선 '+st.ships[f]:'')+(st.air&&st.air[f]?' · 항공기 '+st.air[f]:'')+'</span></div>'}
- document.getElementById('list').innerHTML=h;
+ {const T=[['남은 진영',alive],['불가침 협정',st.pacts||0]];if(DATA.years)T.push(['전쟁 중인 관계',st.wars||0]);if(st.att)T.push(['실제 공격',st.att+'회 (성공 '+(st.won||0)+')']);if(st.popw)T.push(['세계 인구',PF(st.popw)]);if(st.deals!==undefined&&st.deals!==null)T.push(['진행 중인 거래',st.deals+'건']);if(st.free!==undefined&&st.free!==null)T.push(['토착 세력의 땅',st.free]);
+  let x=T.map(r=>'<div class="tile"><b>'+r[1]+'</b><span>'+r[0]+'</span></div>').join('');if(st.mkt){const m=Object.keys(st.mkt).filter(k=>st.mkt[k][0]>0).map(k=>(GOOD[k]||k)+' '+st.mkt[k][0].toLocaleString()+'개(개당 '+st.mkt[k][1]+')').join(', ');x+='<div class="mk">공개 시장: '+(m||'비어 있음')+'</div>'}document.getElementById('stats').innerHTML=x}
+ let incw=0;if(st.inc)for(let f=0;f<NF;f++)if(pc[f])incw+=st.inc[f];
+ if(tab==='t'){const V=MET[sortK][1],ord=[...Array(NF).keys()].sort((a,b)=>(V(fr,b)-V(fr,a))||(pc[b]-pc[a]));const cols=['land','pop','inc','men'].filter(k=>k==='land'||st[k]);
+  let h='<table class="t"><thead><tr><th>세력</th>'+cols.map(k=>'<th data-k="'+k+'"'+(sortK===k?' class="on"':'')+'>'+MET[k][0]+(sortK===k?' ▾':'')+'</th>').join('')+'</tr></thead><tbody>';
+  for(const f of ord){h+='<tr class="row'+(pc[f]?'':' dead')+(sel===f?' sel':'')+'" data-f="'+f+'"><td class="nm"><span class="sw" style="background:rgb('+COL[f].join(',')+')"></span>'+DATA.factions[f]+(st.era&&pc[f]?'<small>'+ERA[st.era[f]]+'</small>':'')+'</td>';
+   for(const k of cols){const v=MET[k][1](fr,f);h+=k==='inc'?'<td class="bar" style="--w:'+(incw?Math.round(v*100/incw):0)+'%">'+(pc[f]?MET[k][2](v)+(incw?' <small>'+Math.round(v*100/incw)+'%</small>':''):'')+'</td>':'<td>'+(v?MET[k][2](v):'')+'</td>'}h+='</tr>'}
+  h+='</tbody></table>';
+  if(sel>=0){const f=sel,R=[['모델',DATA.models[f]]];if(st.pol&&st.pol[f]&&POLK(st.pol[f]))R.push(['정책',POLK(st.pol[f])]);R.push(['유닛',uc[f].toLocaleString()]);if(st.rsp&&pc[f])R.push(['연구 속도',st.rsp[f]]);
+   if(st.kill&&st.kill.length&&(st.kill[f]||st.lost[f]))R.push(['교환비',(st.lost[f]?(st.kill[f]/st.lost[f]).toFixed(2):'∞')+' (격파 '+st.kill[f].toLocaleString()+' / 손실 '+st.lost[f].toLocaleString()+' 유닛)']);
+   if(st.sup&&st.sup[f][0])R.push(['국경 보급',st.sup[f][0]+'개 지역에 유닛 '+st.sup[f][1].toLocaleString()+' / 버틸 수 있는 수 '+st.sup[f][2].toLocaleString()+(st.sup[f][3]?' · 초과 지역 '+st.sup[f][3]:'')]);
+   if(st.over&&st.over[f]>0)R.push(['과잉 확장',Math.round(st.over[f]*100)+'%']);if(st.seatr&&st.seatr[f])R.push(['해상 무역',st.seatr[f].toLocaleString()+'/일']);if(st.ships&&st.ships[f])R.push(['함선',st.ships[f]]);if(st.air&&st.air[f])R.push(['항공기',st.air[f]]);
+   if(st.trade&&(st.trade[f][0]||st.trade[f][1]))R.push(['시장',' 번 돈 '+st.trade[f][0].toLocaleString()+', 쓴 돈 '+st.trade[f][1].toLocaleString()]);
+   h+='<table class="kv"><caption><span class="sw" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:rgb('+COL[f].join(',')+')"></span>'+DATA.factions[f]+'</caption>'+R.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table>'}
+  else h+='<div id="gcap">머리글을 누르면 그 값으로 정렬하고, 세력을 누르면 자세한 표가 나옵니다.</div>';
+  document.getElementById('tbl').innerHTML=h}else chart();
  {const L=DATA.log||[];let k=-1;for(let i=0;i<L.length&&L[i][0]<=fr;i++)k=i;let x='';for(let i=k;i>=0&&i>k-3;i--)x+='<div><small>'+YR(L[i][0])+'</small> '+L[i][1]+'</div>';document.getElementById('logn').innerHTML=x||'<div><small>주요 사건이 여기에 나옵니다</small></div>';if(document.getElementById('logall').classList.contains('on'))document.querySelectorAll('#logall div').forEach((d,i)=>d.classList.toggle('fut',L[i][0]>fr))}
  let e='';for(let i=Math.max(0,fr-5);i<=fr;i++)for(const x of (DATA.events[i]||[]))e=x;document.getElementById('ev').textContent=e;
  if(selP>=0){const w=o[selP],tip=document.getElementById('tip');let d='';if(w>=0&&dp[w]&&dp[w][selP]!==undefined)d='<br>보급 거점 (재산의 '+Math.round(dp[w][selP]*100)+'% 보관)';tip.style.display='block';tip.innerHTML='<b>P'+selP+'</b> '+(DATA.names[selP]||'')+'<br>'+(w>=0?DATA.factions[w]:'주인 없음')+' · 유닛 약 '+cnt[fr*P+selP]*DATA.div+d}else document.getElementById('tip').style.display='none'}
@@ -103,7 +147,10 @@ const sb=document.getElementById('spd');sb.onclick=()=>{speed=speed===1?2:speed=
 document.getElementById('fit').onclick=()=>{cover=!cover;fit();draw()};const zc=k=>{const r=box.getBoundingClientRect();zoom(k,r.left+r.width/2,r.top+r.height/2);draw()};document.getElementById('zi').onclick=()=>zc(1.5);document.getElementById('zo').onclick=()=>zc(1/1.5);document.getElementById('wide').onclick=()=>{document.body.classList.toggle('wide');resize()};
 document.getElementById('zb').addEventListener('pointerdown',e=>e.stopPropagation());
 addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();pb.click()}else if(e.key==='ArrowRight'&&fr<F-1){fr++;sl.value=fr;draw()}else if(e.key==='ArrowLeft'&&fr>0){fr--;sl.value=fr;draw()}else if(e.key==='+'||e.key==='=')zc(1.5);else if(e.key==='-')zc(1/1.5)});
-document.getElementById('list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const f=+r.dataset.f;sel=sel===f?-1:f;draw()};
+document.getElementById('list').onclick=e=>{const tb=e.target.closest('button[data-tab]');if(tb){tab=tb.dataset.tab;setTab();ui();return}const mb=e.target.closest('button[data-met]');if(mb){met=mb.dataset.met;setTab();ui();return}const th=e.target.closest('th[data-k]');if(th){sortK=th.dataset.k;ui();return}
+ if(e.target.id==='gc'){if(hov>=0){fr=hov;document.getElementById('sl').value=fr;draw()}return}const r=e.target.closest('.row');if(!r)return;const f=+r.dataset.f;sel=sel===f?-1:f;draw()};
+{const cv=document.getElementById('gc');cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),pw=r.width-46-78;hov=Math.max(0,Math.min(F-1,Math.round((e.clientX-r.left-46)/pw*(F-1))));chart()});cv.addEventListener('pointerleave',()=>{hov=-1;chart()})}
+setTab();
 let acc=0,last=0;function loop(ts){if(playing){acc+=(ts-last)*speed;const step=250;while(acc>step){acc-=step;if(fr<F-1){fr++;sl.value=fr}else{playing=false;pb.textContent='▶';pb.classList.remove('on')}}draw()}last=ts;requestAnimationFrame(loop)}
 // touch / mouse: drag to pan, pinch or wheel to zoom, tap to inspect
 const pts=new Map();let moved=0,pd=0;
@@ -128,12 +175,12 @@ def colors(n):
     return out
 
 
-def _years(curve, T):
+def _years(curve, T, cal=None):
     """The year of each frame when the war was played on an uneven calendar (None otherwise)."""
     if not curve: return None
     tot = 0.0; y0 = 0.0
     for y1, w in curve: tot += (y1 - y0) * w; y0 = y1
-    k = T[-1] / tot; out = []
+    k = (cal or T[-1]) / tot; out = []         # cal: the whole calendar in hours, so a war stopped early keeps its true years
     for t in T:
         h = 0.0; y0 = 0.0; y = curve[-1][0]
         for y1, w in curve:
@@ -205,7 +252,7 @@ def main():
                 models=[("Opus" if "opus" in x else "Haiku" if "haiku" in x else x) for x in ml], colors=colors(nf),
                 px=[round(p["cx"] / k, 1) for p in sc["provs"]], py=[round(p["cy"] / k, 1) for p in sc["provs"]], land=[int(p["terrain"] != "water") for p in sc["provs"]],
                 names={str(p["id"]): p["name"] for p in sc["provs"] if p.get("name")}, capitals=sc["capitals"], cities=side.get("cities") or [p["id"] for p in sc["provs"] if p.get("city")], city=side.get("city") or [], links=side.get("links") or [], cityRef=max(1.0, float(np.median([v for r in (side.get("city") or [[0, 1]])[:1] for v in r[1:]] or [1]))), t=T, owner0=owner0, changes=changes,
-                years=2000 if any(x.get("era") for x in st) else 0, yr=_years(side.get("curve"), T), counts=base64.b64encode(np.concatenate(counts).tobytes()).decode(), div=4, battles=battles, depots=dep, side=st, events=events, log=log)
+                years=2000 if any(x.get("era") for x in st) else 0, yr=_years(side.get("curve"), T, float(opt("--calendar", side.get("calendar") or max(T[-1], 57600)))) if side.get("curve") else None, counts=base64.b64encode(np.concatenate(counts).tobytes()).decode(), div=4, battles=battles, depots=dep, side=st, events=events, log=log)
     html = PAGE.replace("__TITLE__", title).replace("__DATA__", json.dumps(data, separators=(",", ":"), ensure_ascii=False))
     open(out, "w", encoding="utf-8").write(html); print("wrote", out, "%.2f MB" % (os.path.getsize(out) / 1e6), len(T), "frames")
 
