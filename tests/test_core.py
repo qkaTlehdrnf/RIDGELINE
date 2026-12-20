@@ -1002,6 +1002,28 @@ def test_v29_sinews_sea_and_the_great_dying():
     while A.year_f(g.tick) - g.plague[0] < D.PLAGUE_YEARS + 5: g.tick += 24; SOC.plague_day(g)
     assert pa * D.PLAGUE_LEFT * 0.8 <= g.pop[i] <= pa * D.PLAGUE_LEFT * 1.25, (g.pop[i] / pa)
 
+def test_v31_works_of_the_land():
+    if not D.WORKS: return
+    from ridgeline import society as SOC
+    g = Game("world", seed=1); names = [x[0] for x in D.WORLD]; a = names.index("germania"); p = g.players[a]; S0 = g.sea0
+    own = sorted(i for i in g.owned[a] if i < S0 and i != p.capital and i not in g.jungle)[:2]; i, j = own
+    g.pop[j] = g.pop[i]; g.pop0[j] = g.pop0[i]; g.pop1[j] = g.pop1[i]; g.dev[i] = g.dev[j] = 0.0; g.provs[j].fert = g.provs[i].fert; g.provs[j].ftop = g.provs[i].ftop
+    p.known = set(p.known) | set(D.WORKS_TECH); g.infra[i] = 0.0; g.infra[j] = D.WORKS_FULL
+    assert SOC.cap_mult(p, True) > 2.0 and abs(SOC.cap_mult(p, True) * SOC.cap_mult(p, False) - SOC.cap_mult(p)) < 1e-9
+    g.pop[i] = g.pop[j] = g.pop0[i] * D.POP_ROOM0 * SOC.cap_mult(p, False) * (1.0 + (SOC.cap_mult(p, True) - 1.0) * (D.WORKS_MIN + 1.0) / 2.0)      # above what the land feeds without works, below what it feeds with them
+    x = g.pop[i]; SOC.day(g)
+    assert g.pop[i] < x < g.pop[j], "steam and fertiliser feed more people only where the works stand"
+
+
+def test_v31_tongue_and_custom():
+    if not D.CULTURE_ON: return
+    n = [x[0] for x in D.WORLD]; f = lambda a, b: D.people_years(n.index(a), n.index(b))
+    assert all(k in D.CULTURE for k in n)
+    assert f("germania", "albion") == D.CULTURE_YEARS[0] and f("germania", "gallia") == D.CULTURE_YEARS[1] and f("germania", "zhongyuan") == D.CULTURE_YEARS[2]
+    assert f("haedong", "zhongyuan") == D.CULTURE_YEARS[1] and D.people_years(n.index("germania"), -1) == D.INTEG_YEARS_PEOPLE
+    assert D.CULTURE_YEARS[0] < D.CULTURE_YEARS[1] < D.CULTURE_YEARS[2] < 1000                          # slower, never impossible
+
+
 
 if __name__ == "__main__":
     for k, f in list(globals().items()):
