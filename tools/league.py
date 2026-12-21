@@ -119,6 +119,25 @@ def ask_file(d, model, system, prompt, info=None, wait=6 * 3600):
     raise RuntimeError("no answer within %d s" % wait)
 
 
+def _worksland(g, pid):
+    """Plain counts of one faction's land by level of development and infrastructure at the end, with the price of the next level: asked for in the feedback of generation 23."""
+    p = g.players[pid]; ow = list(g.owned[pid]); n = len(ow) or 1; dt = g.dev_top(pid, "dev"); it = g.dev_top(pid, "infra"); L = []
+    lv = lambda a: " ".join("level %d: %d" % (k, sum(1 for i in ow if int(a[i]) == k)) for k in range(0, 7) if any(int(a[i]) == k for i in ow))
+    L.append("provinces %d" % len(ow)); L.append("development %s (your age builds up to %g)" % (lv(g.dev), dt)); L.append("infrastructure %s (your age builds up to %g)" % (lv(g.infra), it))
+    nd = [i for i in ow if g.dev[i] + 1 <= dt]; nr = [i for i in nd if g.dev[i] + 1 <= g.room(i)]; ni = [i for i in ow if g.infra[i] + 1 <= it]; cut = sum(1 for i in ow if i not in p.supplied)
+    L.append("development: %d provinces below your age's top level, of them %d have room for one more level now (the others lack people for it)" % (len(nd), len(nr)))
+    ci = [g.infra_cost(i) for i in ni]; cd = [g.dev_cost(i) for i in nr]
+    L.append("infrastructure: %d provinces below your age's top level; one more level on all of them costs %d res and %d %s" % (len(ni), sum(c[0] for c in ci), sum(c[2] for c in ci), D.INFRA_NEED[0]))
+    L.append("development: one more level on every province with room costs %d res and %d %s" % (sum(c[0] for c in cd), sum(c[2] for c in cd), D.DEV_NEED[0]))
+    L.append("you hold %d res, %d %s, %d %s" % (p.res, p.bank[D.INFRA_NEED[0]], D.INFRA_NEED[0], p.bank[D.DEV_NEED[0]], D.DEV_NEED[0]))
+    L.append("spent on works in the whole war %d res of %d earned; in building at the end: %d; provinces cut off from your depots (cannot be built on): %d" % (p.spent.get("works", 0), p.earned, len(p.works), cut))
+    if getattr(D, "WORKS", False) and any(t in p.known for t in D.WORKS_TECH):
+        sh = [min(1.0, D.WORKS_MIN + (1.0 - D.WORKS_MIN) * g.infra[i] / D.WORKS_FULL) for i in ow]
+        L.append("share of the gain of %s your provinces get (by their infrastructure): %d provinces at %.0f%%, %d in between, %d at 100%%; mean %.0f%%" % (
+            ", ".join(t for t in D.WORKS_TECH if t in p.known), sum(1 for x in sh if x <= D.WORKS_MIN + 1e-9), 100 * D.WORKS_MIN, sum(1 for x in sh if D.WORKS_MIN + 1e-9 < x < 1.0), sum(1 for x in sh if x >= 1.0), 100 * sum(sh) / n))
+    return L
+
+
 def sections(pid, factions, games):
     """The optional information of one faction, from its own wars: what the agents asked for in their feedback, offered instead of pushed."""
     out = {}; many = len(games) > 1
@@ -149,6 +168,9 @@ def sections(pid, factions, games):
         if ll: add("land_lost", "the provinces you lost: totals by cause and by taker, then the latest ones", "kind what count-or-hour",
                    ["cause %s %d" % kv for kv in sorted(ll["by_cause"].items(), key=lambda kv: -kv[1])] + ["taker %s %d" % kv for kv in sorted(ll["by_taker"].items(), key=lambda kv: -kv[1])] +
                    ["lost P%d %s to %s hour %d" % (q, c, to or "-", t) for t, q, c, to in ll["recent"]], gme)
+        wl = gme.get("worksland", [None] * len(factions))[pid]
+        if wl: add("land_works", "your land at the end by level of development and of infrastructure, what the next level would cost against what you hold, and what stood in the way of building",
+                   "what figure", wl, gme)
         rj = gme.get("rejects_all", [None] * len(factions))[pid]
         if rj: add("refused_commands", "every kind of command of yours that was refused, most frequent first (numbers replaced by N)", "count command: reason", ["%d %s" % (c_, k_) for k_, c_ in rj], gme)
     return {k: v for k, v in out.items() if len(v["lines"]) > 1}
@@ -380,6 +402,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
                     calls=[list(s_.call_log) for s_ in sess],
                     fronts=[(s_.fronts_view() if g.players[s_.pid].alive else None) for s_ in sess], rejects_all=[sorted(s_.rejects.items(), key=lambda kv: -kv[1])[:200] for s_ in sess],
                     lostland=[dict(by_cause=_tot(p, 0), by_taker=_tot(p, 1), recent=[list(x) for x in getattr(p, "lost_recent", [])]) for p in g.players],
+                    worksland=[(_worksland(g, i) if g.players[i].alive else None) for i in range(n)],
                     people=[(_SOC.view(g, i) if g.players[i].alive else None) for i in range(n)], risings=[[x_ for t_, k_, x_ in g.players[i].events if k_ == "revolt"] for i in range(n)],
                 old=[sum(1 for u in g.punits[i].values() if u.st is not g.players[i].stats[u.type]) for i in range(n)])
     while not g.over:
