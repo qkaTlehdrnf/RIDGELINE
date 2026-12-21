@@ -1024,6 +1024,17 @@ def test_v31_tongue_and_custom():
     assert D.CULTURE_YEARS[0] < D.CULTURE_YEARS[1] < D.CULTURE_YEARS[2] < 1000                          # slower, never impossible
 
 
+def test_v32_the_people_build():
+    if not D.WORKS_OWN: return
+    g = Game("world", seed=1); names = [x[0] for x in D.WORLD]; a = names.index("germania"); p = g.players[a]; S0 = g.sea0
+    own = sorted(i for i in g.owned[a] if i < S0 and i != p.capital and i in p.supplied)[:3]; i, j, k = own
+    for q in own: g.infra[q] = 0.0; g.pop[q] = g.pop0[q]; g.integ[q] = 1.0
+    g.integ[j] = 0.25; g.pop[k] = g.pop0[k] * 0.1; r0 = p.res
+    for _ in range(30): g._econ_day()
+    assert 0.0 < g.infra[k] < g.infra[j] < g.infra[i] <= g.dev_top(a, "infra"), (g.infra[i], g.infra[j], g.infra[k])     # full, settled land builds first; never past the age
+    assert p.res == r0                                                                                                   # no order, no price: the upkeep comes with the daily account
+
+
 
 if __name__ == "__main__":
     for k, f in list(globals().items()):
