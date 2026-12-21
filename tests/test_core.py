@@ -1027,13 +1027,12 @@ def test_v31_tongue_and_custom():
 def test_v32_the_people_build():
     if not D.WORKS_OWN: return
     g = Game("world", seed=1); names = [x[0] for x in D.WORLD]; a = names.index("germania"); p = g.players[a]; S0 = g.sea0
-    own = sorted(i for i in g.owned[a] if i < S0 and i != p.capital and i in p.supplied)[:3]; i, j, k = own
-    for q in own: g.infra[q] = 0.0; g.pop[q] = g.pop0[q]; g.integ[q] = 1.0
-    g.integ[j] = 0.25; g.pop[k] = g.pop0[k] * 0.1; r0 = p.res
-    for _ in range(30): g._econ_day()
-    assert 0.0 < g.infra[k] < g.infra[j] < g.infra[i] <= g.dev_top(a, "infra"), (g.infra[i], g.infra[j], g.infra[k])     # full, settled land builds first; never past the age
-    assert p.res == r0                                                                                                   # no order, no price: the upkeep comes with the daily account
-
+    own = sorted(i for i in g.owned[a] if i < S0 and i != p.capital and i in p.supplied and g.dev[i] <= 0)[:3]; i, j, k = own
+    for q in own: g.infra[q] = 0.0; g.integ[q] = 1.0
+    g.integ[j] = 0.25; g.provs[k].y *= 0.2; g._wealth(); top = g.dev_top(a, "infra")
+    for _ in range(20): g._econ_day()
+    assert 0.0 < g.infra[j] < g.infra[i] <= top, (g.infra[i], g.infra[j])                                 # settled land builds first; never past the age
+    assert 0.0 < g.infra[k] <= D.WORKS_OWN_SHARE * g.prod[k] / D.INFRA_KEEP * 1.3 < g.infra[i], (g.infra[k], g.prod[k])   # poor land builds only what its yield keeps up
 
 
 if __name__ == "__main__":

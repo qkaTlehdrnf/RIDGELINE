@@ -425,8 +425,8 @@ class Session:
                          "This holds for land you take as well: it feeds what its own infrastructure allows, whatever you know." % (", ".join(D.WORKS_TECH), round(D.WORKS_MIN * 100), D.WORKS_FULL))
             if D.WORKS_OWN:
                 L.append("THE PEOPLE BUILD: in a province of yours that is supplied, not fought over and below the level your age can build, infrastructure also rises with no order: one level in %g years x that level "
-                         "where the land is full of people (people / land room) and one with your realm (integration), slower in proportion where it is not. Its upkeep is yours as for any infrastructure. "
-                         "`build` raises a level in %d hours for its price." % (D.WORKS_OWN_YEARS, D.INFRA_HOURS))
+                         "where the land is one with your realm (integration), slower in proportion where it is not, and only up to the level whose upkeep is %d%% of what the province yields a day. "
+                         "Its upkeep is yours as for any infrastructure. `build` raises a level in %d hours for its price, on any land of yours." % (D.WORKS_OWN_YEARS, round(D.WORKS_OWN_SHARE * 100), D.INFRA_HOURS))
             names = dict(births="births", res="res yield", mp="manpower yield", cap="people the land feeds", dev_grow="town growth", cap_dev="people a developed province feeds", cap_rural="people an undeveloped province feeds",
                          city_births="births in developed provinces before sanitation", city_births_clean="births in developed provinces once you have sanitation", integ="speed of integration", unrest="unrest")
             for ax, rows in D.POLICIES.items():

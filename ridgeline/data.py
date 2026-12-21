@@ -398,8 +398,9 @@ WORKS_TECH = ("steam_power", "fertiliser", "green_revolution"); WORKS_MIN = 0.3;
 # hallucinations and inefficient markets: the British Railway Mania of the 1840s"); domestic investment was near 10% of income by the 1860s
 # (Broadberry and de Pleijt, "Capital and economic growth in Britain, 1270-1870"). So in a province that is supplied, at peace and below
 # the level its ruler's age can build, infrastructure rises by itself: one level in WORKS_OWN_YEARS x that level, in proportion to how
-# full the land is with people and how far it is one with the realm (integration). An order to build still does it in days. RL_WORKS_OWN=0: off.
-WORKS_OWN = __import__('os').environ.get('RL_WORKS_OWN', '1') == '1'; WORKS_OWN_YEARS = 40.0
+# far the land is one with the realm (integration), and only up to the level whose upkeep is WORKS_OWN_SHARE of what the province yields
+# (poor, empty land gets no railway of its own accord). An order to build still does it in days, anywhere. RL_WORKS_OWN=0: off.
+WORKS_OWN = __import__('os').environ.get('RL_WORKS_OWN', '1') == '1'; WORKS_OWN_YEARS = 40.0; WORKS_OWN_SHARE = 0.10
 POP_DEV_CAP = 0.25                                           # each level of development lets the province feed this much more (trade brings food)
 POP_DEV_DROP = 0.12                                          # ... and lowers its birth rate: rate / (1 + this x level)
 POP_FALL = 0.02                                              # share of the people above what the land can feed that is lost per year

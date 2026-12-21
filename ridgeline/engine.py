@@ -997,7 +997,7 @@ class Game:
         for i in range(self.n):                                  # unmanned works fall in
             if fort[i] > 0.0 and own[i] >= 0 and not any(u.owner == own[i] for u in pos[i]): fort[i] = max(0.0, fort[i] - D.FORT_DECAY)
         own_y = (24.0 * A.CAL_YEARS / A.CAL_HOURS * A.pace(self.tick) / D.WORKS_OWN_YEARS) if D.WORKS_OWN and self.ages and getattr(self, "pop0", None) else 0.0
-        pop_ = getattr(self, "pop", None); pop0_ = getattr(self, "pop0", None); integ_ = getattr(self, "integ", None)
+        prod_ = self.prod; integ_ = getattr(self, "integ", None)
         for p in self.players:
             if not p.alive: p.maint = 0.0; continue
             itop = self.dev_top(p.id, "infra")
@@ -1006,8 +1006,9 @@ class Game:
                 if lk[i]:
                     for l_ in lk[i].values(): m += KL[l_]            # each end pays half of a stretch's upkeep
                 d = dev[i]; L = infra[i]
-                if own_y and L < itop and not broke and i in p.supplied and i not in fought:      # v32: the people build (D.WORKS_OWN)
-                    infra[i] = L = min(itop, L + own_y / (int(L) + 1.0) * min(1.0, pop_[i] / max(pop0_[i], 1e-9)) * integ_[i])
+                if own_y and L < itop and not broke and i in p.supplied and i not in fought:      # v32: the people build (D.WORKS_OWN), as far as the land's own yield keeps it up
+                    top_ = min(itop, D.WORKS_OWN_SHARE * prod_[i] / D.INFRA_KEEP)
+                    if L < top_: infra[i] = L = min(top_, L + own_y / (int(L) + 1.0) * integ_[i])
                 if d <= 0 and L <= 0: continue
                 if broke:
                     dev[i] = d = max(0.0, d - D.DEV_DECAY); infra[i] = L = max(0.0, L - D.DEV_DECAY)
