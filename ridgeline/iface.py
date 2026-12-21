@@ -428,7 +428,7 @@ class Session:
                          "where the land is one with your realm (integration), slower in proportion where it is not, and only up to the level whose upkeep is %d%% of what the province yields a day. "
                          "Its upkeep is yours as for any infrastructure. `build` raises a level in %d hours for its price, on any land of yours." % (D.WORKS_OWN_YEARS, round(D.WORKS_OWN_SHARE * 100), D.INFRA_HOURS))
             names = dict(births="births", res="res yield", mp="manpower yield", cap="people the land feeds", dev_grow="town growth", cap_dev="people a developed province feeds", cap_rural="people an undeveloped province feeds",
-                         city_births="births in developed provinces before sanitation", city_births_clean="births in developed provinces once you have sanitation", integ="speed of integration", unrest="unrest")
+                         births_then="births once you have %s" % D.BIRTHS_THEN, city_births="births in developed provinces before sanitation", city_births_clean="births in developed provinces once you have sanitation", integ="speed of integration", unrest="unrest")
             for ax, rows in D.POLICIES.items():
                 L.append(" %s: " % ax + " | ".join("%s%s (%s%s)" % (o, " [needs %s]" % need if need else "", word, "; " + ", ".join("%s x%g" % (names[k], v) for k, v in fx.items()) if fx else "") for o, need, fx, word in rows))
             L.append(" health public adds %.1f%% a year to growth and costs %g res a day per million people. borders open: each year %.1f%% of the people of a foreign or free neighbour province x the room you have left moves in. "

@@ -77,6 +77,7 @@ def mult(p, key):
     m = 1.0
     for ax in AXES:
         fx, w = _w(p, ax); v = fx.get(key)
+        if key == "births" and "births_then" in fx and has(p, D.BIRTHS_THEN): v = fx["births_then"]
         if v is not None: m *= 1.0 + (v - 1.0) * w
     return m
 

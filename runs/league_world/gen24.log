@@ -1,26 +1,71 @@
  call persia hour 0 (year 0) #1: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call germania hour 2004 (year 334) #1: periodic review at t2004 year 334, provinces 58 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call muscovy hour 2004 (year 334) #1: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- war hour 2400 of 57600, 23797 units
- call cascadia hour 2400 (year 400) #1: Scheduled review year 400: prov 60 (peak 60), admin 100, depots 2, units 53, age | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 2004 (year 334) #1: periodic review at t2004 year 334, provinces 71 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 2400 of 57600, 23087 units
+ call cascadia hour 2400 (year 400) #1: Scheduled review year 400: prov 64 (peak 64), admin 100, depots 2, units 52, age | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  call maghreb hour 3000 (year 500) #1: Review at year ~500: is research running nonstop? discoveries so far vs others.  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call austral hour 3000 (year 500) #1: Scheduled review year 500: 107 provinces (peak 107), age ancient, income 102, re | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call muscovy hour 4410 (year 676) #2: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- war hour 4800 of 57600, 30776 units
- call austral hour 6504 (year 938) #2: Scheduled review year 938: 150 provinces (peak 150), age medieval, income 166, r | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call muscovy hour 6816 (year 977) #3: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call amazonia hour 7002 (year 1000) #1: Scheduled mid-war check at hour 7002, year 1000, age medieval: provinces 211, ov | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call maghreb hour 7002 (year 1000) #2: Review at year ~1000: research pace and ages vs rivals, conquest. res 59189 net  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- war hour 7200 of 57600, 40074 units
- call persia hour 8634 (year 1136) #2: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call cascadia hour 9000 (year 1166) #2: Scheduled review year 1166: prov 132 (peak 132), admin 160, depots 18, units 48, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call persia hour 9384 (year 1198) #3: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- war hour 9600 of 57600, 47929 units
- call austral hour 9600 (year 1216) #3: Scheduled review year 1216: 161 provinces (peak 161), age medieval, income 275,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call persia hour 9744 (year 1228) #4: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call haedong hour 10002 (year 1250) #1: Scheduled review (year 1250, age medieval): own 272 (peak 272), units 3476, net  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call germania hour 10008 (year 1250) #2: periodic review at t10008 year 1250, provinces 513 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call persia hour 10032 (year 1252) #5: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call persia hour 10278 (year 1273) #6: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call persia hour 10560 (year 1296) #7: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
- call persia hour 10896 (year 1324) #8: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 3000 (year 500) #1: Scheduled review year 500: 106 provinces (peak 106), age ancient, income 82, res | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 4800 of 57600, 30206 units
+ call muscovy hour 5718 (year 839) #1: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 6504 (year 938) #2: Scheduled review year 938: 147 provinces (peak 147), age medieval, income 178, r | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call amazonia hour 7002 (year 1000) #1: Scheduled mid-war check at hour 7002, year 1000, age medieval: provinces 225, ov | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 7002 (year 1000) #2: Review at year ~1000: research pace and ages vs rivals, conquest. res 36125 net  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 7200 of 57600, 37727 units
+ call cascadia hour 9000 (year 1166) #2: Scheduled review year 1166: prov 129 (peak 129), admin 160, depots 18, units 95, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 9474 (year 1206) #2: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 9600 of 57600, 46614 units
+ call austral hour 9600 (year 1216) #3: Scheduled review year 1216: 166 provinces (peak 167), age medieval, income 276,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call haedong hour 10002 (year 1250) #1: Scheduled review (year 1250, age medieval): own 218 (peak 218), units 3352, net  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 10008 (year 1250) #2: periodic review at t10008 year 1250, provinces 361 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 10800 (year 1316) #4: Austral lost ground: 119 provinces now, peak 167. Year 1316, age medieval, res 3 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 12000 of 57600, 52732 units
+ call austral hour 12000 (year 1416) #5: Austral lost ground: 80 provinces now, peak 167. Year 1416, age medieval, res 58 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 13002 (year 1500) #3: Review at year ~1500: research pace, budget, conquest. res 130289 net 1051.19308 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 13200 (year 1508) #6: Scheduled review year 1508: 80 provinces (peak 167), age gunpowder, income 319,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call siberia hour 13806 (year 1533) #1: Land stalled at 371 provinces for 3006 h. over=0.24 depots=110 victim=None sea=5 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call amazonia hour 14004 (year 1541) #2: Scheduled mid-war check at hour 14004, year 1541, age gunpowder: provinces 315,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 14400 of 57600, 61507 units
+ call haedong hour 14400 (year 1558) #2: Scheduled review (year 1558, age gunpowder): own 220 (peak 221), units 3366, net | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 16008 (year 1625) #3: Scheduled review year 1625: prov 287 (peak 288), admin 300, depots 38, units 170 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 16512 (year 1646) #7: Scheduled review year 1646: 79 provinces (peak 167), age gunpowder, income 333,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 16800 of 57600, 67969 units
+ call haedong hour 17004 (year 1666) #3: Scheduled review (year 1666, age gunpowder): own 220 (peak 221), units 3380, net | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call siberia hour 17808 (year 1700) #2: Land stalled at 359 provinces for 4002 h. over=0.20 depots=110 victim=None sea=0 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 18012 (year 1708) #3: periodic review at t18012 year 1708, provinces 705 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 19200 of 57600, 78927 units
+ call persia hour 19944 (year 1789) #3: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 20202 (year 1800) #4: Review at year ~1800: age vs rivals, spend reserves. res 266635 net 1290.1668084 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 20208 (year 1800) #8: Scheduled review year 1800: 79 provinces (peak 167), age gunpowder, income 675,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 20232 (year 1800) #4: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 20256 (year 1800) #4: land shrank to 580 from peak 774 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 20616 (year 1804) #5: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 20904 (year 1808) #6: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 21192 (year 1811) #7: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 21600 of 57600, 73833 units
+ call siberia hour 21810 (year 1818) #3: Land stalled at 358 provinces for 4002 h. over=0.00 depots=110 victim=zhongyuan  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 22152 (year 1822) #8: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 22440 (year 1826) #9: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 22704 (year 1829) #10: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 22950 (year 1831) #11: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 23496 (year 1838) #12: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 23832 (year 1842) #13: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 24000 of 57600, 87627 units
+ call cascadia hour 24000 (year 1844) #4: Scheduled review year 1844: prov 298 (peak 313), admin 300, depots 40, units 123 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 24000 (year 1844) #9: Scheduled review year 1844: 79 provinces (peak 167), age industrial, income 1374 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 24384 (year 1848) #14: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 24648 (year 1851) #15: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 25296 (year 1859) #16: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 25560 (year 1862) #17: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 25896 (year 1866) #18: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 26256 (year 1870) #19: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 26328 (year 1871) #5: Invaded: 6 provinces lost to assault in 10 days. year 1871: prov 297 (peak 313), | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 26400 of 57600, 101123 units
+ call cascadia hour 26616 (year 1874) #6: Land falling year 1874: prov 266 (peak 313), admin 300, depots 36, units 404, ag | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call persia hour 26640 (year 1874) #20: only 1 depot(s) left; treasury at risk | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 27000 (year 1879) #10: Scheduled review year 1879: 79 provinces (peak 167), age industrial, income 1667 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 28260 (year 1893) #5: periodic review at t28260 year 1893, provinces 599 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 28752 (year 1899) #7: Invaded: 22 provinces lost to assault in 10 days. year 1899: prov 22 (peak 313), | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 28800 of 57600, 113138 units
+ call haedong hour 28800 (year 1900) #4: Scheduled review (year 1900, age industrial): own 234 (peak 234), units 5853, ne | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 29004 (year 1900) #5: Review at year ~1900: defence vs advanced rivals, spend reserves. res 796219 net | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 31200 of 57600, 123277 units
+ call austral hour 32016 (year 1911) #11: Scheduled review year 1911: 79 provinces (peak 167), age industrial, income 2194 | the budget for calls in this war is used up; no answer | calls cost so far $0.00

@@ -1034,6 +1034,13 @@ def test_v32_the_people_build():
     assert 0.0 < g.infra[j] < g.infra[i] <= top, (g.infra[i], g.infra[j])                                 # settled land builds first; never past the age
     assert 0.0 < g.infra[k] <= D.WORKS_OWN_SHARE * g.prod[k] / D.INFRA_KEEP * 1.3 < g.infra[i], (g.infra[k], g.prod[k])   # poor land builds only what its yield keeps up
 
+def test_v32_births_fall_with_the_pill():
+    from ridgeline import society as SOC
+    g = Game("world", seed=1); p = g.players[0]; p.policy["family"] = "equality"; p.policy_w["family"] = 1.0
+    p.known = set(p.known) - {D.BIRTHS_THEN}; a = SOC.mult(p, "births"); p.known = set(p.known) | {D.BIRTHS_THEN}; b = SOC.mult(p, "births")
+    assert 0.5 < b < a < 1.0, (a, b)
+
+
 
 if __name__ == "__main__":
     for k, f in list(globals().items()):

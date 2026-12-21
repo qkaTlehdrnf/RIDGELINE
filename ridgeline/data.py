@@ -428,10 +428,15 @@ MIGRATE = 0.002                                              # open borders: sha
 HEALTH_R = 0.004; HEALTH_COST = 0.02                         # public health: growth added per year; res per day per million people
 POLICY_LOCK = 20; POLICY_PHASE = 15                          # years before the same area can be changed again; years over which a new choice takes effect
 # policy areas: (choice, discovery needed or None, effects as multipliers, a word). The first is what everyone starts with.
+# v32 (2026-12-21): 'equality' cut growth to 0.6 from the day of public schooling (about 1870), and with most of the world on it the people of
+# the gen 23 and 24 wars grew 0.2% a year around 1900. In history births did fall where women went to school, but deaths fell with them and
+# growth held: Western Europe grew 0.69% a year in 1820-70, 0.77% in 1870-1913, and only after the pill 0.32% in 1973-98 (Maddison 2001,
+# The World Economy, population growth tables). 'births' here is growth, so: a small cut (births) until the faction has BIRTHS_THEN, the full one (births_then) after.
+BIRTHS_THEN = "contraception"
 POLICIES = dict(
     family=[("custom", None, {}, "families as they have always been"),
             ("natalist", None, dict(births=1.5, res=0.95), "large families are honoured and rewarded: more births, more mouths per worker"),
-            ("equality", "public_schooling", dict(births=0.6, res=1.12, mp=1.25), "women learn, work and serve like men: at once more workers and recruits, fewer births afterwards"),
+            ("equality", "public_schooling", dict(births=0.9, births_then=0.6, res=1.12, mp=1.25), "women learn, work and serve like men: at once more workers and recruits, somewhat fewer births, and far fewer once contraception is known"),
             ("planning", "contraception", dict(births=0.3, res=1.10), "small families: few births, more output per head")],
     service=[("standard", None, {}, "the usual levy"),
              ("light", None, dict(mp=0.6, res=1.05, births=1.05), "few are called up"),
