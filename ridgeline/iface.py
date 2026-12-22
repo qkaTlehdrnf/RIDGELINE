@@ -12,6 +12,7 @@ Two ways to drive units, usable together:
   1. policy: a program written before the game (or rewritten during it) that issues orders every few hours.
   2. live commands: an agent that looks at the delta every few seconds and overrides or redirects.
 """
+import heapq
 import math
 import re
 import time
@@ -1412,9 +1413,11 @@ class Session:
         need.reverse()
         for frac, b in need:
             bx, by = P[b].cx, P[b].cy
-            for _ in range(want[b] - len(have[b])):
-                if not spare: break
-                u = min(spare, key=lambda x: ((P[x.prov].cx - bx) ** 2 + (P[x.prov].cy - by) ** 2, x.id)); spare.remove(u)
+            k = want[b] - len(have[b])
+            if k <= 0 or not spare: continue
+            took = heapq.nsmallest(k, spare, key=lambda x: ((P[x.prov].cx - bx) ** 2 + (P[x.prov].cy - by) ** 2, x.id))     # the k nearest, nearest first (one pass, not one search per unit)
+            ids = set(u.id for u in took); spare = [u for u in spare if u.id not in ids]
+            for u in took:
                 if u.prov != b: g.order_move(self.pid, [u.id], b, own_only=True)
                 else: g.order_hold(self.pid, [u.id])
         if not spare: return
