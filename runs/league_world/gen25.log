@@ -84,3 +84,7 @@
  call cascadia hour 33000 (year 1914) #5: Scheduled review year 1914: prov 237 (peak 237), admin 710, depots 33, units 168 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 33600 of 57600, 191379 units
  call germania hour 33768 (year 1917) #7: a depot was lost (38 -> 37), provinces 1167 peak 1168 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war taken up again at hour 33600
+ call germania hour 33768 (year 1917) #7: a depot was lost (38 -> 37), provinces 1167 peak 1168 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 36000 of 57600, 184055 units
+ call haedong hour 36000 (year 1925) #10: Scheduled review (year 1925, space): own 434 (peak 436), units 20081, net 8631,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00

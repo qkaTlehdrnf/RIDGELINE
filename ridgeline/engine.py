@@ -2001,12 +2001,14 @@ class Game:
                 if all(r in p.known for r in A.TREE[name][1]): A.finish(self, p, name)
             p.research = [r for r in p.research if r[0] not in p.known]
             code = "mil" if "mil" in p.stats else sorted(p.stats)[0]
+        code1 = "inf" if "inf" in p.stats else code               # v33: a nation that rises as one fields line infantry, not a town militia (the Continental Army 1775; the Viet Minh regulars of 1950-54)
         for b in got:
             old = self.owner[b]; self._set_owner(b, h)
             if old >= 0: self.land_lost(old, b, "rising", h)
             self.integ[b] = 1.0; self.core[b] = h; self.unrest[b] = 0.0; self.fort[b] = 0.0; self.stock[b] = max(self.stock[b], self.stock_cap(b) * 0.5)
-            for _ in range(max(1, int(round(self.local0[b] * D.REVOLT_MILITIA / 100.0)), SOC.rise_arms(self, b, frm))): self.spawn(h, code, b)      # v33: the people in arms
+            for _ in range(max(1, int(round(self.local0[b] * D.REVOLT_MILITIA / 100.0)), SOC.rise_arms(self, b, frm))): self.spawn(h, code1 if asone else code, b)      # v33: the people in arms
         p.res = D.RESTORE_RES * (1 + (A.era_of(p) if self.ages else 0)); p.mp = D.RESTORE_MP * len(got)
+        if asone: p.res *= len(got)                              # v33: a nation in arms has a nation's means
         if frm >= 0: self.set_war(h, frm)
         for q in self.players:
             if q.alive: self.event(q.id, "fall", "P%d (%s) restored at P%d with %d provinces%s" % (h, p.faction, i, len(got), (" (risen against P%d)" % frm) if frm >= 0 else ""))
