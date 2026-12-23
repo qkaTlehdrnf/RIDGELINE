@@ -1977,13 +1977,17 @@ class Game:
         p = self.players[h]; home = getattr(self, "home", None)
         if p.alive or not home or i >= self.sea0 or home[i] != h: return False
         if any(u.type != "rec" for u in self.pos[i]): return False
-        got = [i]; seen = {i}; todo = [i]
+        got = [i]; seen = {i}; todo = [i]; asone = D.RISE_AS_ONE and frm >= 0 and SOC.rise_arms(self, i, frm) > 0
         while todo and len(got) < D.RESTORE_MAX:
             a = todo.pop(0)
             for b in self.provs[a].nbrs:
                 if b in seen or b >= self.sea0 or home[b] != h: continue
                 seen.add(b)
                 if self.owner[b] in (-1, frm) and not any(u.type != "rec" for u in self.pos[b]): got.append(b); todo.append(b)
+                elif asone and self.owner[b] == frm and self.integ[b] < 1.0 and b != self.players[frm].capital and not any(u.owner != frm and u.type != "rec" for u in self.pos[b]):
+                    for u in list(self.pos[b]):                 # v33 (D.RISE_AS_ONE): the nation rises as one, and the garrisons in its land are lost with it
+                        if u.type != "rec": self._die(u, None, quiet=True)
+                    got.append(b); todo.append(b)
         p.alive = True; p._fell_to = -1; p.depots = {i: 1.0}; p.depot_want = {i: 1.0}; p.depot_build = {}; p._cap = i; p.queue = []
         if D.SINEWS and len(got) >= 10:                         # v29 (D.RESTORE_SEATS): a nation that rises again does not fall with one town
             seats = [i]
