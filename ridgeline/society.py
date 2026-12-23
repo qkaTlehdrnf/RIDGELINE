@@ -60,6 +60,8 @@ def changed(g, q, old, new):
     """A province has a new owner."""
     if not getattr(g, "integ", None) or q >= g.sea0: return
     g.unrest[q] = 0.0
+    if D.RULED and new >= 0 and old >= 0 and getattr(g, "home", None) and g.home[q] == old and g.ages and D.NATION_POP24[min(A.era_of(g.players[new]), len(D.NATION_POP24) - 1)]:
+        g.unrest[q] = D.RETAKE_UNREST                             # v33: a nation put down in its own land is not a nation reconciled
     if new < 0: g.integ[q] = 1.0; return
     g.integ[q] = D.INTEG_BACK if g.core[q] == new else (D.INTEG_FREE if old < 0 else D.INTEG_TAKEN)
 

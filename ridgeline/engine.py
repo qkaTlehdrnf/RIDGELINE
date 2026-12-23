@@ -1991,7 +1991,7 @@ class Game:
         p.alive = True; p._fell_to = -1; p.depots = {i: 1.0}; p.depot_want = {i: 1.0}; p.depot_build = {}; p._cap = i; p.queue = []
         if D.SINEWS and len(got) >= 10:                         # v29 (D.RESTORE_SEATS): a nation that rises again does not fall with one town
             seats = [i]
-            while len(seats) < D.RESTORE_SEATS:
+            while len(seats) < (max(D.RESTORE_SEATS, len(got) // D.RISE_SEATS) if asone else D.RESTORE_SEATS):
                 far_ = max((b for b in got if b not in seats), key=lambda b: (min((self.provs[b].cx - self.provs[s_].cx) ** 2 + (self.provs[b].cy - self.provs[s_].cy) ** 2 for s_ in seats), -b))
                 seats.append(far_); p.depots[far_] = 1.0; p.depot_want[far_] = 1.0
         code = "mil" if "mil" in p.stats else sorted(p.stats)[0]

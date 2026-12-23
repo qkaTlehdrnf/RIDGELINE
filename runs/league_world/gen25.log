@@ -78,3 +78,9 @@
  call amazonia hour 30000 (year 1904) #3: Scheduled mid-war check at hour 30000, year 1904, age modern: provinces 755, ove | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  call germania hour 30714 (year 1906) #6: periodic review at t30714 year 1906, provinces 944 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 31200 of 57600, 177516 units
+ war taken up again at hour 31200
+ call muscovy hour 31800 (year 1910) #7: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 32016 (year 1911) #9: Scheduled review. Year 1911: 133 provinces (peak 133), age modern, income 4484,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 33000 (year 1914) #5: Scheduled review year 1914: prov 237 (peak 237), admin 710, depots 33, units 168 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 33600 of 57600, 191379 units
+ call germania hour 33768 (year 1917) #7: a depot was lost (38 -> 37), provinces 1167 peak 1168 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
