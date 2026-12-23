@@ -522,6 +522,19 @@ def people_years(ruler, home):
     a = CULTURE.get(WORLD[ruler][0]); b = CULTURE.get(WORLD[home][0])
     if a is None or b is None: return INTEG_YEARS_PEOPLE
     return CULTURE_YEARS[0 if a[0] == b[0] else 1 if a[1] == b[1] else 2]
+# v33, the weight of the ruled. The gen 24 results war (v32, interventions on) ended with germania ruling 60% of mankind (2,763 of 4,625 million) from 35 home
+# provinces: 44% of its subjects lived on land taken from free peoples, 15% in the old land of hindustan, 6% in that of zhongyuan, and only a quarter in land it had
+# made its own. Two things let it stand. (1) What a realm can administer was counted in PROVINCES, so the Ganges plain weighed what a stretch of steppe weighs and
+# germania sat at overreach 0.7-0.9 for a thousand years. RULED: a province of another people that is not yet integrated now counts as its people / the world's mean
+# people per province (never less than 1); your own homeland and integrated land count 1 as before. The empires that held a quarter to a third of mankind did so over
+# people they had made their own (Han and Rome about AD 150, Qing about 1800: Scheidel 2009, "Rome and China"; McEvedy & Jones 1978; Maddison 2007); rule of the few
+# over many times their number was short (the Mongol khanates broke within a century of the conquest; British India, 300 million under a home people of 40, lasted
+# from 1858 to 1947: Taagepera 1979 and 1997; Darwin 2007, "After Tamerlane"). (2) A rising was as weak as the tribe of the year 0: a nation that came back stood up
+# ONE militia unit per province whatever its people (hindustan with 380 million came back with about 40 units against 90,000, and fell 41 times). RISE_ARMS: in the
+# age of nations (wherever D.NATION_POP24 asks for garrisons by the people) the people in arms are 1 unit for every NATION_POP24 thousand, the same count the ruler
+# needed to hold them, up to RISE_MAX units a province (the cap keeps the unit count workable; the Viet Minh fielded over 1% of the people of the north in 1954, the
+# Indonesian republic about 0.5% in 1947: Fall 1961; Reid 1974; Clodfelter 2017). Risen land of free peoples calls out the same strength as militia.
+RULED = __import__('os').environ.get('RL_RULED', '1') == '1'; RISE_MAX = 60
 SPLIT_OVER = 1.0; SPLIT_YEARS = 30.0; SPLIT_HOLD = 3      # v20, a realm too large for its age breaks: while overreach is at or above SPLIT_OVER (twice the provinces the realm can administer), once every SPLIT_YEARS the fallen realm whose old homeland lies farthest from the ruler's depots comes back there (Game.restore): its governors and garrisons make themselves kings. Homeland provinces with SPLIT_HOLD or more of the ruler's units stay loyal; thinner garrisons go over. Sources: Alexander's realm and the Diadochi (323 BC), the Gallic and Palmyrene empires (260-274), the Carolingian division (843), the four Mongol khanates (1260), the Timurid collapse (1405); Taagepera 1979 (the largest pre-modern empires held their peak size for about a generation); Scheidel 2019 (Escape from Rome) on why no realm held a majority of mankind
 NATION_POP = (0, 0, 0, 900.0, 600.0, 400.0, 400.0)         # v19, the age of nations: from the industrial age of the RULER a province that was another realm's homeland and is not yet integrated is held down only by 1 unit + 1 for every this many thousand people (0: any one unit holds it, as in the old empires). Sources: Gellner 1983 (Nations and Nationalism) and Anderson 1983 (Imagined Communities) - print, schools and conscript armies turn subjects into nations from about 1800; Quinlivan 1995 (Parameters 25) - occupations that held needed troops in proportion to the PEOPLE, not the land; the empires over foreign nations ended 1918-75 whatever their garrisons
 REVOLT_MILITIA = 0.6; REVOLT_SPREAD = 0.2                    # militia of a province that has risen (share of full); unrest added to its unintegrated neighbours of the same owner

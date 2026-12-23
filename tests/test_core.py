@@ -902,15 +902,18 @@ def test_v20_realm_too_large_breaks():
 
 def test_v22_few_do_not_absorb_the_many():
     from ridgeline import society as SOC
-    g = Game("world", seed=1); a, b = 26, 25; q = g.players[b]; hp = sorted(g.owned[a])
-    for i in hp: g._set_owner(i, b)
-    assert all(g.integ[i] < 1.0 for i in hp)
-    for i in hp: g.pop[i] *= 50.0                                                   # a small people over a very large one
-    before = [g.integ[i] for i in hp]; g.tick += 24; SOC.day(g); slow = max(g.integ[i] - x for i, x in zip(hp, before))
-    assert q.realm["assim"] < 0.2 and SOC.view(g, b)["assim"] == q.realm["assim"]
-    for i in hp: g.pop[i] /= 5000.0                                                 # ... and over a small one
-    before = [g.integ[i] for i in hp]; g.tick += 24; SOC.day(g); fast = max(g.integ[i] - x for i, x in zip(hp, before))
-    assert q.realm["assim"] == 1.0 and fast > 4 * slow > 0
+    ruled = D.RULED; D.RULED = False                                                # v33 would make a people fifty times its ruler's rise at once; this test is about the pace of absorption alone
+    try:
+        g = Game("world", seed=1); a, b = 26, 25; q = g.players[b]; hp = sorted(g.owned[a])
+        for i in hp: g._set_owner(i, b)
+        assert all(g.integ[i] < 1.0 for i in hp)
+        for i in hp: g.pop[i] *= 50.0                                                   # a small people over a very large one
+        before = [g.integ[i] for i in hp]; g.tick += 24; SOC.day(g); slow = max(g.integ[i] - x for i, x in zip(hp, before))
+        assert q.realm["assim"] < 0.2 and SOC.view(g, b)["assim"] == q.realm["assim"]
+        for i in hp: g.pop[i] /= 5000.0                                                 # ... and over a small one
+        before = [g.integ[i] for i in hp]; g.tick += 24; SOC.day(g); fast = max(g.integ[i] - x for i, x in zip(hp, before))
+        assert q.realm["assim"] == 1.0 and fast > 4 * slow > 0
+    finally: D.RULED = ruled
     assert D.POP_R + D.POP_R_TECH["crop_rotation"] + D.POP_R_TECH["banking"] < 0.0046   # Maddison: under 0.46% a year before 1820
 
 
@@ -1040,6 +1043,28 @@ def test_v32_births_fall_with_the_pill():
     p.known = set(p.known) - {D.BIRTHS_THEN}; a = SOC.mult(p, "births"); p.known = set(p.known) | {D.BIRTHS_THEN}; b = SOC.mult(p, "births")
     assert 0.5 < b < a < 1.0, (a, b)
 
+
+def test_v33_the_weight_of_the_ruled():
+    from ridgeline import society as SOC
+    from ridgeline import ages as A
+    g = Game("world", seed=1); p = g.players[0]
+    free = [i for i in range(g.sea0) if g.owner[i] < 0 and g.pop[i] > 0]; mean = sum(g.pop[i] for i in range(g.sea0)) / float(g.sea0)
+    i = max(free, key=lambda k: g.pop[k]); assert g.pop[i] > 2.0 * mean
+    n0 = sum(1 for k in g.owned[p.id] if k < g.sea0); g._set_owner(i, p.id); g.integ[i] = 0.1
+    old = D.RULED
+    try:
+        D.RULED = True; SOC.day(g); a = p.realm["load"]; g.integ[i] = 0.1
+        D.RULED = False; SOC.day(g); b = p.realm["load"]
+    finally: D.RULED = old
+    assert b == n0 + 1 and a > b + 1.0, (a, b, n0)           # a crowded foreign province weighs more than one
+    D.RULED = True; p.known = set(p.known)
+    assert SOC.rise_arms(g, i, p.id) == 0                     # ancient ruler: the old rule
+    era = A.era_of
+    try:
+        A.era_of = lambda q: 4; g.pop[i] = 3000.0
+        assert SOC.rise_arms(g, i, p.id) == min(D.RISE_MAX, int(3000.0 / D.NATION_POP24[4])) > 1
+        assert SOC.rise_arms(g, p.capital, p.id) == 0          # its own people
+    finally: A.era_of = era
 
 
 if __name__ == "__main__":

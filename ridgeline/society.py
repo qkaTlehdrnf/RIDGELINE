@@ -186,7 +186,9 @@ def day(g):
         for ax in AXES:
             if p.policy_w[ax] < 1.0: p.policy_w[ax] = min(1.0, p.policy_w[ax] + dt / D.POLICY_PHASE)
         era = A.era_of(p); owned = g.owned[p.id]; n = sum(1 for i in owned if i < sea0)
-        cap = admin_cap(g, p); over = max(0.0, n / float(cap) - 1.0); p.realm = dict(size=n, admin=cap, over=round(over, 3))
+        cap = admin_cap(g, p); load = float(n); home_ = getattr(g, "home", None)
+        if D.RULED and home_ and mean > 0: load = sum(1.0 if (home_[i] == p.id or integ[i] >= 1.0) else max(1.0, pop[i] / mean) for i in owned if i < sea0)      # v33: the weight of the ruled
+        over = max(0.0, load / float(cap) - 1.0); p.realm = dict(size=n, load=round(load, 1), admin=cap, over=round(over, 3))
         cm = cap_mult(p) * mult(p, "cap"); cmw = cap_mult(p, True) - 1.0 if D.WORKS else 0.0; cm0 = cap_mult(p, False) * mult(p, "cap"); infra_ = g.infra; r0 = base_rate(p) * mult(p, "births") + (D.HEALTH_R * _w(p, "health")[1] if p.policy["health"] == "public" else 0.0)
         city_r = mult(p, "city_births") if not has(p, "sanitation") else mult(p, "city_births_clean")
         wy = mult(p, "res"); wm = mult(p, "mp"); icm = mult(p, "integ"); urm = mult(p, "unrest"); capd = mult(p, "cap_dev"); capr = mult(p, "cap_rural")
@@ -254,7 +256,9 @@ def day(g):
             g._set_owner(i, h); pop[i] *= 1.0 - D.POP_REVOLT; g.land_lost(o, i, "rising", h)
             g.event(o, "revolt", "P%d has risen and gone back to P%d (%s)" % (i, h, g.players[h].faction), key="revolt%d" % i, gap=24)
             g.event(h, "news", "P%d, old land of yours, has risen against P%d and joined you" % (i, o), key="back%d" % i, gap=24); continue
-        g._set_owner(i, -1); g.local[i] = g.local0[i] * D.REVOLT_MILITIA; pop[i] *= 1.0 - D.POP_REVOLT
+        arms = rise_arms(g, i, o)
+        if arms > 0: g.local0[i] = max(g.local0[i], 100.0 * arms)      # v33: a people that has risen as a nation stays one
+        g._set_owner(i, -1); g.local[i] = max(g.local0[i] * D.REVOLT_MILITIA, 100.0 * arms); pop[i] *= 1.0 - D.POP_REVOLT
         g.land_lost(o, i, "rising")
         g.event(o, "revolt", "P%d has risen and thrown off your rule" % i, key="revolt%d" % i, gap=24)
         for b in P[i].nbrs:
@@ -293,6 +297,15 @@ def breakaway(g, p):
     return True
 
 
+def rise_arms(g, i, ruler):
+    """v33 (D.RISE_ARMS): units' worth of men the people of province i put in the field when they rise against faction number `ruler`: in the age of nations
+    1 for every D.NATION_POP24 thousand people (what the ruler needed to hold them), at most D.RISE_MAX; 0 where the old rule holds."""
+    if not D.RULED or ruler < 0 or not getattr(g, "home", None) or not g.ages or not D.PEOPLES: return 0
+    k = D.NATION_POP24[min(A.era_of(g.players[ruler]), len(D.NATION_POP24) - 1)]
+    if not k or g.home[i] == ruler: return 0
+    return min(D.RISE_MAX, int(g.pop[i] / k))
+
+
 def need(g, i, p, ig=None, people=None):
     """Units (other than scouts) it takes to hold province i down for faction p: 1, or in the age of nations (D.NATION_POP) more by its people
     where the land was another realm's homeland and is not yet integrated."""
@@ -314,5 +327,5 @@ def view(g, pid):
     return dict(people=int(p.pop * 1000), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy), plague={D.PLAGUE_ZONES[k][0]: int(y) for k, y in g.__dict__.get('plague', {}).items()},
                 phase={ax: round(p.policy_w[ax], 2) for ax in AXES if p.policy_w[ax] < 1.0},
                 can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or yn - A.year_f(p.policy_t[ax]) >= D.POLICY_LOCK},
-                health_cost=round(p.health_cost, 1), world_mean=round(getattr(g, 'pop_mean', 0.0), 1), provinces=n, admin=p.realm["admin"], over=p.realm["over"], assim=p.realm.get("assim", 1.0),
+                health_cost=round(p.health_cost, 1), world_mean=round(getattr(g, 'pop_mean', 0.0), 1), provinces=n, load=p.realm.get("load", n), admin=p.realm["admin"], over=p.realm["over"], assim=p.realm.get("assim", 1.0),
                 integrated=sum(1 for i in own if g.integ[i] >= 1.0), restless=sorted(((round(g.unrest[i], 2), i) for i in own if g.unrest[i] >= 0.5), reverse=True)[:12])

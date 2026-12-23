@@ -437,7 +437,7 @@ class Session:
                      % (D.HEALTH_R * 100, D.HEALTH_COST, D.MIGRATE * 100, D.AUTONOMY_YIELD))
             L.append("RULING A REALM: land you gain is not at once part of you. Every province has an integration share (api.provs[id]['integ'], 0-1): %g when taken from another faction, %g when it came from free people, "
                      "%g if it was fully yours once before, 1 for your land of the year 0. It rises to 1 over about %d years (%d days) and stops while there is fighting there. A province yields %d%% at integration 0 and 100%% at 1. "
-                     "Your age can administer a certain number of provinces (%s for %s; +%d for every working depot, see THE SINEWS OF POWER for the limit; api.people['admin']). overreach = provinces / that number - 1, never below 0. "
+                     "Your age can administer a certain number of provinces (%s for %s; +%d for every working depot, see THE SINEWS OF POWER for the limit; api.people['admin']). overreach = load / that number - 1, never below 0 (the load is your provinces, weighed as told under THE WEIGHT OF THE RULED). "
                      "remoteness = a province's supply distance from your nearest depot / %s (by age), at most 1; roads and railways shorten the distance; a province cut off counts as 1; "
                      "desert, tundra and jungle provinces count x %s as remote (by age). Jungle land feeds only %d%% as many people for an owner without %s. "
                      "Every province loses %d%% x remoteness + %d%% x overreach of its yield (at most %d%%), and integration goes slower: x 1/(1 + overreach) x (1 - remoteness/2). "
@@ -455,9 +455,14 @@ class Session:
             L.append("A TOWN IS ITS PEOPLE: a level of development is worth its full yield only where the province has %g thousand people for every level (api.provs[id]['people'] is in thousands; "
                      "api.provs[id]['dev_hands'] is the development its people can work); each level beyond that is worth %g of a level, costs its full upkeep, and development does not grow by itself past it." % (D.DEV_PEOPLE, D.DEV_CHOKE_PEOPLE))
             L.append("AN IDEA WHOSE TIME HAS COME: a discovery is worked out faster once its age is long past in the calendar of the world: from the year its age ended, %d%% faster for every year since, up to %d times. A late start can be made up." % (round(100.0 / A.RIPE_YEARS), A.RIPE_MAX))
-            L.append("A REALM TOO LARGE BREAKS: while your overreach (api.people['over']) is %g or more, that is while you hold at least %g times the provinces your age can administer, once every %d years the fallen realm "
+            L.append("A REALM TOO LARGE BREAKS: while your overreach (api.people['over']) is %g or more, that is while your load is at least %g times what your age can administer, once every %d years the fallen realm "
                      "whose old homeland lies farthest from your depots comes back in that homeland (as under A FALLEN REALM CAN COME BACK), at war with you: its governors make themselves kings. Homeland provinces where %d or more of your units stand stay with you; "
                      "thinner garrisons go over and are lost. Depots raise what you can administer, a later age raises it more, and land you give up or never take does not count." % (D.SPLIT_OVER, D.SPLIT_OVER + 1, D.SPLIT_YEARS, D.SPLIT_HOLD))
+            if D.RULED and D.PEOPLES:
+                L.append("THE WEIGHT OF THE RULED: the load (api.people['load']) counts 1 for each province of your old homeland and each fully integrated province, and for a province of another people that is not yet integrated "
+                         "its people / the world's mean people per province (api.people['world_mean']), never less than 1: a crowded foreign plain weighs many times a stretch of empty land.")
+                L.append("A PEOPLE IN ARMS: where garrisons are counted by the people (the age of nations, see above), a province that rises against you puts 1 unit's worth of men in the field for every such number of thousand people, "
+                         "up to %d a province, and a fallen realm that comes back in its old homeland comes back with that many units in each province, not with a single militia. This holds for you too when your own people rise against a ruler." % D.RISE_MAX)
             if D.SINEWS:
                 L.append("THE SINEWS OF POWER (rules of this version): distance from your CAPITAL costs. A province's capital distance (api.provs[id]['cap_dist']) is the land steps from your capital; "
                          "once you have ships a sea zone counts %g and going through a harbour %g, so land reached by water is near (deep water and the long lanes only with navigation). Your age reaches %s such steps (%s). "
@@ -1522,7 +1527,7 @@ class PolicyApi:
     api.links             [[a, b, level]] every road (level 1) and railway (2) between two provinces that you have seen (your own always current); api.link_rules = the numbers; api.link_cost(a, b, 'road'|'rail') = dict(res[, steel], hours) for that one stretch
                           works of roads and railways are 4-item lists [kind 'road'|'rail', province, hours left, other province]; economy also has roads, rails (stretches you hold)
     api.people            dict(people (heads), growth_per_year, policies {area: choice}, phase {area: 0-1 for choices still taking effect}, can_choose {area: [choices open to you now]},
-                          health_cost, provinces, admin, over (overreach), integrated (count), restless [(unrest, province)] at 0.5 or more, worst first)   see PEOPLE AND POLICIES, RULING A REALM
+                          health_cost, provinces, load, admin, over (overreach), integrated (count), restless [(unrest, province)] at 0.5 or more, worst first)   see PEOPLE AND POLICIES, RULING A REALM
                           api.provs[id] also has people (thousands; None if you do not see the province), and for your own land integ and unrest (0-1) and garrison_need (units it takes to hold it down, see THE AGE OF NATIONS).
     api.economy           dict(income, upkeep, maint, works [[kind 'dev'|'infra', province, hours left]], access [factions sharing roads with you],
                           provs [dict(prov, dev, room, infra, agg, yield_now, base, city, dev_cost, infra_cost, can_dev, can_infra)] richest first)   see ECONOMY

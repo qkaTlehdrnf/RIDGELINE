@@ -2001,7 +2001,7 @@ class Game:
             old = self.owner[b]; self._set_owner(b, h)
             if old >= 0: self.land_lost(old, b, "rising", h)
             self.integ[b] = 1.0; self.core[b] = h; self.unrest[b] = 0.0; self.fort[b] = 0.0; self.stock[b] = max(self.stock[b], self.stock_cap(b) * 0.5)
-            for _ in range(max(1, int(round(self.local0[b] * D.REVOLT_MILITIA / 100.0)))): self.spawn(h, code, b)
+            for _ in range(max(1, int(round(self.local0[b] * D.REVOLT_MILITIA / 100.0)), SOC.rise_arms(self, b, frm))): self.spawn(h, code, b)      # v33: the people in arms
         p.res = D.RESTORE_RES * (1 + (A.era_of(p) if self.ages else 0)); p.mp = D.RESTORE_MP * len(got)
         if frm >= 0: self.set_war(h, frm)
         for q in self.players:
