@@ -1015,7 +1015,7 @@ class Game:
             if not p.alive: p.maint = 0.0; continue
             itop = self.dev_top(p.id, "infra")
             if self.ages and D.STOCK_HOP_AGE:
-                h_ = D.STOCK_HOP_AGE[min(A.era_of(p), len(D.STOCK_HOP_AGE) - 1)] / self.map.scale
+                h_ = D.STOCK_HOP_AGE[min(A.era_of(p), len(D.STOCK_HOP_AGE) - 1)]      # per province of the world map (about 190 km), not scaled like D.STOCK_HOP
                 if p.hop != h_: p.hop = h_; self.sdirty[p.id] = True
             p.debt_limit = lim_ = self.debt_limit(p); p.supply_day = p._bill_acc; p._bill_acc = 0.0
             m = getattr(p, "health_cost", 0.0); broke = p.res <= -lim_ and p.income < p.upkeep + p.maint; dgm = SOC.mult(p, "dev_grow") if self.ages else 1.0; dtop = self.dev_top(p.id)

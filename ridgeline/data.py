@@ -561,7 +561,7 @@ RISE_SEATS = 4; RETAKE_UNREST = 0.6
 # peace and 45-64% in 1915-18, 40-75% in 1942-44 (Broadberry & Harrison 2005, The Economics of World War I; Harrison 1998). It was paid by debt and
 # inflation more than by taxes (British debt went from 25% to 135% of output in 1914-19): the treasury may fall below zero as far as DEBT_YEARS
 # years of income, nothing new can be bought while it is below zero, and income shrinks by up to DEBT_INFL as the debt nears that limit.
-# (3) SUPPLY BY CART AND BY LORRY (D.STOCK_HOP_AGE). One step lost 1/(1 + 0.2 x steps) in every age: 63% arrived 570 km out. Horse-drawn supply
+# (3) SUPPLY BY CART AND BY LORRY (D.STOCK_HOP_AGE, per province of the world map, about 190 km). On the world map a step lost 1/(1 + 0.05 x steps) in every age: 87% arrived 570 km out. Horse-drawn supply
 # failed 100-150 km from the railhead (the German right wing on the Marne, 1914: van Creveld 1977, Supplying War), lorries 300-600 km out
 # (Barbarossa 1941, the pursuit across France 1944). Roads and railways shorten the steps as before, so the railhead is where an offensive ends.
 # (4) AN OFFENSIVE RUNS OUT (RDY_ASSAULT). At -1.5 an hour an attack could go on for 83 days of the 20th century; the German spring offensives of
