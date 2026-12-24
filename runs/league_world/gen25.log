@@ -88,3 +88,69 @@
  call germania hour 33768 (year 1917) #7: a depot was lost (38 -> 37), provinces 1167 peak 1168 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
  war hour 36000 of 57600, 184055 units
  call haedong hour 36000 (year 1925) #10: Scheduled review (year 1925, space): own 434 (peak 436), units 20081, net 8631,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war taken up again at hour 36000
+ call haedong hour 36000 (year 1925) #10: Scheduled review (year 1925, space): own 434 (peak 436), units 20081, net 8631,  | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 37320 (year 1929) #8: a depot was lost (38 -> 37), provinces 1087 peak 1169 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 37824 (year 1931) #10: Austral lost ground. Year 1931: 121 provinces (peak 143), age space, income 6242 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 38400 of 57600, 186336 units
+ call austral hour 39024 (year 1935) #11: Austral lost ground. Year 1935: 100 provinces (peak 143), age space, income 5089 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call maghreb hour 40002 (year 1938) #6: Review late: survival check. res 2471434 net 2472.1257879962914 prov 436/436 uni | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 40224 (year 1939) #12: Scheduled review. Year 1939: 96 provinces (peak 143), age space, income 5062, re | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 40344 (year 1940) #9: a depot was lost (38 -> 37), provinces 1016 peak 1089 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 40800 of 57600, 198069 units
+ war hour 43200 of 57600, 193067 units
+ call haedong hour 43200 (year 1950) #11: Scheduled review (year 1950, space): own 422 (peak 436), units 14671, net 10493, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 44016 (year 1952) #6: Scheduled review year 1952: prov 238 (peak 238), admin 810, depots 33, units 435 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 44472 (year 1954) #10: a depot was lost (38 -> 37), provinces 963 peak 1057 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 45600 of 57600, 201014 units
+ call muscovy hour 47298 (year 1964) #8: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 47856 (year 1966) #11: a depot was lost (38 -> 37), provinces 936 peak 994 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 48000 of 57600, 216616 units
+ call austral hour 49632 (year 1972) #13: Austral lost a depot. Year 1972: 91 provinces (peak 143), age space, income 4258 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call haedong hour 50004 (year 1973) #12: Scheduled review (year 1973, space): own 430 (peak 436), units 14757, net 11137, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 50400 of 57600, 230616 units
+ call austral hour 50832 (year 1976) #14: Scheduled review. Year 1976: 89 provinces (peak 143), age space, income 4063, re | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call cascadia hour 52008 (year 1980) #7: Scheduled review year 1980: prov 238 (peak 238), admin 810, depots 33, units 634 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call austral hour 52032 (year 1980) #15: Austral lost ground. Year 1980: 79 provinces (peak 143), age space, income 3581, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call germania hour 52152 (year 1981) #12: a depot was lost (38 -> 37), provinces 1002 peak 1002 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call haedong hour 52680 (year 1982) #13: Crisis: lost a depot holding >20k res. year 1982, target None | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 52800 of 57600, 237152 units
+ call austral hour 53232 (year 1984) #16: Austral lost ground. Year 1984: 67 provinces (peak 143), age space, income 3013, | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 55200 of 57600, 250858 units
+ call germania hour 55296 (year 1992) #13: a depot was lost (38 -> 37), provinces 976 peak 1063 | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call muscovy hour 56016 (year 1994) #9: only one depot left holds the treasury; front and supply need review | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ call haedong hour 56478 (year 1996) #14: Crisis: lost a depot holding >20k res. year 1996, target None | the budget for calls in this war is used up; no answer | calls cost so far $0.00
+ war hour 57600 of 57600, 259417 units
+{"gen": 25, "summary": ["war 25 with gen24 policy: places 6, final provinces 238", "war 25 with gen24 policy: places 10, final provinces 0", "war 25 with gen24 policy: places 11, final provinces 0", "war 25 with gen24 policy: places 12, final provinces 0", "war 25 with gen24 policy: places 13, final provinces 0", "war 25 with gen24 policy: places 3, final provinces 892", "war 25 with gen24 policy: places 14, final provinces 0", "war 25 with gen24 policy: places 15, final provinces 0", "war 25 with gen24 policy: places 16, final provinces 0", "war 25 with gen24 policy: places 17, final provinces 0", "war 25 with gen24 policy: places 2, final provinces 1177", "war 25 with gen24 policy: places 18, final provinces 0", "war 25 with gen24 policy: places 19, final provinces 0", "war 25 with gen24 policy: places 20, final provinces 0", "war 25 with gen24 policy: places 21, final provinces 0", "war 25 with gen24 policy: places 1, final provinces 557", "war 25 with gen24 policy: places 22, final provinces 0", "war 25 with gen24 policy: places 23, final provinces 0", "war 25 with gen24 policy: places 24, final provinces 0", "war 25 with gen24 policy: places 25, final provinces 0", "war 25 with gen24 policy: places 8, final provinces 17", "war 25 with gen24 policy: places 26, final provinces 0", "war 25 with gen24 policy: places 27, final provinces 0", "war 25 with gen24 policy: places 28, final provinces 0", "war 25 with gen24 policy: places 29, final provinces 0", "war 25 with gen24 policy: places 30, final provinces 0", "war 25 with gen24 policy: places 31, final provinces 0", "war 25 with gen24 policy: places 9, final provinces 11", "war 25 with gen24 policy: places 7, final provinces 51", "war 25 with gen24 policy: places 5, final provinces 241", "war 25 with gen24 policy: places 4, final provinces 316"], "secs": 38348}
+ cascadia: written
+ laurentia: written (after 1 rejected draft(s))
+ anahuac: kept
+ granada: written
+ andea: written
+ amazonia: written
+ platina: written
+ albion: kept
+ gallia: kept
+ iberia: kept
+ germania: written
+ scandia: written
+ sarmatia: kept
+ muscovy: kept
+ anatolia: written
+ maghreb: kept
+ nilotica: kept
+ sahelia: written
+ abyssinia: kept
+ kongo: written
+ austral: written
+ persia: written
+ arabia: kept
+ hindustan: written
+ turan: written
+ siberia: written
+ zhongyuan: written
+ yamato: written
+ nusantara: kept
+ oceania: kept
+ haedong: written
+cost $96.98; current policies: ['runs/league_world/cascadia/gen25.py', 'runs/league_world/laurentia/gen25.py', 'runs/league_world/anahuac/gen22.py', 'runs/league_world/granada/gen25.py', 'runs/league_world/andea/gen25.py', 'runs/league_world/amazonia/gen25.py', 'runs/league_world/platina/gen25.py', 'runs/league_world/albion/gen20.py', 'runs/league_world/gallia/gen24.py', 'runs/league_world/iberia/gen20.py', 'runs/league_world/germania/gen25.py', 'runs/league_world/scandia/gen25.py', 'runs/league_world/sarmatia/gen24.py', 'runs/league_world/muscovy/gen22.py', 'runs/league_world/anatolia/gen25.py', 'runs/league_world/maghreb/gen23.py', 'runs/league_world/nilotica/gen24.py', 'runs/league_world/sahelia/gen25.py', 'runs/league_world/abyssinia/gen23.py', 'runs/league_world/kongo/gen25.py', 'runs/league_world/austral/gen25.py', 'runs/league_world/persia/gen25.py', 'runs/league_world/arabia/gen17.py', 'runs/league_world/hindustan/gen25.py', 'runs/league_world/turan/gen25.py', 'runs/league_world/siberia/gen25.py', 'runs/league_world/zhongyuan/gen25.py', 'runs/league_world/yamato/gen25.py', 'runs/league_world/nusantara/gen22.py', 'runs/league_world/oceania/gen19.py', 'runs/league_world/haedong/gen25.py']
