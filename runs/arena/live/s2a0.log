@@ -1,0 +1,25 @@
+ASK runs/arena/live/s2a0.ask1 hour 720
+  -> new file
+ASK runs/arena/live/s2a0.ask2 hour 1440
+  -> kept
+ASK runs/arena/live/s2a0.ask3 hour 2160
+  -> new file
+ASK runs/arena/live/s2a0.ask4 hour 2880
+  -> 1 order lines: ok 1; new file
+ASK runs/arena/live/s2a0.ask5 hour 3600
+  -> 1 order lines: ok 1
+ASK runs/arena/live/s2a0.ask6 hour 4320
+  -> 2 order lines: ok 2; new file
+ASK runs/arena/live/s2a0.ask7 hour 5040
+  -> kept
+ASK runs/arena/live/s2a0.ask8 hour 5760
+  -> kept
+ASK runs/arena/live/s2a0.ask9 hour 6480
+  -> kept
+ASK runs/arena/live/s2a0.ask10 hour 7200
+  -> 1 order lines: ok 1
+ASK runs/arena/live/s2a0.ask11 hour 7920
+  -> kept
+ASK runs/arena/live/s2a0.ask12 hour 8640
+  -> new file
+DONE {"won": 1, "lost": 0, "prov": [137, 115], "kills": [418, 375]}

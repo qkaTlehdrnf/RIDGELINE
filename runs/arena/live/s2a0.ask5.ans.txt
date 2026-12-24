@@ -1,0 +1,7 @@
+We have no hostile border: our only neighbour is sable, and we have a pact with them. That is why no assaults have happened for days. We hold 142 provinces to their 110 and have 4082 units to their 1818, but I offered sable "a lasting pact... we will keep it", and I mean to keep that word. I will not break the pact or let it lapse in order to attack. The file keeps renewing it, and it builds up the economy, research and defence in depth. That is the right course while the border is quiet. It also keeps our large army as a deterrent if anyone breaks faith. Sable's standing trade offer (300 coal for 60 res) is cheap for us and good for both sides, so I accept it. The file stays unchanged.
+
+```orders
+accept 37
+```
+
+KEEP

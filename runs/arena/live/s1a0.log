@@ -1,0 +1,9 @@
+ASK runs/arena/live/s1a0.ask1 hour 720
+  -> new file
+ASK runs/arena/live/s1a0.ask2 hour 1440
+  -> 4 order lines: ok 4; new file
+ASK runs/arena/live/s1a0.ask3 hour 2160
+  -> 3 order lines: ok 3; new file
+ASK runs/arena/live/s1a0.ask4 hour 2880
+  -> 4 order lines: ok 4
+DONE {"won": 0, "lost": 1, "prov": [0, 226], "kills": [116, 1306]}

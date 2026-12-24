@@ -1,0 +1,25 @@
+Won 1, lost 3, undecided 0 of 4 wars.
+war seed 1 seat 0: LOST after 2910 hours. provinces you/them 0/205, units 0/2799, units destroyed by you 56, by them 1560.
+  assaults you launched 39 (took 3, from several sides 30, prepared 4); assaults on you 8 (they took 4)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 43/37, 53/79, 0; 384: 100/130, 252/340, 3; 744: 103/128, 468/747, 16; 1104: 100/134, 640/1097, 17; 1464: 97/138, 691/1341, 15; 1824: 88/147, 549/1576, 16; 2184: 78/157, 620/1978, 16; 2544: 68/167, 670/2390, 14; 2904: 49/186, 653/2790, 15; 2904: 49/186, 653/2790, 15
+  troop orders per day 56.9 (most in one day 452); fights at once max 21, mean 12.8; your file took 3.4 ms per call
+  refused orders: research: need N steel (have N) x3
+  your tallies (api.count): abort=5, captured=2, depot_opened=6, gave_up=9, launch=7, new_target=21, pact_accept=1, pact_offer=29
+war seed 1 seat 1: WON after 9216 hours. provinces you/them 134/101, units 7887/2126, units destroyed by you 278, by them 167.
+  assaults you launched 14 (took 5, from several sides 9, prepared 7); assaults on you 21 (they took 0)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 32/45, 80/63, 0; 1176: 113/121, 1014/770, 23; 2328: 125/110, 1591/902, 24; 3480: 134/101, 2791/1174, 0; 4632: 134/101, 4346/2028, 0; 5784: 134/101, 5887/2126, 0; 6936: 134/101, 7437/2126, 0; 8088: 134/101, 7852/2126, 0; 9216: 134/101, 7887/2126, 0
+  troop orders per day 23.4 (most in one day 93); fights at once max 26, mean 4.4; your file took 8.8 ms per call
+  refused orders: buy: the market holds only N steel x586; refit: need N steel (have N) x61; research: need N steel (have N) x1
+  your tallies (api.count): abort=10, captured=20, depot_opened=3, gave_up=8, launch=31, new_target=41, pact_accept=2, pact_offer=25
+war seed 2 seat 0: LOST after 5602 hours. provinces you/them 0/252, units 0/3278, units destroyed by you 527, by them 3531.
+  assaults you launched 54 (took 4, from several sides 44, prepared 6); assaults on you 35 (they took 11)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 37/46, 59/75, 0; 720: 117/133, 622/516, 17; 1416: 129/123, 1186/987, 21; 2112: 129/123, 1574/1183, 28; 2808: 125/127, 1776/1382, 22; 3504: 120/132, 1867/1697, 24; 4200: 111/141, 2027/1849, 20; 4896: 96/156, 1868/2333, 18; 5592: 6/246, 878/3262, 2; 5592: 6/246, 878/3262, 2
+  troop orders per day 106.3 (most in one day 1039); fights at once max 32, mean 19.7; your file took 6.7 ms per call
+  refused orders: research: need N res (have N) x3
+  your tallies (api.count): abort=8, captured=16, depot_opened=7, gave_up=12, launch=24, new_target=39, pact_offer=57
+war seed 2 seat 1: LOST after 5382 hours. provinces you/them 0/247, units 0/4946, units destroyed by you 563, by them 1987.
+  assaults you launched 40 (took 4, from several sides 25, prepared 5); assaults on you 27 (they took 9)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 43/41, 67/65, 0; 696: 122/129, 546/486, 12; 1368: 127/125, 990/929, 22; 2040: 127/125, 1284/1393, 28; 2712: 126/126, 1575/1736, 23; 3384: 116/136, 1595/2096, 27; 4056: 102/150, 1428/2571, 26; 4728: 63/189, 1150/3370, 23; 5376: 12/240, 359/4946, 3
+  troop orders per day 78.5 (most in one day 578); fights at once max 30, mean 19.0; your file took 5.3 ms per call
+  refused orders: research: need N res (have N) x16
+  your tallies (api.count): abort=7, captured=12, depot_opened=6, gave_up=10, launch=19, new_target=36, pact_accept=1, pact_offer=54

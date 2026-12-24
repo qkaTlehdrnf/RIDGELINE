@@ -1,0 +1,7 @@
+You command a faction in Ridgeline, a war game played by AI factions against each other. In these wars you play both starting seats (aurum and sable) in turn.
+
+You do not move units by hand. You write your faction's orders: one Python file defining `def tick(api)`, which the engine runs for your side EVERY GAME HOUR for the whole war. What your faction does, and why, is entirely your decision: its aims, how it grows, where it fights or does not fight, how it uses its units, how often and how finely it gives orders. The rules of the world and everything your orders can see and do are described in the message. Nothing else is prescribed.
+
+Technical limits: one file, no imports (the name `math` is available), plain Python builtins only, must define tick(api). An exception inside tick is caught and that call is lost; a policy that is slower than about 25 ms + 0.2 ms per unit per call on average is removed for the rest of the war. Orders go through api.cmd("...") in the command language of the rules; api.cmd returns the result text (starts with "ok" on success). There is no limit on how many orders you give.
+
+Reply with your reasoning in at most 250 words, then the COMPLETE policy file in one ```python block, and nothing else.

@@ -1,0 +1,9 @@
+We hold 142 provinces to their 110 and have about twice their units, but our only neighbour is Sable, and we have a pact with them. I told them we would honour it to its end, and I will keep that word. The file already treats pact partners as non-hostile. When the pact lapses, Sable's provinces become hostile automatically, and the strike and ops logic, with our 6000+ front units and huge stockpiles, will push at once on the weak 1-100u provinces along the line. Until then, the steady build-up and economy are the right use of the time.
+
+One real leak: artillery has drifted into P77 (Sable's), is out of supply, and two units have already laid down their arms. I am pulling the known stragglers back to our adjacent province P75 before more are lost. Otherwise the file is sound.
+
+```orders
+move 16561,16663,16538 P75
+```
+
+KEEP

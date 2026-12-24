@@ -1,0 +1,1049 @@
+THE WAR IS STOPPED for you at hour 2880 of 9216 (day 120).
+
+SINCE YOUR LAST LOOK: assaults you launched 8 (took 0); assaults on you 6 (they took 4)
+
+OVER TIME (hour: your provinces/theirs, your units/theirs, fights you were in, your troop orders that day): 2616: 62/173, 751/2506, 17, 30; 2640: 62/173, 743/2535, 16, 29; 2664: 62/173, 728/2561, 17, 32; 2688: 61/174, 724/2586, 18, 207; 2712: 59/176, 720/2615, 20, 138; 2736: 58/177, 717/2644, 20, 52; 2760: 57/178, 709/2675, 22, 64; 2784: 56/179, 697/2703, 27, 144; 2808: 55/180, 684/2734, 22, 38; 2832: 54/181, 656/2761, 21, 27; 2856: 54/181, 647/2791, 17, 25; 2880: 53/182, 645/2821, 16, 165
+
+LATEST EVENTS
+hour 2872 lost: grn#1447 at P128
+hour 2872 retreat: art#3301 falls back to P83
+hour 2872 lostprov: P128
+hour 2873 ready: art#4369 at P261
+hour 2873 battle: attacking P128
+hour 2873 retreat: inf#213 falls back to P83
+hour 2873 retreat: inf#319 falls back to P83
+hour 2873 retreat: grn#2454 falls back to P85
+hour 2874 retreat: art#3656 falls back to P108
+hour 2875 ready: art#4379 at P83
+hour 2875 lost: art#3656 at P130
+hour 2876 ready: art#4380 at P17
+hour 2876 retreat: inf#302 falls back to P17
+hour 2876 retreat: inf#319 falls back to P83
+hour 2877 battle: P129 attacked from P171
+hour 2877 lost: art#1305 at P105
+hour 2878 ready: art#4381 at P17
+hour 2878 retreat: art#3706 falls back to P108
+hour 2879 retreat: cav#361 falls back to P83
+hour 2880 ready: art#4382 at P20
+hour 2880 retreat: mtn#27 falls back to P83
+hour 2880 lost: cav#361 at P105
+hour 2880 retreat: grn#2470 falls back to P152
+hour 2880 retreat: atg#2558 falls back to P84
+hour 2880 lost: art#2799 at P105
+
+FIGHTS YOU ARE IN NOW: [{"prov": 15, "role": "defend", "frm": [36, 37, 58], "mine": [11, 14, 301, 310, 1532, 3904, 273, 402, 615, 526, 1786], "theirs": {"n": 34, "str": 3400}, "fort": 0}, {"prov": 16, "role": "defend", "frm": [37], "mine": [178, 687, 406, 302], "theirs": {"n": 1, "str": 76}, "fort": 1}, {"prov": 37, "role": "attack", "frm": [17, 83], "mine": [3290, 4345, 4357], "theirs": {"n": 232, "str": 22139}, "fort": 3}, {"prov": 82, "role": "defend", "frm": [58, 59, 80, 81, 102, 103], "mine": [27, 213, 1371, 319, 2255], "theirs": {"n": 32, "str": 3200}, "fort": 3}, {"prov": 83, "role": "defend", "frm": [103, 125, 148], "mine": [3945, 3290, 945, 1267, 3953, 895, 1271, 1215, 2721, 962, 3344, 3360, 3272, 944, 1229, 904, 2757, 1257, 3303, 3345, 3604, 1189, 2804, 3645, 3675, 1183, 4301, 1256, 3298, 3671, 4322, 49, 867, 3248, 3287, 868, 879, 905, 948, 957, 958, 960, 1170, 1226, 3315, 1228, 1242, 1265, 472, 892, 917, 1344, 2723, 2724, 1212, 1285, 2732, 2734, 2758, 1308, 2776, 3318, 4335, 1281, 1306, 2822, 3245, 471, 862, 918, 2763, 3322, 878, 4356, 3302, 1268, 1297, 2747, 1679, 2825, 3278, 1243, 2824, 4379, 1227, 1283, 3301, 1309, 3276], "theirs": {"n": 7, "str": 700}, "fort": 2}, {"prov": 103, "role": "attack", "frm": [83], "mine": [3953, 3290], "theirs": {"n": 94, "str": 8182}, "fort": 3}, {"prov": 105, "role": "defend", "frm": [126, 127, 128, 149, 150, 171], "mine": [3261, 3333, 160, 973, 4, 16, 3, 244], "theirs": {"n": 41, "str": 4075}, "fort": 3}, {"prov": 106, "role": "defend", "frm": [127, 128, 149, 150, 171, 172], "mine": [3615, 2791, 2558, 784, 1145, 1156, 2777, 2377, 3614, 2490], "theirs": {"n": 45, "str": 4392}, "fort": 0}, {"prov": 124, "role": "attack", "frm": [83], "mine": [3953], "theirs": {"n": 56, "str": 5211}, "fort": 3}, {"prov": 128, "role": "attack", "frm": [84, 105, 106, 107, 129], "mine": [973, 3615, 2558, 2791, 1145, 2731, 3930, 4312, 4324], "theirs": {"n": 29, "str": 2728}, "fort": 1}, {"prov": 129, "role": "defend", "frm": [150, 171], "mine": [3930, 5, 36], "theirs": {"n": 18, "str": 1800}, "fort": 0}, {"prov": 130, "role": "defend", "frm": [171, 172], "mine": [3260, 3706], "theirs": {"n": 2, "str": 200}, "fort": 0}, {"prov": 171, "role": "attack", "frm": [196], "mine": [4348, 4368], "theirs": {"n": 49, "str": 4556}, "fort": 3}, {"prov": 172, "role": "attack", "frm": [197], "mine": [4333], "theirs": {"n": 55, "str": 4960}, "fort": 3}, {"prov": 174, "role": "defend", "frm": [172], "mine": [2470, 3713], "theirs": {"n": 5, "str": 500}, "fort": 0}, {"prov": 1
+
+WHAT YOUR FACTION SEES NOW
+t2880 res7291+349 mp63+104 steel125+30 oil340+14 rare229+2 coal14+14 rubber354+6 own53 units645 summer
+T research none  old models: art 2
+D pacts: none | offers to you: none | your offers: none | letters: t48 sable: Germania offers a pact and will renew it when it runs out.
+O 15-17,19-21,38-43,60-64,82-87,104-109,129-131,151-153,173-175,195-197,218-219,239-241,261-263,283-284,305-306
+F front order: 33 units
+K p1 2,14,23,35-37,45,58-59,66-67,72-74,76,80-81,89,93-103,110-128,132-150,154-172,176-193,198-215,221-235,243-250,252-256,264-271,273-278,287-291,294,296-298 cap P2
+U P15 11u 40% r50 x20 m40 st650 atk>P16 2u
+U P16 4u 60% r50 x0 m60 st650 atk>P17 1u f1
+U P17 10u 80% r25 x20 m60 st1300 atk>P16 1u atk>P39 1u
+U P82 5u 20% r75 x0 m40 st650 atk>P83 2u f3
+U P83 89u 40% r0 x60 m20 st1250 atk>P104 1u atk>P60 1u f2
+U P84 8u 20% r0 x20 m40 st650 atk>P106 1u
+U P105 8u 80% r50 x20 m40 st200 atk>P128 1u f3
+U P106 10u 20% r0 x40 m40 st650 atk>P106 2u atk>P128 1u atk>P84 1u
+U P107 84u 40% r75 x0 m60 st650 atk>P107 2u
+U P129 3u 40% r25 x20 m60 st650 atk>P129 1u
+U P130 2u 60% r25 x40 m60 st650 atk>P108 1u
+U P174 2u 20% r0 x40 m20 st650 atk>P152 1u
+U P196 3u 100% r25 x20 m80 st650 atk>P196 2u
+U P197 35u 60% r75 x0 m80 st1300 atk>P196 1u
+U rear 371u in 16 provinces
+E P14 64u s6200 f3
+E P16 1u s100 f1
+E P35 7u s200
+E P36 59u s5200 f3
+E P37 232u s22100 f3
+E P58 52u s5200 f3
+E P59 161u s15000 f3
+E P80 ~41u s~2800 f3
+E P81 228u s21400 f3
+E P100 ~9u s~600 f3
+E P101 ~8u s~1000 f3
+E P102 ~30u s~3800 f3
+E P103 ~104u s~9600 f3
+E P122 ~15u s~1100 f3
+E P123 ~8u s~700 f3
+E P124 ~50u s~5600 f3
+E P125 ~152u s~20500 f3
+E P126 234u s22300 f3
+E P127 194u s18500 f3
+E P128 29u s2700 f1
+E P145 ~3u s~300 f3
+E P146 ~8u s~700 f3
+E P147 ~6u s~500 f3
+E P148 ~105u s~10000 f3
+E P149 ~227u s~20200 f3
+E P150 ~213u s~25600 f3
+E P170 ~9u s~600 f3
+E P171 ~59u s~5300 f3
+E P172 ~43u s~6400 f3
+E P193 ~31u s~3200 f3
+R training art×17 atg×7
+X 2170 attacking P147 | 2171 attacking P193 | 2172 P172 attacked from P215 | 2173 P148 attacked from P168 | 2174 P81 attacked from P145 | 2175 P125 attacked from P146 | 2186 development at P80 is now 1.0 | 2189 P58 attacked from P100 | 2190 P103 attacked from P124 | 2194 P126 attacked from P147,P168 | 2198 development at P171 is now 3.5 | 2204 attacking P124 | 2217 P149 attacked from P169,P192 | 2222 development at P172 is now 2.8 | 2223 P127 attacked from P147,P168,P169,P192 | 2226 sable rejected your offer 23 | 2228 P80 attacked from P100,P123,P124,P145 | 2232 P171 attacked from P192,P215 | 2242 attacking P147 | 2243 attacking P193 | 2246 P81 attacked from P124 | 2246 P172 attacked from P193,P215 | 2247 P125 attacked from P146,P168 | 2253 attacking P171 | 2254 development at P83 is now 3.8 | 2262 P103 attacked from P124,P125,P145 | 2262 P150 attacked from P171 | 2263 attacking P100 | 2266 P126 attacked from P147,P168 | 2272 P58 attacked from P100 | 2276 attacking P124 | 2277 discipline level 2: BREAKTHROUGH, new units +7 morale, morale recovery +15% | 2285 attacking P123 | 2285 P195 attacked from P193 | 2286 development at P14 is now 3.7 | 2289 P149 attacked from P171,P193 | 2300 P80 attacked from P100,P123 | 2308 attacking P125 | 2309 P127 attacked from P147,P169 | 2309 attacking P215 | 2314 attacking P147 | 2315 attacking P193 | 2318 development at P218 is now 3.1 | 2318 P81 attacked from P124,P145 | 2318 P172 attacked from P171,P193 | 2319 attacking P172 | 2321 attacking P101 | 2322 sable rejected your offer 24 | 2325 attacking P171 | 2329 attacking P102 | 2332 attacking P170 | 2334 P103 attacked from P124,P145,P146 | 2334 P150 attacked from P171,P172,P193 | 2335 attacking P100 | 2336 attacking P122 | 2338 P126 attacked from P147 | 2348 attacking P124 | 2350 development at P240 is now 3.2 | 2357 attacking P123 | 2357 P195 attacked from P215 | 2361 P149 attacked from P170,P171,P193 | 2371 P151 attacked from P172 | 2371 attacking P214 | 2372 P80 attacked from P100,P101,P123 | 2379 P58 attacked from P100 | 2380 attacking P125 | 2381 P127 attacked from P170,P171,P193 | 2381 attacking P215 | 2382 development at P219 is now 3.2 | 2386 attacking P147 | 2387 attacking P193 | 2388 P173 attacked from P172 | 2390 P81 attacked from P102,P123 | 2391 attacking P172 | 2393 attacking P101 | 2397 attacking P171 | 2401 attacking P102 | 2404 attacking P170 | 2406 P103 attacked from P124,P145,P146 | 2406 P104 attacked from P147 | 2406 P150 attacked from P171,P193 | 2410 P126 attacked from P146,P147 | 2414 development at P284 is now 3.2 | 2418 sable rejected your offer 25 | 2420 attacking P124 | 2429 attacking P123 | 2429 P195 attacked from P215 | 2434 P36 attacked from P101 | 2443 P151 attacked from P172 | 2443 attacking P214 | 2446 development at P283 is now 3.2 | 2452 P58 attacked from P101 | 2452 attacking P125 | 2453 P127 attacked from P147,P170,P171 | 2453 depot P80 LOST with 50% of your treasury (3873 res) | 2454 attacking P80 | 2458 attacking P147 | 2459 attacking P193 | 2462 P81 attacked from P101 | 2463 attacking P172 | 2465 attacking P101 | 2466 attacking P215 | 2469 attacking P171 | 2477 attacking P170 | 2478 development at P196 is now 3.2 | 2478 P103 attacked from P102,P124,P145,P146,P147 | 2478 P150 attacked from P171 | 2482 P126 attacked from P147,P170 | 2482 attacking P149 | 2486 attacking P150 | 2500 P128 attacked from P171 | 2501 depot P83 is open | 2501 P195 attacked from P215 | 2505 P104 attacked from P124 | 2506 P36 attacked from P101 | 2508 attacking P102 | 2508 P173 attacked from P171 | 2510 development at P128 is now 3.2 | 2514 sable rejected your offer 26 | 2515 P151 attacked from P171 | 2520 attacking P81 | 2524 attacking P125 | 2525 P59 attacked from P80,P101 | 2526 attacking P80 | 2528 P127 attacked from P171 | 2529 P58 attacked from P101 | 2530 P105 attacked from P124 | 2530 attacking P147 | 2530 attacking P148 | 2531 attacking P193 | 2535 attacking P172 | 2537 attacking P58 | 2541 P37 attacked from P80 | 2554 P126 attacked from P147,P148 | 2554 attacking P149 | 2557 P82 attacked from P80 | 2558 attacking P150 | 2559 P103 attacked from P102,P124,P125 | 2568 P60 attacked from P80 | 2572 P128 attacked from P171 | 2573 P195 attacked from P172,P215 | 2577 P104 attacked from P80,P102 | 2580 P173 attacked from P171,P172 | 2584 attacking P215 | 2587 P151 attacked from P171 | 2592 attacking P81 | 2596 attacking P125 | 2598 P36 attacked from P80 | 2602 development at P86 is now 4.2 | 2602 attacking P148 | 2607 attacking P172 | 2609 attacking P58 | 2610 sable rejected your offer 27 | 2611 P105 attacked from P148 | 2613 P37 attacked from P58,P80 | 2622 attacking P171 | 2626 attacking P149 | 2629 P82 attacked from P80 | 2630 attacking P150 | 2642 development at P261 is now 4.3 | 2644 P128 attacked from P149 | 2645 P195 attacked from P171,P172,P215 | 2649 P104 attacked from P102,P124,P148 | 2650 infrastructure at P86 is now 3.0 | 2652 P173 attacked from P171,P172 | 2656 attacking P215 | 2657 P60 attacked from P80 | 2659 P151 attacked from P171 | 2664 attacking P81 | 2668 attacking P125 | 2670 P14 attacked from P58 | 2674 attacking P148 | 2675 attacking P127 | 2679 mining level 2: BREAKTHROUGH, steel yield +15% | 2680 attacking P172 | 2681 attacking P58 | 2683 P105 attacked from P148,P149 | 2690 infrastructure at P261 is now 3.0 | 2691 attacking P80 | 2694 attacking P171 | 2700 P15 attacked from P58 | 2701 P82 attacked from P80,P102 | 2702 attacking P150 | 2703 P37 attacked from P58 | 2706 sable rejected your offer 28 | 2709 attacking P59 | 2711 attacking P103 | 2714 infrastructure at P262 is now 1.0 | 2714 infrastructure at P263 is now 2.0 | 2716 P128 attacked from P149 | 2717 P195 attacked from P171,P172,P193,P215 | 2719 attacking P149 | 2721 P104 attacked from P102,P124,P125,P148 | 2724 P173 attacked from P171,P172 | 2726 development at P197 is now 4.3 | 2728 attacking P215 | 2729 P60 attacked from P58,P80 | 2731 P151 attacked from P171,P172 | 2736 attacking P81 | 2741 attacking P125 | 2745 attacking P214 | 2747 attacking P127 | 2752 attacking P172 | 2753 attacking P58 | 2755 P105 attacked from P148,P149,P171 | 2755 attacking P124 | 2760 attacking P126 | 2761 attacking P193 | 2762 P14 attacked from P58 | 2763 attacking P80 | 2765 attacking P37 | 2766 attacking P171 | 2770 development at P20 is now 4.8 | 2773 P82 attacked from P80,P102 | 2774 infrastructure at P197 is now 3.0 | 2774 attacking P150 | 2776 P196 attacked from P215 | 2777 P38 attacked from P37 | 2781 attacking P59 | 2783 P15 attacked from P58 | 2783 attacking P103 | 2786 P83 attacked from P102 | 2786 P129 attacked from P172 | 2788 P128 attacked from P149,P171,P172 | 2789 P195 attacked from P171 | 2791 attacking P149 | 2793 P104 attacked from P102,P103,P124,P125,P148 | 2794 development at P262 is now 2.0 | 2800 attacking P215 | 2801 P60 attacked from P58 | 2802 sable rejected your offer 29 | 2805 fieldworks level 2: BREAKTHROUGH, fort building +29% | 2808 attacking P81 | 2813 attacking P125 | 2813 P174 attacked from P172 | 2814 P151 attacked from P172 | 2817 P16 attacked from P58 |
+
+YOUR CURRENT FILE
+```python
+TER = {'plain': 1.0, 'forest': 1.25, 'hill': 1.5, 'mountain': 2.0}
+PRI = ['farming', 'conscription', 'industry', 'fieldworks', 'inf.protection', 'art.weapons',
+       'inf.weapons', 'logistics', 'staffwork', 'discipline', 'medicine', 'drill',
+       'mining', 'art.protection', 'grn.weapons', 'mtn.weapons', 'grn.protection',
+       'eng.protection']
+NOFIGHT = ('art', 'rkt', 'rec')
+
+
+def _ok(r):
+    return isinstance(r, str) and r.startswith('ok')
+
+
+def _ids(us):
+    return ",".join(str(u['id']) for u in us)
+
+
+def _xy(P, i):
+    p = P.get(i) or {}
+    return (p.get('x') or 0.0, p.get('y0') or 0.0)
+
+
+def _dist(P, a, b):
+    ax, ay = _xy(P, a)
+    bx, by = _xy(P, b)
+    return math.hypot(ax - bx, ay - by)
+
+
+def _sig(z):
+    if z > 30:
+        return 1.0
+    if z < -30:
+        return 0.0
+    return 1.0 / (1.0 + math.exp(-z))
+
+
+def _eff(api, prov, dfn):
+    p = api.provs.get(prov) or {}
+    terr = TER.get(p.get('terrain'), 1.0)
+    fort = p.get('fort') or 0
+    city = 1.0 if p.get('city') else 0.0
+    return (dfn + 1.0) * terr * (1.0 + 0.25 * fort) * (1.0 + 0.25 * city)
+
+
+def _ptake(api, att, dfn, prov, bonus, rdy, heavy, dirs):
+    p = api.provs.get(prov) or {}
+    terr = TER.get(p.get('terrain'), 1.0)
+    fort = p.get('fort') or 0
+    city = 1.0 if p.get('city') else 0.0
+    pm = None
+    md = api.model or {}
+    w = md.get('w')
+    mu = md.get('mean')
+    sd = md.get('std')
+    if w and mu and sd and len(w) == 8:
+        x = [math.log((att + 1.0) / (dfn + 1.0)), terr, fort, city, bonus / 100.0,
+             rdy / 100.0, heavy, dirs]
+        z = md.get('b', 0.0)
+        for k in range(8):
+            z += w[k] * (x[k] - mu[k]) / (sd[k] or 1.0)
+        pm = _sig(z)
+    eff = (dfn + 1.0) * terr * (1.0 + 0.25 * fort) * (1.0 + 0.25 * city)
+    if dirs >= 3:
+        eff *= 0.6
+    elif dirs == 2:
+        eff *= 0.8
+    r = att * (1.0 + bonus / 100.0) * (0.4 + 0.6 * rdy / 100.0) / eff
+    pr = r * r / (r * r + 2.0)
+    if pm is None:
+        return pr
+    return 0.7 * min(pm, pr) + 0.3 * max(pm, pr)
+
+
+def _ctx(api, m):
+    P = api.provs
+    own = [i for i, p in P.items() if p.get('owner') == 'me']
+    owns = set(own)
+    names = api.owner_name or {}
+    pk = api.pacts or {}
+    enemy = [i for i, p in P.items() if p.get('owner') == 'enemy']
+    hostile = set(i for i in enemy if names.get(i) not in pk)
+    ed = {}
+    fr = list(enemy)
+    for i in fr:
+        ed[i] = 0
+    d = 0
+    while fr and d < 4:
+        d += 1
+        nx = []
+        for i in fr:
+            for n in (P.get(i) or {}).get('nbrs') or []:
+                if n not in ed and n in P:
+                    ed[n] = d
+                    nx.append(n)
+        fr = nx
+    wb = [i for i in own if ed.get(i) == 1]
+    hb = [i for i in wb if any(n in hostile for n in P[i].get('nbrs') or [])]
+    rear = [i for i in own if ed.get(i, 9) >= 3 and P[i].get('supplied', True)]
+    if not rear:
+        rear = [i for i in own if ed.get(i, 9) >= 2]
+    if not rear:
+        rear = [api.capital]
+    land = [u for u in api.units if u.get('dom', 0) == 0 and not u.get('at_sea')]
+    B = api.budget or {}
+    upk = (B.get('upkeep_units') or 0) + (B.get('upkeep_works') or 0)
+    reserve = max(50.0, 1.5 * upk)
+    role = m['role']
+    nfront = sum(1 for r in role.values() if r == 'front')
+    need = (int(1.5 * len(hb)) + int(0.4 * (len(wb) - len(hb))) + 2) if wb else 0
+    gneed = 0
+    for i in own:
+        p = P[i]
+        un = p.get('unrest') or 0
+        if un >= 0.25:
+            gn = p.get('garrison_need') or 1
+            try:
+                gn = int(math.ceil(gn))
+            except Exception:
+                gn = 1
+            gneed += max(1, gn)
+    gneed = min(80, gneed)
+    return dict(own=own, owns=owns, ed=ed, wb=wb, hb=hb, hostile=hostile, rear=rear,
+                rearset=set(rear), land=land, reserve=reserve, contact=bool(wb),
+                nfront=nfront, need=need, B=B, gneed=gneed)
+
+
+def _assign(api, m, ctx):
+    role = m['role']
+    alive = set()
+    nexp = sum(1 for r in role.values() if r == 'explore')
+    nexpd = sum(1 for r in role.values() if r == 'expand')
+    for u in ctx['land']:
+        k = str(u['id'])
+        alive.add(k)
+        if k in role:
+            continue
+        ty = u['type']
+        if ty == 'rec':
+            if nexp < 3 and api.unexplored:
+                role[k] = 'explore'
+                nexp += 1
+                api.cmd("explore %d" % u['id'])
+            else:
+                role[k] = 'scout'
+        elif ty == 'mil':
+            role[k] = 'gar'
+            api.cmd("garrison %d" % u['id'])
+        elif ty in ('art', 'rkt'):
+            role[k] = 'art'
+        elif not ctx['contact'] and api.neutral_border:
+            role[k] = 'expand'
+            nexpd += 1
+            api.cmd("expand %d x2" % u['id'])
+        elif ctx['nfront'] < ctx['need']:
+            role[k] = 'front'
+            ctx['nfront'] += 1
+            api.cmd("front %d" % u['id'])
+        elif api.neutral_border and nexpd < 12:
+            role[k] = 'expand'
+            nexpd += 1
+            api.cmd("expand %d x2" % u['id'])
+        else:
+            role[k] = 'strike'
+    asg = m.setdefault('aspot', {})
+    for k in list(role.keys()):
+        if k not in alive:
+            del role[k]
+            m['dest'].pop(k, None)
+            m['dt'].pop(k, None)
+            asg.pop(k, None)
+
+
+def _declare(api, m, tg):
+    f = (api.owner_name or {}).get(tg)
+    if f and f not in (api.wars or []) and f not in (api.pacts or {}) \
+            and api.t - m.get('decl_t', -999) > 24:
+        api.cmd("declare " + f)
+        m['decl_t'] = api.t
+
+
+def _run(api, m, ctx, op, byid):
+    P = api.provs
+    t = api.t
+    owns = ctx['owns']
+    dest = m['dest']
+    dt = m['dt']
+    tg = op['tg']
+    pt = P.get(tg) or {}
+    if pt.get('owner') == 'me':
+        api.count('captured')
+        return False
+    if tg not in ctx['hostile']:
+        return False
+    goset = set(op['go'])
+    units = [byid[i] for i in op['u'] if i in byid]
+    units = [u for u in units if u['str'] >= 20]
+    op['u'] = [u['id'] for u in units]
+    fighters = [u for u in units if u['type'] not in NOFIGHT]
+    if not fighters:
+        return False
+    stg = [q for q in pt.get('nbrs') or [] if q in owns]
+    if not stg:
+        return False
+    EN = api.enemy or {}
+    dfn = (EN.get(tg) or {}).get('str', 0) or 0
+    # never feed an op that cannot win even with every unit it owns
+    if op['ph'] != 'go' and dfn > 0:
+        tot = sum(u['str'] for u in fighters)
+        if tot < 2.0 * _eff(api, tg, dfn):
+            m['bad'][str(tg)] = t + 150
+            api.count('too_strong')
+            return False
+    if op['ph'] != 'go' and t - op['t0'] > 200:
+        m['bad'][str(tg)] = t + 150
+        api.count('gave_up')
+        return False
+    cx = sum(_xy(P, u['prov'])[0] for u in fighters) / len(fighters)
+    cy = sum(_xy(P, u['prov'])[1] for u in fighters) / len(fighters)
+    stg.sort(key=lambda q: math.hypot(_xy(P, q)[0] - cx, _xy(P, q)[1] - cy))
+    kk = max(1, min(3, len(stg), len(fighters) // 3))
+    stg = stg[:kk]
+    sm = op['stg']
+    idx = 0
+    for u in sorted(units, key=lambda v: v['id']):
+        k = str(u['id'])
+        if u['type'] == 'rec':
+            sm[k] = stg[0]
+        elif sm.get(k) not in stg:
+            sm[k] = stg[idx % kk]
+            idx += 1
+    mv = {}
+    prep = {}
+    holdl = []
+    at = []
+    for u in units:
+        if u['id'] in goset:
+            continue
+        k = str(u['id'])
+        s = sm.get(k)
+        if s is None:
+            continue
+        if u['prov'] != s:
+            if dest.get(k) != s or (not u.get('path') and t - dt.get(k, 0) > 12):
+                mv.setdefault(s, []).append(u)
+        else:
+            at.append(u)
+            if u['type'] != 'rec' and u.get('plan') != tg:
+                if u.get('front'):
+                    holdl.append(u)
+                prep.setdefault(s, []).append(u)
+    for s, us in mv.items():
+        api.cmd("move %s P%d" % (_ids(us), s))
+        for u in us:
+            dest[str(u['id'])] = s
+            dt[str(u['id'])] = t
+    if holdl:
+        api.cmd("hold " + _ids(holdl))
+    if prep:
+        _declare(api, m, tg)
+        for s, us in prep.items():
+            r = api.cmd("prepare %s P%d" % (_ids(us), tg))
+            if not _ok(r):
+                op['pfail'] = op.get('pfail', 0) + 1
+                api.count('prep_refused')
+        if op.get('prep_t') is None:
+            op['prep_t'] = t
+        if op.get('pfail', 0) > 25:
+            m['bad'][str(tg)] = t + 100
+            return False
+
+    af = [u for u in at if u['type'] not in NOFIGHT and u.get('plan') == tg
+          and u['id'] not in goset]
+
+    if op['ph'] == 'gather' and op.get('prep_t') is not None:
+        if len(af) >= 3 or (dfn <= 0 and len(af) >= 1):
+            waited = t - op['prep_t']
+            bon = sum(u.get('bonus') or 0 for u in af) / len(af)
+            if max(u.get('bonus') or 0 for u in af) <= 0.75 and waited >= 6:
+                bon *= 100.0
+            rdy = sum(u.get('rdy') or 0 for u in af) / len(af)
+            aa = [u for u in at if u['type'] in ('art', 'rkt')]
+            att = sum(u['str'] for u in af) + 0.5 * sum(u['str'] for u in aa)
+            hv = len(aa) + sum(1 for u in af if u['type'] in ('eng', 'arm', 'hvt'))
+            heavy = hv / float(len(af) + len(aa))
+            dirs = len(set(u['prov'] for u in af))
+            p = _ptake(api, att, dfn, tg, bon, rdy, heavy, dirs)
+            frac = len(af) / float(max(1, len(fighters)))
+            ratio = att / _eff(api, tg, dfn)
+            go = False
+            if dfn <= 0 and waited >= 3:
+                go = True
+            elif ratio >= 2.2 and p >= 0.9 and waited >= 12 and rdy >= 60:
+                go = True
+            elif ratio >= 2.5 and p >= 0.85 and bon >= 40 and frac >= 0.7 and rdy >= 60:
+                go = True
+            if go:
+                api.cmd("move %s P%d" % (_ids(af), tg))
+                op['ph'] = 'go'
+                op['go'] = [u['id'] for u in af]
+                op['go_t'] = t
+                api.count('launch')
+                return True
+            if waited > 120:
+                m['bad'][str(tg)] = t + 200
+                api.count('gave_up')
+                return False
+
+    if op['ph'] == 'go':
+        live = [u for u in units if u['id'] in goset]
+        lstr = sum(u['str'] for u in live)
+        el = t - (op.get('go_t') or t)
+        if not live or (lstr < 1.5 * dfn and el > 3) or el > 72:
+            back = [u for u in live if u.get('path') or u['prov'] == tg]
+            if back:
+                api.cmd("move %s P%d" % (_ids(back), stg[0]))
+                for u in back:
+                    dest[str(u['id'])] = stg[0]
+                    dt[str(u['id'])] = t
+            m['bad'][str(tg)] = t + 200
+            api.count('abort')
+            return False
+        if af:
+            api.cmd("move %s P%d" % (_ids(af), tg))
+            op['go'] = list(goset) + [u['id'] for u in af]
+    return True
+
+
+def _new_op(api, m, ctx, free, freeart, scouts, tgs):
+    P = api.provs
+    t = api.t
+    owns = ctx['owns']
+    EN = api.enemy or {}
+    deps = api.enemy_depots or {}
+    caps = set((api.enemy_capitals or {}).values())
+    hostile = ctx['hostile']
+    pos = dict((u['id'], _xy(P, u['prov'])) for u in free)
+    cand = set()
+    for i in ctx['hb']:
+        for n in P[i].get('nbrs') or []:
+            if n in hostile and n not in tgs and m['bad'].get(str(n), -1) <= t:
+                cand.add(n)
+    best = None
+    bs = 0.0
+    bgrp = None
+    for n in cand:
+        pn = P.get(n) or {}
+        stg = [q for q in pn.get('nbrs') or [] if q in owns]
+        if not stg:
+            continue
+        dfn = (EN.get(n) or {}).get('str', 0) or 0
+        reinf = sum((EN.get(q) or {}).get('str', 0) or 0 for q in pn.get('nbrs') or [] if q != n)
+        de = dfn + 0.8 * reinf
+        terr = TER.get(pn.get('terrain'), 1.0)
+        fort = pn.get('fort') or 0
+        eff = (de + 1.0) * terr * (1.0 + 0.25 * fort) * (1.25 if pn.get('city') else 1.0)
+        want = 4.0 * eff + 100.0
+        nx, ny = _xy(P, n)
+        dl = sorted((math.hypot(pos[u['id']][0] - nx, pos[u['id']][1] - ny), u['id'], u) for u in free)
+        grp = []
+        att = 0.0
+        sd = 0.0
+        for dd, _, u in dl:
+            if len(grp) >= 40:
+                break
+            if dd > 60 and len(grp) >= 5:
+                break
+            grp.append(u)
+            att += u['str']
+            sd += dd
+            if att >= want and len(grp) >= 5:
+                break
+        if len(grp) < 5:
+            continue
+        if att < 3.0 * eff:
+            continue
+        dirs = min(3, len(stg), max(1, len(grp) // 4))
+        p = _ptake(api, att, de, n, 40, 65, 0.25, dirs)
+        if p < 0.9:
+            continue
+        val = (pn.get('y') or 1) + 2 + (10 if pn.get('city') else 0) \
+            + (60 if n in deps else 0) + (30 if n in caps else 0)
+        sc = p * val / (1.0 + (sd / len(grp)) / 25.0)
+        if sc > bs:
+            bs = sc
+            best = n
+            bgrp = grp
+    if best is None:
+        return None
+    ids = [u['id'] for u in bgrp]
+    na = max(2, len(bgrp) // 2)
+    ar = sorted(freeart, key=lambda u: _dist(P, u['prov'], best))
+    for u in ar[:na]:
+        if _dist(P, u['prov'], best) <= 40:
+            ids.append(u['id'])
+    if scouts:
+        sc = min(scouts, key=lambda u: _dist(P, u['prov'], best))
+        if _dist(P, sc['prov'], best) <= 50:
+            ids.append(sc['id'])
+    api.count('new_target')
+    _declare(api, m, best)
+    return dict(tg=best, u=ids, ph='gather', t0=t, prep_t=None, go=[], go_t=None,
+                pfail=0, stg={})
+
+
+def _ops(api, m, ctx):
+    P = api.provs
+    t = api.t
+    role = m['role']
+    land = ctx['land']
+    dest = m['dest']
+    dt = m['dt']
+    rear = ctx['rear']
+    byid = dict((u['id'], u) for u in land)
+    inop = set()
+    for op in m['ops']:
+        inop.update(op['u'])
+    for u in land:
+        k = str(u['id'])
+        r = role.get(k)
+        if r == 'strike' and u['id'] not in inop and u['str'] < 45 and not u.get('fighting') \
+                and u.get('state') != 'assault':
+            dst = min(rear, key=lambda q: _dist(P, u['prov'], q))
+            if u['prov'] != dst:
+                api.cmd("move %d P%d" % (u['id'], dst))
+                dest[k] = dst
+                dt[k] = t
+            role[k] = 'mend'
+        elif r == 'mend':
+            if u['str'] >= 85 and (u.get('rdy') or 0) >= 55:
+                role[k] = 'strike'
+                dest.pop(k, None)
+            elif not u.get('path') and u['prov'] not in ctx['rearset'] and t - dt.get(k, 0) > 24:
+                dst = min(rear, key=lambda q: _dist(P, u['prov'], q))
+                api.cmd("move %d P%d" % (u['id'], dst))
+                dest[k] = dst
+                dt[k] = t
+    keep = []
+    for op in m['ops']:
+        try:
+            alive = _run(api, m, ctx, op, byid)
+        except Exception:
+            api.count('err_op')
+            alive = False
+        if alive:
+            keep.append(op)
+    m['ops'] = keep
+    used = set()
+    tgs = set()
+    for op in keep:
+        used.update(op['u'])
+        tgs.add(op['tg'])
+    strike = [u for u in land if role.get(str(u['id'])) == 'strike' and u['id'] not in used]
+    free = [u for u in strike if u['str'] >= 70 and (u.get('rdy') or 0) >= 50
+            and not u.get('fighting')
+            and u.get('state') not in ('routing', 'shaken') and u['type'] not in NOFIGHT]
+    if ctx['hb'] and len(keep) < min(2, 1 + len(free) // 25) and len(free) >= 8:
+        freeart = [u for u in land if role.get(str(u['id'])) == 'art' and u['id'] not in used
+                   and u['str'] >= 50 and not u.get('fighting')]
+        scouts = [u for u in land if role.get(str(u['id'])) == 'scout' and u['id'] not in used]
+        op = _new_op(api, m, ctx, free, freeart, scouts, tgs)
+        if op:
+            m['ops'].append(op)
+            used.update(op['u'])
+    park = [u for u in strike if u['id'] not in used and not u.get('front') and not u.get('path')
+            and not u.get('fighting')]
+    if park:
+        api.cmd("front " + _ids(park))
+
+
+def _arty(api, m, ctx):
+    P = api.provs
+    t = api.t
+    role = m['role']
+    dest = m['dest']
+    dt = m['dt']
+    used = set()
+    for op in m['ops']:
+        used.update(op['u'])
+    arts = [u for u in ctx['land'] if role.get(str(u['id'])) == 'art' and u['id'] not in used
+            and not u.get('fighting') and u.get('state') not in ('routing', 'shaken')]
+    if not arts:
+        return
+    hb = ctx['hb'] or ctx['wb']
+    if not hb:
+        return
+    EN = api.enemy or {}
+    ed = ctx['ed']
+    owns = ctx['owns']
+    spots = {}
+    for b in hb:
+        th = 1.0 + (1.0 if P[b].get('city') else 0.0)
+        for n in P[b].get('nbrs') or []:
+            if n in EN:
+                th += (EN[n].get('str') or 0) / 100.0
+        sp = None
+        for q in P[b].get('nbrs') or []:
+            if q in owns and ed.get(q) == 2 and (P.get(q) or {}).get('supplied', True):
+                sp = q
+                break
+        if sp is None:
+            sp = b
+        spots[sp] = spots.get(sp, 0.0) + th
+    tot = sum(spots.values()) or 1.0
+    cap = dict((s, max(1, int(len(arts) * w / tot + 0.99))) for s, w in spots.items())
+    asg = m.setdefault('aspot', {})
+    cnt = {}
+    pend = []
+    for u in arts:
+        s = asg.get(str(u['id']))
+        if s in cap and cnt.get(s, 0) < cap[s]:
+            cnt[s] = cnt.get(s, 0) + 1
+        else:
+            pend.append(u)
+    for u in pend:
+        opts = [s for s in cap if cnt.get(s, 0) < cap[s]] or list(cap)
+        s = min(opts, key=lambda q: _dist(P, u['prov'], q))
+        asg[str(u['id'])] = s
+        cnt[s] = cnt.get(s, 0) + 1
+    mv = {}
+    for u in arts:
+        k = str(u['id'])
+        s = asg[k]
+        if u['prov'] != s and (dest.get(k) != s or (not u.get('path') and t - dt.get(k, 0) > 24)):
+            mv.setdefault(s, []).append(u)
+    for s, us in mv.items():
+        api.cmd("move %s P%d" % (_ids(us), s))
+        for u in us:
+            dest[str(u['id'])] = s
+            dt[str(u['id'])] = t
+
+
+def _recruit(api, m, ctx):
+    P = api.provs
+    t = api.t
+    cr = set(api.can_raise or list((api.costs or {}).keys()))
+    uc = api.unit_costs or {}
+    land = ctx['land']
+    role = m['role']
+    cnt = {}
+    for u in land:
+        cnt[u['type']] = cnt.get(u['type'], 0) + 1
+    stock = dict(api.stock or {})
+    res = api.res
+    mp = api.mp
+    B = ctx['B']
+    nat = B.get('net_after_training')
+    upu = B.get('upkeep_per_unit') or {}
+    reserve = ctx['reserve'] + (m.get('save') or 0)
+    mpres = 8 + (0.08 * len(land) if ctx['contact'] else 0)
+    gneed = ctx.get('gneed', 0)
+    ngar = sum(1 for r in role.values() if r == 'gar')
+    nrec = cnt.get('rec', 0)
+    cities = [c for c in (api.cities or []) if (P.get(c) or {}).get('supplied', True)]
+    cd = api.city_dist or {}
+    if ctx['contact']:
+        safe = [c for c in cities if (cd.get(c) or 9) >= 2]
+        if safe and ctx['wb']:
+            wx = sum(_xy(P, i)[0] for i in ctx['wb']) / len(ctx['wb'])
+            wy = sum(_xy(P, i)[1] for i in ctx['wb']) / len(ctx['wb'])
+            safe.sort(key=lambda c: math.hypot(_xy(P, c)[0] - wx, _xy(P, c)[1] - wy))
+    else:
+        safe = list(cities)
+    if not safe:
+        safe = [api.capital]
+    safe = safe[:6]
+    war = ctx['contact'] or t >= 600
+    if war:
+        w = {'inf': 3.2, 'art': 2.2, 'grn': 1.0, 'mtn': 0.8, 'eng': 0.8}
+        rough = [i for i in ctx['own'] if P[i].get('terrain') in ('hill', 'mountain')]
+        if ctx['own'] and len(rough) > 0.35 * len(ctx['own']):
+            w['mtn'] = 3.0
+            w['inf'] = 1.6
+        for e in (api.enemy or {}).values():
+            s = str(e.get('types'))
+            if 'arm' in s or 'hvt' in s or 'mec' in s:
+                w['atg'] = 1.5
+                break
+    else:
+        w = {'inf': 3.0, 'cav': 1.0}
+        if t >= 240:
+            w['art'] = 0.8
+    nart = cnt.get('art', 0) + cnt.get('rkt', 0)
+    nland = max(1, len(land))
+    if nart > 0.28 * nland:
+        w.pop('art', None)
+    elif mp < 60 and res > reserve + 300:
+        w['art'] = w.get('art', 0) * 1.3 + 0.4
+    tot = float(sum(cnt.get(k, 0) for k in w) or 1)
+    ci = m.get('ci', 0)
+    skip = set()
+    n = 0
+    loops = 0
+    rich = res > 3 * reserve + 300
+    while n < 30 and loops < 50:
+        loops += 1
+        ty = None
+        if nrec < 3 and 'rec' in cr and t < 2500 and 'rec' not in skip:
+            ty = 'rec'
+        elif ngar < gneed and 'mil' in cr and 'mil' not in skip:
+            ty = 'mil'
+        else:
+            sw = sum(v for k, v in w.items() if k in cr) or 1.0
+            bd = -9.0
+            for k, v in w.items():
+                if k not in cr or k not in uc or k in skip:
+                    continue
+                c = uc[k]
+                if any(stock.get(g, 0) < (c.get(g) or 0) for g in ('steel', 'oil', 'rare')):
+                    continue
+                d = v / sw - cnt.get(k, 0) / tot
+                if d > bd:
+                    bd = d
+                    ty = k
+        if ty is None or ty not in uc:
+            break
+        if nat is not None and nat < 0.0 and ty not in ('rec', 'mil') and not rich:
+            break
+        c = uc[ty]
+        if res - (c.get('res') or 0) < reserve or mp - (c.get('mp') or 0) < mpres:
+            break
+        city = safe[ci % len(safe)]
+        ci += 1
+        r = api.cmd("recruit %s 1 P%d" % (ty, city))
+        if not _ok(r) and city != api.capital:
+            r = api.cmd("recruit %s 1 P%d" % (ty, api.capital))
+        if not _ok(r):
+            skip.add(ty)
+            continue
+        n += 1
+        res -= c.get('res') or 0
+        mp -= c.get('mp') or 0
+        if nat is not None:
+            nat -= upu.get(ty) or 0.1
+        for g in ('steel', 'oil', 'rare'):
+            stock[g] = stock.get(g, 0) - (c.get(g) or 0)
+        cnt[ty] = cnt.get(ty, 0) + 1
+        tot += 1
+        if ty == 'rec':
+            nrec += 1
+        if ty == 'mil':
+            ngar += 1
+            api.count('mil_raised')
+        if ty in ('art', 'rkt'):
+            nart += 1
+            if nart > 0.28 * (nland + n):
+                w.pop('art', None)
+        rich = res > 3 * reserve + 300
+    m['ci'] = ci
+
+
+def _market(api, m, ctx):
+    mk = api.market or {}
+    if not mk or not api.met:
+        return
+    stock = api.stock or {}
+    res = api.res
+    spare = res - ctx['reserve'] - 150
+    for g, lo, n in (('coal', 60, 30), ('steel', 60, 30)):
+        q = mk.get(g) or {}
+        bp = q.get('buy_price') or q.get('price')
+        avail = q.get('stock')
+        if avail is not None and avail < n:
+            continue
+        if bp and stock.get(g, 0) < lo and bp * n < 0.25 * max(0, spare):
+            api.cmd("buy %s %d" % (g, n))
+            spare -= bp * n
+    for g in ('oil', 'rare', 'rubber', 'coal', 'steel'):
+        if stock.get(g, 0) > 400:
+            api.cmd("sell %s %d" % (g, 100))
+
+
+def _economy(api, m, ctx):
+    P = api.provs
+    t = api.t
+    m['save'] = 0
+    days = (9216 - t) / 24.0
+    if days < 10:
+        return
+    E = api.economy or {}
+    works = E.get('works') or []
+    cap = 4 + min(30, t // 80)
+    if len(works) >= cap:
+        return
+    lim = min(200.0, 0.8 * days)
+    res = api.res
+    reserve = ctx['reserve']
+    stock = dict(api.stock or {})
+    busy = set(w[1] for w in works)
+    opts = []
+    listed = set()
+    for r in E.get('provs') or []:
+        pid = r.get('prov')
+        listed.add(pid)
+        if pid in busy:
+            continue
+        pp = P.get(pid) or {}
+        if pp.get('owner') != 'me' or not pp.get('supplied', True):
+            continue
+        if ctx['ed'].get(pid, 9) <= 1:
+            continue
+        d = r.get('dev') or 0
+        room = r.get('room') or 0
+        base = r.get('base') or pp.get('y') or 1
+        agg = r.get('agg') or 1.0
+        c = r.get('dev_cost')
+        if c and d + 1 <= room:
+            gain = (base * 0.3 + 0.8) * agg - 0.12 * (2 * d + 1)
+            cost = (c.get('res') or 0) + 3 * (c.get('coal') or 0)
+            if gain > 0:
+                opts.append((cost / gain, 'develop', pid, c))
+        ic = r.get('infra_cost')
+        if ic and (r.get('infra') or 0) < 3 and d >= 1 and d + 1 > room:
+            gain = (base * 0.3 + 0.8) * agg * 0.6 - 0.15
+            cost = (ic.get('res') or 0) + 3 * (ic.get('steel') or 0) + 50 * (d + 1)
+            if gain > 0:
+                opts.append((cost / gain, 'build', pid, ic))
+    for i in ctx['own']:
+        if i in listed or i in busy:
+            continue
+        pp = P[i]
+        if not pp.get('supplied', True) or ctx['ed'].get(i, 9) <= 1:
+            continue
+        base = pp.get('y') or 0
+        gain = base * 0.3 + 0.8 - 0.12
+        if gain > 0:
+            opts.append(((50 + 24) / gain, 'develop', i, {'res': 50, 'coal': 8}))
+    opts.sort(key=lambda o: o[0])
+    nw = len(works)
+    for pb, verb, pid, c in opts:
+        if nw >= cap or pb > lim:
+            break
+        cr = c.get('res') or 0
+        if any(stock.get(g, 0) < (v or 0) for g, v in c.items() if g != 'res'):
+            continue
+        if res - cr < reserve:
+            if pb < 50 and not m['save']:
+                m['save'] = cr
+            continue
+        if _ok(api.cmd("%s P%d" % (verb, pid))):
+            nw += 1
+            res -= cr
+            for g, v in c.items():
+                if g != 'res':
+                    stock[g] = stock.get(g, 0) - (v or 0)
+    try:
+        _market(api, m, ctx)
+    except Exception:
+        api.count('err_market')
+
+
+def _research(api, m, ctx):
+    R = api.research or []
+    if len(R) >= 2:
+        return
+    busy = set(x[0] for x in R)
+    T = api.tech or {}
+    stock = api.stock or {}
+    n = len(R)
+    for line in PRI:
+        tc = T.get(line)
+        if not tc or tc.get('status') != 'open' or line in busy:
+            continue
+        c = tc.get('cost') or {}
+        if api.res - (c.get('res') or 0) < ctx['reserve'] + 30:
+            continue
+        if any(stock.get(k, 0) < v for k, v in c.items() if k != 'res'):
+            continue
+        if _ok(api.cmd("research " + line)):
+            n += 1
+            if n >= 2:
+                break
+
+
+def _diplo(api, m, ctx):
+    t = api.t
+    for o in api.offers_in or []:
+        if o.get('kind') in ('pact', 'alliance'):
+            if _ok(api.cmd("accept %s" % o.get('id'))):
+                api.count('pact_accept')
+    pk = api.pacts or {}
+    po = m.setdefault('poff', {})
+    out = set(o.get('to') for o in (api.offers_out or []) if o.get('kind') in ('pact', 'alliance'))
+    for f in api.met or []:
+        if f == api.me:
+            continue
+        if f in pk:
+            e = pk[f].get('ends')
+            if e is None or e - t > 96:
+                continue
+        if f in out or t - po.get(f, -9999) < 96:
+            continue
+        api.cmd("offer %s pact" % f)
+        po[f] = t
+        api.count('pact_offer')
+        if not m.get('said'):
+            api.cmd("say %s We offer a lasting pact: a quiet border, both of us grow. Accept it and we will keep it." % f)
+            m['said'] = True
+
+
+def _depots(api, m, ctx):
+    P = api.provs
+    D = api.depots or {}
+    if not D or len(D) >= 5 or api.res < ctx['reserve'] + 200:
+        return
+    if any((d.get('opens_in') or 0) > 0 for d in D.values()):
+        return
+    F = ctx['wb'] or list(api.border or {})
+    if not F:
+        return
+    over = any((d.get('load') or 0) > (d.get('capacity') or 1e9) for d in D.values())
+    far = [f for f in F if min(_dist(P, f, d) for d in D) > 30]
+    if len(far) < max(2, len(F) // 3) and not over:
+        return
+    base = far or F
+    cx = sum(_xy(P, i)[0] for i in base) / len(base)
+    cy = sum(_xy(P, i)[1] for i in base) / len(base)
+    cands = [i for i in ctx['own'] if i not in D and P[i].get('supplied', True)
+             and ctx['ed'].get(i, 9) >= 2]
+    if not cands:
+        return
+    best = min(cands, key=lambda i: math.hypot(_xy(P, i)[0] - cx, _xy(P, i)[1] - cy)
+               - (8 if P[i].get('city') else 0))
+    if min(_dist(P, best, d) for d in D) < 15:
+        return
+    if _ok(api.cmd("depot P%d" % best)):
+        api.count('depot_opened')
+
+
+def _refit(api, m, ctx):
+    if api.res < ctx['reserve'] + 150:
+        return
+    used = set()
+    for op in m['ops']:
+        used.update(op['u'])
+    rc = api.refit_cost or {}
+    stock = dict(api.stock or {})
+    old = [u for u in ctx['land'] if u.get('old') and u.get('can_refit') and u['id'] not in used
+           and not u.get('fighting') and (u.get('plan') in (None, -1))]
+    old.sort(key=lambda u: (u['type'] in NOFIGHT, -u['str']))
+    budget = api.res - ctx['reserve'] - 120
+    pick = []
+    for u in old:
+        cc = rc.get(u['type']) or {}
+        c = cc.get('res') or 10
+        if c > budget:
+            continue
+        if any(stock.get(g, 0) < (cc.get(g) or 0) for g in ('steel', 'oil', 'rare')):
+            continue
+        budget -= c
+        for g in ('steel', 'oil', 'rare'):
+            stock[g] = stock.get(g, 0) - (cc.get(g) or 0)
+        pick.append(u)
+        if len(pick) >= 60:
+            break
+    if pick:
+        api.cmd("refit " + _ids(pick))
+
+
+def _misc(api, m, ctx):
+    t = api.t
+    role = m['role']
+    own_n = len(ctx['own'])
+    m['peak'] = max(m.get('peak', 0), own_n)
+    conv = 0
+    fid = None
+    for u in ctx['land']:
+        k = str(u['id'])
+        r = role.get(k)
+        if r == 'front' and fid is None:
+            fid = u['id']
+        if r == 'explore' and not u.get('explore'):
+            role[k] = 'scout'
+        elif r == 'expand' and not u.get('expand'):
+            if ctx['nfront'] < ctx['need']:
+                role[k] = 'front'
+                ctx['nfront'] += 1
+                if not u.get('front'):
+                    api.cmd("front %d" % u['id'])
+            else:
+                role[k] = 'strike'
+        elif r == 'expand' and ctx['contact'] and ctx['nfront'] < ctx['need'] and conv < 8:
+            role[k] = 'front'
+            ctx['nfront'] += 1
+            conv += 1
+            api.cmd("front %d" % u['id'])
+        elif r == 'gar' and not u.get('garrison') and not u.get('path'):
+            api.cmd("garrison %d" % u['id'])
+    if fid is not None and t - m.get('maxt', -999) >= 72:
+        m['maxt'] = t
+        nf = sum(1 for u in ctx['land'] if u.get('front'))
+        nb = max(1, len(ctx['wb'] or list(api.border or {})))
+        mx = max(8, int(2.5 * nf / nb))
+        if mx != m.get('maxv'):
+            if _ok(api.cmd("front %d max%d" % (fid, mx))):
+                m['maxv'] = mx
+    if ctx['contact'] and ctx['nfront'] > 1.6 * ctx['need'] + 2:
+        fr = [u for u in ctx['land'] if role.get(str(u['id'])) == 'front' and u['str'] > 80
+              and not u.get('fighting') and u['type'] not in NOFIGHT]
+        fr.sort(key=lambda u: -u['str'])
+        for u in fr[:6]:
+            role[str(u['id'])] = 'strike'
+    ngar = sum(1 for r in role.values() if r == 'gar')
+    if ngar < ctx.get('gneed', 0):
+        used = set()
+        for op in m['ops']:
+            used.update(op['u'])
+        st = [u for u in ctx['land'] if role.get(str(u['id'])) == 'strike'
+              and u['id'] not in used and not u.get('fighting')
+              and u['type'] not in NOFIGHT]
+        for u in st[:min(6, ctx['gneed'] - ngar)]:
+            role[str(u['id'])] = 'gar'
+            api.cmd("garrison %d" % u['id'])
+            api.count('to_garrison')
+    if t > 500 and own_n < 0.8 * m['peak'] and not m.get('called') \
+            and (api.calls_left or 0) > 0:
+        lo = api.losses or {}
+        bc = lo.get('by_cause') or {}
+        if api.call_home("Land fell from %d to %d provinces at t%d; losses by cause %s; gneed %d."
+                         % (m['peak'], own_n, t, str(bc)[:150], ctx.get('gneed', 0))):
+            m['called'] = True
+
+
+def tick(api):
+    m = api.mem
+    if 'role' not in m:
+        m['role'] = {}
+        m['dest'] = {}
+        m['dt'] = {}
+        m['bad'] = {}
+        m['ops'] = []
+        m['peak'] = 0
+        m['save'] = 0
+    m.setdefault('ops', [])
+    if not m.get('reset1440'):
+        m['ops'] = []
+        m['reset1440'] = True
+    if not m.get('reset2160'):
+        m['ops'] = []
+        m['reset2160'] = True
+    t = api.t
+    try:
+        ctx = _ctx(api, m)
+    except Exception:
+        api.count('err_ctx')
+        return
+    plan = ((_assign, 1, 0), (_ops, 2, 0), (_recruit, 1, 0), (_economy, 4, 2),
+            (_research, 6, 3), (_arty, 6, 4), (_diplo, 6, 5), (_depots, 48, 5),
+            (_refit, 24, 7), (_misc, 24, 9))
+    for fn, every, off in plan:
+        if t % every == off % every:
+            try:
+                fn(api, m, ctx)
+            except Exception:
+                api.count('err_' + fn.__name__)
+
+```
+
+Your earlier stops: hour 720: new file; hour 1440: 4 order lines: ok 4; new file; hour 2160: 3 order lines: ok 3; new file

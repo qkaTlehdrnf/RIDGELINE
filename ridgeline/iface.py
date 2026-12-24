@@ -64,6 +64,9 @@ class CmdError(Exception):
     pass
 
 
+TROOP_VERBS = frozenset(("move", "attack", "atk", "hold", "stop", "prepare", "prep", "fortify", "dig", "front", "expand", "explore", "garrison", "disband", "group"))
+
+
 class Session:
     def __init__(self, game, pid):
         self.g = game; self.pid = pid; self.p = game.players[pid]
@@ -83,6 +86,8 @@ class Session:
         self.no_go = set()          # unexplored provinces that turned out unreachable (water)
         self.neutral_border = []
         self.policy_budget_ms = 25.0; self.policy_hang_s = 120; self.hung = None      # wall-clock limit for one call of tick(api)
+        self.order_cap = 0          # 0 = no limit; else the most troop orders (command lines with a TROOP_VERBS verb) per game day: a commander's attention (tools/command_arena.py)
+        self._oday = -1; self._on = 0; self.orders_by_day = {}      # troop orders given, per game day
         self.stats = dict(cmds=0, errors=0); self.rejects = {}; self.verbs = {}; self.last_refusal = None
         self.multi = len(game.players) > 2
         self.sources = {}           # installed policy name -> (code, every)
@@ -890,6 +895,12 @@ class Session:
             n += 1; self.stats["cmds"] += 1; vb = line.split()[0].lower()
             if vb != "q": self.verbs[vb] = self.verbs.get(vb, 0) + 1
             try:
+                if vb in TROOP_VERBS:                       # orders to troops: counted per game day, and refused past the attention limit when there is one
+                    day = self.g.tick // 24
+                    if day != self._oday: self._oday = day; self._on = 0
+                    if self.order_cap and self._on >= self.order_cap:
+                        raise CmdError("order limit: at most %d troop orders a day (the attention of this commander); the rest of today's are refused" % self.order_cap)
+                    self._on += 1; self.orders_by_day[day] = self.orders_by_day.get(day, 0) + 1
                 r = self._one(line)
                 if r: out.append(r)
                 else: ok += 1
@@ -1503,6 +1514,7 @@ class PolicyApi:
     api.tech_log          [dict(t, line, level, ok, gain, text)]  every result so far; whether a line goes further is unknown until tried
     api.research          [[line, level, hours left]]  projects under way (at most 2)
     api.discovery         name of the discovery your scholars work on now, or None (one discovery at a time; the other slot is for unit lines)
+    api.battles           [dict(prov, role 'attack'|'defend', frm [provinces the attack comes from], mine [your unit ids], theirs dict(n, str), fort)]  the fights you are in this hour
     api.army(level=0)     dict: condition of your own army and supply, at the detail you choose (same as `q army`): 0 totals {n, rdy, mor, str, ready, spent,
                           dry, moving, contact, fighting, unsupplied}; 1 adds by_type, by_order, front {units_per_province, stock_mean, stock_empty, inflow_per_h,
                           burn_per_h, short, holds, over}; 2 adds provinces [{prov, n, rdy, mor, dry, moving, stock, inflow, burn, holds, hops, fort, border}]
@@ -1644,6 +1656,22 @@ class PolicyApi:
             if not g.pos[i]: continue
             e = g.estimate(pid, i)
             if e and e[3]: self.enemy[i] = dict(n=e[3], str=e[2], exact=e[0] == 2, types=e[1], who=next(u.owner for u in g.pos[i] if u.owner != pid))
+
+    @property
+    def battles(self):
+        """Fights going on this hour that you are part of: [dict(prov, role 'attack'|'defend', frm [provinces the attack comes from], mine [your unit ids in it],
+        theirs dict(n, str) of the other side's units in it that you see, fort)]. Only fights you are in; built when you ask for it."""
+        s = self._s; g = s.g; pid = s.pid; U = g.units; out = []
+        for prov, b in sorted(g.battles.items()):
+            att = [U[i] for i in b["att"] if i in U]
+            if not att: continue
+            dfd = [u for u in g.pos[prov] if u.owner != b["side"]] if g.pos[prov] else []
+            if b["side"] == pid: mine, other, role = att, dfd, "attack"
+            elif any(u.owner == pid for u in dfd): mine, other, role = [u for u in dfd if u.owner == pid], att, "defend"
+            else: continue
+            out.append(dict(prov=prov, role=role, frm=list(b["frm"]), mine=[u.id for u in mine],
+                            theirs=dict(n=len(other), str=round(sum(max(0.0, u.str) for u in other))), fort=g.fort_level(prov)))
+        return out
 
     def army(self, level=0): return self._s.army_view(level)
     def count(self, name, n=1):

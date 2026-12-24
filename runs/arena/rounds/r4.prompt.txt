@@ -1,0 +1,1173 @@
+RULES OF THE WORLD (the same briefing a live commander gets; the map changes every war, this one is only an example)
+RIDGELINE. You are P0 (aurum) against P1 (sable). Every faction fights every other; there are no alliances.
+Aurum Compact: defence +10%, speed -10%. Sable Drift: speed +10%, units 10% cheaper, defence -5%.
+TIME 1 tick = 1 hour, 24 = 1 day. The game runs in real time and does not wait for you.
+MAP is a graph of provinces. Owning a province that connects to one of your depots through your own provinces (a supply line) pays its yield every day. Cut-off provinces pay nothing.
+ECONOMY: every province has a development level (0-6; cities start at 1, capitals at 2) and an infrastructure level (roads and rail, 0-3). A province yields (base x (1 + 0.30 x d) + 0.8 x d) x agglomeration res a day and base x (1 + 0.15 x d) manpower, where d is its development. Agglomeration = 1 + 0.18 x ln(1 + market); a province's market is its own development plus its neighbours' and their neighbours', each step counted at 0.15 + 0.25 x (the lower infrastructure level of the two provinces), and only across land of one owner or of owners who have opened their roads to each other. A province can carry only so much development: 2 + 1.5 x infrastructure (1 less outside a city); each level beyond that counts 0.3. `develop P<id>` adds one development level (50 res and 8 coal, times the level being built, 72 h); `build P<id>` adds one infrastructure level (30 res and 6 steel, times the level, 48 h). Upkeep every day: 0.12 x d^2 res per province and 0.15 res per infrastructure level; if your treasury is empty and you cannot pay, both decay. Developed provinces with room also grow on their own, faster where agglomeration is higher (0.020 x (agglomeration - 1) x free room share a day). Infrastructure also speeds everybody's movement through the province (cost / (1 + 0.2 x level)), whoever they are, shortens supply distance (a step into it counts 1/(1 + 0.5 x level)) and lets a depot standing on it push out more (x (1 + 0.25 x level)). A battle in a province wears its development down (0.004 an hour), a province taken by force keeps 60% of its development and 75% of its infrastructure, and land handed over by agreement or gained when a faction falls is undamaged. `offer <faction> access` proposes that the two of you open your roads to each other: supply may then pass through the partner's provinces that have infrastructure 1 or more, and the markets on both sides of the border count for each other. Either side ends it with `revoke <faction>` (everyone who knows you hears of it); it also ends when one takes land from the other. `q economy` lists your developed provinces, what is being built, upkeep, and the price of the next level; api.provs carries dev, infra, agg, yield_now, room and links ({neighbour: 1 road | 2 railway} as last seen) for every province (others' as last seen).
+DEPOTS: a depot is where your supply starts and where your treasury (res, steel, oil, rare) is kept. You begin with one, in your capital, holding everything. `depot P<id> [weight]` opens another in any supplied province of yours (150 res, works after 48 h) or changes the weight of one you have; the treasury is spread over your working depots in proportion to the weights, carried at 2% of the whole per hour and only between depots joined by your own land. `depot P<id> 0` empties one and closes it (you always keep at least one). Every province draws supply from its nearest depot. One depot can push out only so much: its load is the sum over the provinces it serves of 1/(1+0.20 x steps) (harsh land counts half); above 30 (in a city 60) everything it serves arrives proportionally slower. Whoever takes a depot takes the share of your treasury kept there. `q depots` shows share, weight, load and output of each.
+UNITS MOVE AND FIGHT INDIVIDUALLY. Every province has one key point. Orders name provinces; a unit walks in a straight line from key point to key point and forms up around the one it is sent to (groups take up real room, about 0.45 cells per unit, so the front ranks of a big group reach the enemy first).
+CAPTURE: a province is yours once one of your units stands at its key point and no fighting unit of any other side is left in the province. Holding the key point is what counts, not the land around it.
+FIRE: each hour a unit fires at up to 3 nearest enemies within its range (cells: inf 3 mil 2.5 mtn 3 mot 3 arm 3.5 art 9 eng 2.5 rec 3 cav 2.5 grn 3 atg 4 mec 3 hvt 3.5 rkt 10 shp 6 sub 3 cvn 10 ftr 4 bmr 4; neighbouring key points are about 5.7 cells apart). A unit under move orders is ADVANCING: it halts while it has a target, fires with atk, and has no cover. A unit standing its ground fires with max(atk, 0.8 x dfn), and incoming fire is divided by the terrain defence and, on its own soil, by the fort. Artillery outranges everything: it can hit a key point from the next province, and only other artillery or an advance can answer it. Units below strength 20 fall back and do not fire.
+Units near the enemy (roughly within two provinces) do not recover strength; pull them back to refit.
+TERRAIN move-hours(speed 1)/defence-mult/elevation: plain 16/1.00/0, forest 24/1.25/0, hill 28/1.50/2, mountain 44/2.00/3. Plain and forest lie at height 0 or 1 (lowland or upland), so there are four height levels 0-3. city +0.25 defence. Attack power is x1.08 per level when attacking downhill and x0.90 per level uphill. arm is slow and weak (x0.6) in forest/hill/mountain.
+SUPPLY: units in your supplied territory regain strength; units with no supplied friendly province next to them lose strength and fight at 70%. Upkeep is paid from income.
+EXPLORATION: the map itself is hidden. You know a province (terrain, height, yield, manpower, neighbours) only after one of your units or provinces has seen it once; orders and routes can only use explored land plus one step beyond it.
+FOG: you see your provinces, their neighbours, and what your units see (sight + elevation of the province they stand on; higher ground blocks the view beyond it). Enemy strength is exact only next to your units or under a rec's eyes; otherwise it is a rough estimate marked ~. Enemy capitals and depots are unknown until seen.
+FRONTS: units holding their own land do not open fire on enemy units that merely stand on theirs: a front where nobody advances is quiet (no losses, readiness recovers at the contact rate). Fire starts when units advance (have a route) or stand on land that is not theirs; units that `prepare` an attack on a province also shell it if it is in their range (and can be shelled back by whoever reaches them); and everyone in range joins a battle once it is on, including artillery standing behind either side. When a province falls, the loser's units in A province assaulted from two directions keeps only 65% of its terrain and fort cover, from three or more 40%. the neighbouring provinces lose 6 morale (their flank is open); units cut off from supply lose 0.3 strength per hour and surrender when their morale is gone. Whoever takes a faction's last depot also takes 25% of its manpower pool.
+WIN: a faction that has lost its last depot is out; all its land passes to whoever took that depot and its units disband. The last faction standing wins. At tick 9216 the highest score (territory yield, then army) wins.
+MANPOWER: provinces also yield manpower (cities most). Raising a unit and replacing its losses both draw on the manpower pool; with no manpower units do not recover.
+FORTS: units told to `fortify` dig in where they stand (own province). Levels 1 trench, 2 bunkers, 3 fortress: each level divides damage taken there by a further +25% and adds 10% return fire. Level L takes L x 150 unit-hours (eng digs 4x faster). art ignores 60% of a fort, eng 40%, arm 25%. A captured fort loses half its levels. Works need men: in a province where none of your units stands, the fort loses 0.08 of a level a day. MARCHING: a unit loses 0.5 readiness an hour on the move, but only 0.15 an hour while it marches through your own supplied land out of contact, and none where that province has infrastructure 1 or more (rail).
+SUPPLIES: every supplied province stores supplies (cap 660, city 1320). Inflow per hour is 10/(1+0.20 x provinces from the nearest depot of yours, times that depot's output), so fronts far from any depot fill slowly. A unit burns 0.02/h idle, 0.04 in contact, 0.20 defending an assault and 0.50 assaulting, from the province it stands in (or an adjacent own province when on foreign soil). With the stock empty it attacks at half power and loses readiness. Captured provinces keep 25% of their stock.
+HOW MANY UNITS A PROVINCE FEEDS: inflow divided by burn. api.provs[i]['holds'] is that number for units standing in contact (inflow/0.04); idle units count half, defenders of an assault 5 times, assaulting units 12.5 times as much. At a depot working at full output that is 250 units in contact, at 10 supply steps 83, at 30 steps 35; a harsh or frozen province gets less, roads, rails and infrastructure shorten the steps, and an overloaded depot cuts everything it serves. More units than that can stand there only while the stored stock lasts. `army 2` lists holds beside the units in each province, and the front line of `army 1` gives holds (sum) and over (border provinces holding more units than they feed).
+READINESS 0-100 per unit: +1/h resting, +0.8/h in contact, -0.5/h marching, -1.5/h assaulting, -0.6/h defending. Attack power is x(0.4+0.6*r/100), defence x(0.7+0.3*r/100). New units start at 50.
+PREPARED ATTACK: `prepare <sel> P<target>` makes units next to the target plan the attack: +1% attack per hour of waiting up to +50% (+75% if a rec of yours is next to the target). The bonus applies when they `move` into that target, shrinks 1%/h while assaulting, and is lost if they are sent anywhere else. ACROSS THE WATER: once your troops can go by sea, units standing in a coastal province can also prepare against a province on the far shore of a sea zone both provinces touch (a zone in your shipping's reach and not closed to you); `move` then takes them straight over, together, and the bonus lands with them. api.overseas = {province id: sea zones from your coast} lists every coastal province you have seen that is not yours and that your shipping can reach now.
+EVERY UNIT HAS ITS OWN STATE. EXPERIENCE 0-100 (green/trained/regular/veteran/elite, 20 points each): fire power x(0.85+0.35*xp/100) and damage taken /(0.90+0.30*xp/100). Gained by fighting (+0.12/h assaulting, +0.08/h defending, slower near the top, +3 for destroying a unit) and slowly by drill at home (up to 30). Replacements arrive green (xp 10), so rebuilding a mauled veteran unit dilutes it. New units start at 10 (mil 0).
+MORALE 0-100 (new units 70): falls with losses (0.6 per strength point, up to 40% less for veterans), -3 when a friendly unit is destroyed in the same province, -0.4/h cut off from supply, -0.2/h with an empty depot; rises +0.5/h resting, +4 for destroying a unit, +5 for taking an enemy province. Fire power x(0.75+0.25*morale/100). Below 15 a unit breaks and runs even at high strength (it rallies in the rear at 25); surrounded, unsupplied and below 8 it surrenders.
+SUPPRESSION 0-100: incoming fire pins a unit (+8 per strength point lost, artillery x2.5), halving each hour; fire power x(1-0.5*suppression/100).
+FORMATIONS: units you put in a named group (`group <name> <sel>`) build FORMATION EXPERIENCE 0-100 while at least 3 of them fight in the same province (+0.06 per hour of combat at full rate). It gives the group's units fire power x(1+0.15*fxp/100) and 30% less morale loss at 100. Adding units that were not in the group dilutes it in proportion; scattering the group earns nothing.
+RESOURCES: six kinds. res (general supplies and money) comes from every supplied province and pays upkeep. The five strategic resources steel, oil, rare, coal and rubber come only from supplied provinces with a deposit (shown on the province: s<n> steel, o<n> oil, r<n> rare, k<n> coal, u<n> rubber per day). Deposits are not spread evenly: they lie in fields, thick in some regions and almost absent in others, so most factions start without some kinds. Units cost res + manpower and, depending on the kind, steel, oil and rare. Engines burn oil every day (mot 0.02, arm 0.05, mec 0.04, hvt 0.07, rkt 0.03, shp 0.08, sub 0.04, cvn 0.12, ftr 0.06, bmr 0.09 per unit); with your oil stock at zero those units fire at 60% and do not regain readiness. Upgrades need strategic resources too, more kinds the higher the level (see UPGRADES). What you lack you can only get by trade (`offer .. trade`, `offer .. supply`), as a gift, or by holding land that has it.
+SEASONS AND CLIMATE: a year is 96 days (spring, summer, autumn, winter, 24 days each; the war starts in spring; south of the equator the seasons are reversed). In winter the land beyond latitude 36 freezes, and so do the highest mountains beyond 25; tundra is frozen in every season but summer. On frozen ground moving takes x1.5 hours, supplies arrive at x0.6, no supply crosses a sea link into or out of it, and a unit that is not on its own supplied land loses 0.12 strength per hour (x0.35 for factions whose capital lies beyond latitude 50: they know winter). Forest within latitude 15 is jungle: units of factions from outside the tropics (capital beyond 23.5) lose 0.06 strength per hour there when off their own supplied land (less with medicine upgrades). A sea link counts as 4 steps for supply. `q env` shows the season, what is frozen in your land now and what will freeze.
+ARMOUR: some units are armoured (hard 0-1). Fire at a target is x(1 + hard x (ap - 1)), ap being the firing unit's anti-armour value: soft weapons (ap 0.4-0.8) do little to tanks, anti-tank guns (ap 2.5) tear them open.
+UPGRADES: `research <line>` starts the next level of a line (up to 3 levels per line, 2 projects at once, level L takes L x 96 h and costs L x the amounts below: res always, plus the first of the listed strategic resources at level 1, the first two at level 2 and all three at level 3). Lines: for every unit type <type>.weapons (attack; 60 res + steel 25 > coal 20 > rare 6), <type>.protection (defence; 50 res + steel 35 > rubber 12 > coal 15), <type>.mobility (speed; 50 res + oil 30 > rubber 15 > steel 15); and general lines farming (res yield of every province; 90 res + coal 15 > oil 12 > rare 4); mining (steel yield of deposits; 60 res + steel 20 > coal 15 > rubber 8); drilling (oil yield of deposits; 60 res + oil 20 > steel 15 > rare 4); refining (rare yield of deposits; 60 res + rare 8 > coal 15 > oil 12); conscription (manpower yield; 80 res + coal 12 > rubber 8 > steel 15); logistics (supplies flowing into your provinces; 70 res + oil 20 > rubber 12 > coal 15); medicine (how fast units regain strength; 70 res + rare 6 > rubber 8 > oil 12); drill (experience of newly raised units; 80 res + steel 15 > oil 12 > rubber 8); fieldworks (fort building speed; 50 res + steel 25 > coal 15 > rare 4); discipline (morale of newly raised units and morale recovery; 80 res + coal 12 > rare 4 > rubber 8); industry (res cost of every unit (cheaper); 100 res + coal 20 > steel 20 > rare 6); staffwork (how fast a prepared attack builds its bonus; 70 res + rare 10 > oil 12 > coal 12). NOBODY KNOWS IN ADVANCE WHETHER A LINE LEADS ANYWHERE. For your faction, in this war, each line secretly goes 0 to 3 levels deep, and each level that exists is worth a different, unknown amount (roughly +6% to +16% of the thing improved). When a project finishes you are told the result: a BREAKTHROUGH with its exact effect, or a DEAD END (the resources are gone and that line is closed for good). A breakthrough on one level says nothing certain about the next. Other factions' results are different from yours and you cannot see them. A unit-type breakthrough creates a new model (mark) of that type: units recruited from then on are the new model, but units already in the field KEEP THEIR OLD VALUES until you pay to re-equip them: `refit <sel>` costs 35% of the type's price per unit (res and special resources, no manpower), needs the unit out of combat, standing still (no move order under way) in a province that is yours and supplied from a depot, and takes 30 readiness off it. The refusal says which of these failed; api.units rows carry can_refit.
+DIPLOMACY: you can deal with any faction you have come across (seen its land or units, or received something from it). `say <faction> <text>` sends a letter (max 300 characters, 4 a day per faction). `give <faction> <n> <res|mp|steel|oil|rare|coal|rubber>` hands over resources, no strings attached. `offer <faction> supply <n> <what> .. for <n> <what> .. [hours]` proposes a STANDING delivery carried out every day until it runs out, one side cannot pay, or either side stops it with `cancel <id>` (everyone who knows the one who cut it off hears of it). A trade may also name provinces (`P<id>`) on either side: land can be sold, bought, or handed over as the price of peace; a province with a depot cannot be handed over, and when land changes hands the two sides get a 48 h truce unless they already have a pact. `offer <faction> alliance [hours]` is a pact in which the two sides also see everything the other sees. Nothing obliges an ally to fight for you. `offer <faction> trade <n> <what> .. for <n> <what> ..` proposes a one-off swap; `offer <faction> pact [hours]` proposes a pact for that many hours, or with no hours one that lasts until somebody breaks it; a dated pact can be offered again in its last 96 h. No pact or alliance runs longer than 30 years of the calendar: one offered without hours, or for longer, ends then and must be made again if both still want it. The other side answers with `accept <offer id>` or `reject <offer id>`; an unanswered offer lapses after 72 h. While a pact holds, the two sides' units do not fire at each other, cannot take each other's provinces and cannot prepare attacks on them (they may walk through). `break <faction>` ends a pact: fighting can resume 24 h later, the partner is told at once, and every faction that knows you hears that you broke it. Nothing forces anyone to keep a promise made in a letter. You see only your own dealings.
+UNITS code atk/dfn speed sight range cost-res/manpower/hours [+steel/oil/rare] upkeep-per-day [hard] ap  notes
+ inf 10/15.4 v0.9 s1 r3 9/9/36 u0.09 ap0.5  line infantry
+ mil 3/11 v0.54 s1 r2.5 4/8/18 u0.03 ap0.4  militia: cheap, slow, holds ground only
+ mtn 10/14.3 v0.9 s1 r3 12/9/48 u0.105 ap0.5  mountain troops: fast and x1.35 in hill/mountain
+ mot 11/13.2 v1.8 s1 r3 16/9/48 +1/2/0 u0.135 ap0.6  motorised: fast on open ground
+ arm 20/11 v1.8 s1 r3.5 21/4/60 +5/2/0 u0.18 hard1 ap1  armour: breakthrough on plains, poor in rough ground
+ art 16/5.5 v0.63 s1 r9 15/4/48 +3/0/0 u0.135 ap0.8  artillery: strong attack, ignores 60% of forts, fragile
+ eng 4/8.8 v0.9 s1 r2.5 12/6/36 +1/0/0 u0.09 ap0.7  engineers: dig forts 4x faster, ignore 40% of forts
+ rec 3/6.6 v3.6 s2 r3 6/2/18 u0.045 ap0.4  scout: very fast, sight 2, exact enemy counts; cannot take or hold a province
+ cav 8/9.9 v2.16 s1 r2.5 8/6/30 u0.084 ap0.4  cavalry: fast, cheap, needs no oil, weak against armour
+ grn 14/14.3 v0.9 s1 r3 12/9/48 +2/0/0 u0.114 ap0.8  assault infantry: strong attack, ignores 20% of forts
+ atg 6/11 v0.72 s1 r4 9/4/36 +3/0/0 u0.075 ap2.5  anti-tank guns: weak fire, but x2.5 against armour
+ mec 12/16.5 v1.71 s1 r3 18/8/54 +4/2/0 u0.15 hard0.5 ap0.7  mechanised infantry: fast, half armoured
+ hvt 26/17.6 v1.17 s1 r3.5 28/4/84 +9/4/1 u0.27 hard1 ap1.3  heavy armour: very strong, fully armoured, slow and costly, poor in rough ground
+ rkt 20/4.4 v1.26 s1 r10 21/4/60 +5/2/1 u0.165 ap0.7  rocket artillery: range 10, heavy suppression, ignores 30% of forts, fragile
+ shp 24/22 v2.7 s2 r6 27/4/96 +9/3/0 u0.24 hard0.6 ap1  warship: fights ships, shells the coast, cuts enemy sea supply and sinks troops at sea
+ sub 22/8.8 v1.98 s1 r3 18/2/72 +5/2/0 u0.15 ap1.5  submarine: strong against ships, cannot hit land
+ cvn 22/15.4 v2.52 s3 r10 45/8/120 +12/5/1 u0.42 hard0.4 ap1  aircraft carrier: its air group reaches 10 cells against ships, land and aircraft
+ ftr 14/9.9 v10.8 s3 r4 21/1/60 +2/3/0 u0.21 ap0.6  fighter: shoots down aircraft, strafes a little, sight 3
+ bmr 26/6.6 v8.1 s2 r4 30/2/72 +4/4/0 u0.27 ap1  bomber: heavy fire on ground units and ships far behind the front, ignores 50% of forts
+Strength 0-100 scales both attack and defence. Below 20 a unit breaks off or retreats.
+OBSERVATION LINES
+ t<tick> res<bank>+<net per day> mp<manpower>+<per day> steel<bank>+<per day> oil<..>+<..> rare<..>+<..> own<provinces> units<n>
+ O <your province ids>          K p<player> <province ids last known to be theirs> [cap P<id>] | ...   (full observation only;
+                                  afterwards changes arrive as 'took' / 'lost province' events)
+ F front order: <n> units         units currently under the automatic front order
+ U P<prov> <n>u <avg strength>% r<avg readiness> x<avg experience> m<avg morale> st<supplies here> [prep>P<target> <n>u +<pct>] [atk>P<target> <n>u] [dry] [nosup] [f<fort>]   your units in a border or active province
+ U rear <n>u in <k> provinces     everything else (ask 'q prov <id>' for composition)
+ E P<prov> [p<owner>] <n>u s<total strength>  or  E P<prov> [p<owner>] ~<n>u s~<estimate>   enemy units you can see (f = their fort level)
+ R training <type×n..>            units being recruited
+ T research <line> L<level> <hours left>h | ...      projects under way (results arrive as events: BREAKTHROUGH / DEAD END);
+   'old models: inf 40 ..' = units of yours still on an earlier model of their type (see refit)
+ D pacts: <faction>[(ends t<hour>)] .. | offers to you: #<id> <faction>: <terms>; .. | your offers: .. | letters: the last three received
+ X <tick> <event> | ...             took lostprov battle retreat broke lost kill ready cut nosupply intel fort tech surrender
+ Delta updates repeat only changed lines; '-U P<id> P<id>' / '-E P<id>' lists lines that are gone.
+COMMANDS (one per line)
+ move <sel> P<id>        advance to that province's key point by the fastest route, fighting whatever comes within range
+ hold <sel>              stop and defend
+ prepare <sel> P<id>     plan an attack on an adjacent province (see PREPARED ATTACK); then 'move <sel> P<id>' to launch
+ fortify <sel>           dig in where they stand (own province); a later move/hold stops the digging
+ front <sel>             standing order: spread along your border, heavier where more enemy is seen, dig in, and keep
+                         re-spreading as the border moves; units under 40 strength rotate to the rear until 85. A later move/hold takes a unit off the front.
+                         'front <sel> max<n>' also sets a limit of n front-order units per border province for your whole front order (max0 = no limit, the start value);
+                         units over the limit wait in your own supplied land behind the border (if you have any) and fill gaps as they open.
+                         (how it shares units out: a border province weighs 1, +1 for a city, + enemy strength seen across / 100; x3 where the land across is at war with you, x0.3 where it is a pact partner's.
+                         'frontweights <war> <pact>' sets your own two factors. 'front <sel> vs <faction>' keeps those units on that faction's border only; plain 'front <sel>' gives them back to the whole front.
+                         With max<n> the surplus is your reserve: it waits one step behind the line, shared out by the same weights, and follows the line as the border moves. api.fronts shows each border.)
+ expand <sel> [P<id>] [x<r>]  standing order: keep taking free neutral provinces you have explored, one after another, away from
+                         enemy units: the nearest one, or with P<id> the reachable one closest to the province you picked.
+                         When no neutral land is in reach the unit joins the front order. Scouts (rec) cannot take land.
+                         Units go in parties: a province counts as dealt with once the strength sent there is x<r> times the local people's as last seen (r stays as set, 3 at first; see LOCAL PEOPLES).
+ garrison <sel>          standing order: those units spread over your OWN land, one to a province that none of your troops hold, the most restless and least integrated first,
+                         and move on when their province is calm and fully yours (see RULING A REALM: only troops standing in a province stop it from rising). Any other order to a unit ends it.
+ explore <sel>           standing order: go to the nearest province you have never seen, look, go on to the next; turns away
+                         from enemy units; ends when nothing unexplored is in reach. Any unit can do it; rec is the fast one.
+ recruit <type> [n] [P<city>]     default city: capital
+ depot P<id> [weight]    open a depot there, or set the weight of one you have (0 = empty and close it); see DEPOTS
+ road P<a> P<b> | rail P<a> P<b>   build a road / a railway between two provinces of yours (see ROADS AND RAILWAYS); 'q roads'
+ develop P<id> | build P<id>     raise a province's development / its infrastructure by one level (see ECONOMY); 'q economy'
+ offer <faction> access | revoke <faction>     open your roads to each other / close them again (see ECONOMY)
+ policy <area> <choice>  change a standing policy of your realm (see PEOPLE AND POLICIES); api.people shows what you may choose now
+ sell <good> <n> | buy <good> <n>     trade a strategic resource on the open market for res (see OPEN MARKET); api.market shows stock and prices
+ research <line>         start the next level of an upgrade line (see UPGRADES); 'q tech' lists every line with what you know about it
+ research <discovery>    start a discovery of the tree (see AGES); 'q tree' lists the tree with what is open to you and what it costs you now
+ declare <faction>       be at war with that faction for the next 30 days (see WAR)      strike P<id>   fire a missile at a province you can see (needs ballistic_missiles)
+ q budget                where your res comes from and goes (see CAPITAL)      q sea [P<id>]   the sea zones you know (around a province), which your shipping can use, which are closed to you
+ say <faction> <text> | give <faction> <n> <what> | offer <faction> pact|alliance [hours] | offer <faction> trade <n> <what>|P<id> .. for ..
+ offer <faction> supply <n> <what> .. for <n> <what> .. [hours] | cancel <delivery id>      'q powers': what you know of every faction you met; 'q env': season and climate
+ accept <offer id> | reject <offer id> | break <faction>        see DIPLOMACY; 'q dip' shows your dealings
+ refit <sel>             re-equip those units to their type's current model (see UPGRADES); units already current are skipped
+ disband <sel>           send those units home for good: their upkeep ends and 50% of their manpower (scaled by strength) returns to your pool; no res comes back; not while they fight
+ group <name> <sel>      name a formation; 'group a + <sel>' adds. A name is letters only (no digits, no underscore) and not a unit type or 'all'
+ trial <hours> <name> [<name>..]   staff wargame: play up to 4 strategies forward (6-240 h) in a private copy built only from
+                         what you currently know, and compare the forecasts. Names: 'current' (your running policy), a candidate you
+                         drafted, or a ready-made one: basic evolved immediate learned. The real game keeps running meanwhile.
+ adopt <name>            make that strategy your standing policy from now on
+ q front | q prov <id> | q path <from> <to> | q unit <id> | q near P<id> [steps] | q map | q enemy | q tech [prefix] | q dip | q army [0|1|2]
+   q army: the condition of your own army and its supply, as much or as little as you ask for. 0 = totals (mean readiness, share ready (>= 60), spent (< 20),
+   dry, moving, in contact, fighting, unsupplied). 1 = also by unit type, by standing order (front/expand/explore/direct), and the front as a whole
+   (units per border province, stock, inflow against burn per hour, provinces running short). 2 = also one row for every province holding your units.
+   (<sel> 'land' = all your ground units, 'sea' = all your ships, 'air' = all your aircraft; ships and aircraft take move / hold / prepare (ships) / refit / group, not the standing orders front / expand / explore)
+ <sel> = unit ids '3,5-8' | group name | unit type | all | @P<id> (your units in that province); join with ','; 'old' = all your units on an outdated model, 'old:<type>' = those of one type
+
+WHAT YOUR ORDERS CAN SEE AND DO
+Snapshot handed to a policy's tick(api). Plain data only; orders go through api.cmd().
+
+(in these wars tick(api) is called every hour: api.t = 0, 1, 2, ...)
+api.t                 tick (hours)              api.res      bank       api.mp  manpower pool
+api.costs             {type: (res cost, manpower cost)}       api.unit_costs  {type: dict(res, mp, steel, oil, rare, hours)}
+api.stock             dict(res, steel, oil, rare, coal, rubber): your stockpiles      api.income_by  dict(res (net of upkeep), steel, oil (net of fuel), rare, coal, rubber, mp) per day
+api.stats             {type: dict(atk, dfn, spd, range, hard, ap, ...)}  your CURRENT unit values, upgrades included
+api.tech              {line: dict(level (levels done), status 'open'|'researching'|'dead end'|'complete', cost (dict for the next level, or None), hours)}
+api.tech_log          [dict(t, line, level, ok, gain, text)]  every result so far; whether a line goes further is unknown until tried
+api.research          [[line, level, hours left]]  projects under way (at most 2)
+api.discovery         name of the discovery your scholars work on now, or None (one discovery at a time; the other slot is for unit lines)
+api.battles           [dict(prov, role 'attack'|'defend', frm [provinces the attack comes from], mine [your unit ids], theirs dict(n, str), fort)]  the fights you are in this hour
+api.army(level=0)     dict: condition of your own army and supply, at the detail you choose (same as `q army`): 0 totals {n, rdy, mor, str, ready, spent,
+                      dry, moving, contact, fighting, unsupplied}; 1 adds by_type, by_order, front {units_per_province, stock_mean, stock_empty, inflow_per_h,
+                      burn_per_h, short, holds, over}; 2 adds provinces [{prov, n, rdy, mor, dry, moving, stock, inflow, burn, holds, hops, fort, border}]
+api.call_home(why)    call your author (the one who wrote these orders) back in, now. Returns True if the call is placed, False if none are left (api.calls_left) or one is already waiting.
+                      The war stops; the author is shown `why` (up to 400 characters), the state of the faction, the review of the war so far and this file, and may replace the file.
+                      api.mem is kept. api.calls_left = calls you still have in this war; api.calls = [(hour, why), ...] the calls made so far.
+api.count(name, n=1)  add to a tally of your own (up to 60 names). It changes nothing in the war; your tallies are shown to you in the review afterwards,
+                      e.g. to see how often a condition in your orders was met or not
+api.me                your faction's name
+api.met               [names of factions you have come across]   the only ones you can deal with
+api.pacts             {faction: dict(since, ends (hour or None), broken_by, kind 'pact'|'alliance'|'truce')}
+api.deals             [dict(id, with, you_give {what: n}, they_give {what: n}, since, until)]   standing daily deliveries; stop one with `cancel <id>`
+api.powers            {faction (you and everyone you met): dict(relation, land, cities, deposits {kind: per day}, deliveries)}   only from land you have explored
+api.season            dict(name, day, days, next_in_hours, hardy, tropic)     api.no_fuel  True while your oil stock is empty; api.fuel_per_day
+                      api.provs[id] also has lat, cold (frozen now), freezes (in winter), jungle, coal, rubber
+api.offers_in         [dict(id, frm, kind 'pact'|'alliance'|'trade'|'supply', hours, they_give {what: n}, you_give {what: n}, lapses)]   answer with accept/reject <id>
+                      they_give / you_give are always seen from YOUR side, in offers_in, offers_out and deals alike: you_give is what leaves your bank.
+                      `offer <f> trade <A> for <B>` means YOU give A and get B.
+api.offers_out        [the same with `to`]         api.inbox  [dict(t, frm, text)] the last 20 letters you received
+api.owner_name        {province you know to be someone's: faction name}   whose land is where, as far as you have seen
+api.marks             {type: current model number}; a unit with u.old True is an older model (u.mark) and fights with its old values
+api.links             [[a, b, level]] every road (level 1) and railway (2) between two provinces that you have seen (your own always current); api.link_rules = the numbers; api.link_cost(a, b, 'road'|'rail') = dict(res[, steel], hours) for that one stretch
+                      works of roads and railways are 4-item lists [kind 'road'|'rail', province, hours left, other province]; economy also has roads, rails (stretches you hold)
+api.people            dict(people (heads), growth_per_year, policies {area: choice}, phase {area: 0-1 for choices still taking effect}, can_choose {area: [choices open to you now]},
+                      health_cost, provinces, load, admin, over (overreach), integrated (count), restless [(unrest, province)] at 0.5 or more, worst first)   see PEOPLE AND POLICIES, RULING A REALM
+                      api.provs[id] also has people (thousands; None if you do not see the province), and for your own land integ and unrest (0-1) and garrison_need (units it takes to hold it down, see THE AGE OF NATIONS).
+api.economy           dict(income, upkeep, maint, works [[kind 'dev'|'infra', province, hours left]], access [factions sharing roads with you],
+                      provs [dict(prov, dev, room, infra, agg, yield_now, base, city, dev_cost, infra_cost, can_dev, can_infra)] richest first)   see ECONOMY
+                      provs is a LIST of dicts and holds only your provinces with dev > 0 or infra > 0 (others: api.provs[id]). prov = province id; room = the
+                      development level up to which levels count in full (a number of levels, not a share); dev_cost / infra_cost = price of the NEXT level as a
+                      dict, e.g. {"res": 150, "coal": 24} / {"res": 60, "steel": 12}, or None at the top level; can_dev / can_infra = True if you can pay it now.
+                      works is a list of 3-item lists, e.g. [["dev", 1458, 40], ["infra", 1460, 12]]. Example: for r in api.economy["provs"]:
+                      if r["can_dev"] and r["dev"] + 1 <= r["room"]: api.cmd("develop P%d" % r["prov"])
+api.depots            {province: dict(share, weight, opens_in, serves, load, capacity, output, city, res_held (res that falls to whoever takes this depot now), foreign_dist (steps to the nearest land you know to be another faction's: 1 next door, 2, 3, None = further))}  your depots (see DEPOTS); api.depot_cost; api.enemy_depots {province: faction} seen so far
+api.market            {good: dict(stock, price, sell_price, buy_price)} the open market now: `sell <good> <n>` and `buy <good> <n>` (only once you have met a faction)
+api.cities            [province id, ...] the cities you own: `recruit <type> P<id>` works only in these (api.provs[id]['supplied'] says whether it is supplied)
+api.refit_cost        {type: dict(res, steel, oil, rare)}  price of `refit` per unit of that type; api.old_units = number of your units not on the current model
+api.income            net income per day        api.capital  your capital province id
+api.provs             {id: dict(terrain, elev (0-3), y, mp, fort (last seen), stock, flow (supplies/h), holds (units in contact that flow feeds for good), city, nbrs, owner 'me'|'enemy'|'neutral' (last known),
+                      who (owner's player id or -1), visible, supplied, steel, oil, rare (deposit yield per day, 0 if none), harsh (desert/tundra), sea (neighbours across water), river (neighbours on the far bank of a great river), x, y0 (key point, map cells))}   ONLY provinces you have explored (seen at least once); use .get() for anything else
+api.me, api.players   your player id, number of factions (all others are enemies)
+api.units             [dict(id, type, prov, str, rdy, plan (target or -1), bonus, dry, path, fighting, supplied, group, front (under the front
+                      or the expand standing order), expand, explore, garrison (under the garrison standing order), xp (experience 0-100), mor (morale 0-100), sup (suppression 0-100), mark (model number), old (True: outdated model, see api.marks), can_refit (True: `refit` would be accepted here and now if you can pay; the 'supplied' key is about the unit's own stock and is NOT this test),
+                      state ('ready' 'moving' 'assault' 'defending' 'pinned' 'routing' 'shaken' 'preparing' 'digging' 'refitting'))]
+api.formations        {group name: formation experience 0-100}
+api.border            {your province touching enemy land: weight}  (before any contact: provinces touching neutral land)
+api.fronts            {faction you border: dict(relation 'war'|'pact'|'none', provs [your provinces touching it], units, str (yours standing there), seen_str (theirs you see across),
+                      weight, share (of the whole front's weight: about the share of your front-order units the plain 'front' order sends there), assigned (units you gave to it with 'front <sel> vs'))}
+api.neutral_border    [your provinces touching neutral land]   free land to take lies next to these
+api.unexplored        [explored provinces with a neighbour you have never seen]   the edge of your map knowledge
+api.enemy             {prov: dict(n, str, exact, types, who)}   enemy units you can currently see
+api.enemy_capital     nearest known enemy capital (province id or None)      api.enemy_capitals  {player id: province}
+api.year, api.age     the calendar year (0-2000) and the age of your latest discovery      api.can_raise  [unit kinds you can raise now]; api.stats / api.costs / api.unit_costs hold only those
+api.practice          [discovery, ..] practices of feeding and healing that came from abroad: they count for your people though the discovery is not yours
+api.tree              {discovery: dict(status 'known'|'researching'|'open'|'locked', age, needs [..], missing [..], gate (how many more discoveries of the age before it you still need; 0 = none), opens [kinds], new_models [kinds], effect, cost (dict, your price now), res_now (res it takes in all if started now, buying what you lack), hours (still needed), seeped (0..1 share already come in from abroad), known_to_met)}
+                      api.known = [discoveries you have]; start one with api.cmd("research <discovery>"). api.fort_cap = highest fort level you can build.
+api.budget            dict(res, income, upkeep_units, upkeep_works, net (per day), days_left (None unless net < 0), upkeep_share (upkeep / income), earned, spent {units, research, works, refit, depots, missiles},
+                      upkeep_by_kind {kind: res per day}, units, in_training, res_in_training, upkeep_in_training (res per day the units now in training will cost once they stand),
+                      net_after_training (net per day once they do), upkeep_per_unit {type: res per day for one more unit of that type}, research, stock, income_by, fuel_per_day,
+                      open_discoveries {discovery: dict(cost, res_now, bought (res of it that buys lacking resources), can_pay_now, lacking [resources], days_of_net_income)})      see CAPITAL
+api.sea               {sea zone id: dict(nbrs [zones], coast [land provinces on its shore], deep, x, y0, visible, reach (zones from your coast, None = beyond your shipping), closed (an enemy fleet shuts it to you), mine (your units there))}
+                      only zones you have seen. api.provs[id]['coast'] = the zones a land province touches. api.transport_speed (0 = your troops cannot go by sea), api.overseas = {id: zones away} coastal provinces not yours that your shipping reaches (see PREPARED ATTACK), api.sea_reach, api.ocean
+api.wars              [factions you are at war with now]      api.missiles, api.satellites (True/False), api.strike_cost
+                      api.units rows also have dom (0 land, 1 sea, 2 air), base (aircraft: its base province), at_sea (True for ships and for troops on transports; their prov is then a sea zone id, which is in api.sea, not in api.provs)
+api.mem               dict kept between calls
+api.model             learned parameters loaded from a JSON file for this side ({} if none); see tools/fit_battle_model.py
+api.cmd(line)         run a command line, returns the result text ("ok N" or lines "E<n> <verb>: <reason>")
+api.last_refusal      None, or dict(verb, code, text) for the last command of yours that was refused: code is the reason with numbers removed and
+                      words joined by _ (the same refusal always gives the same code), text is the full reason.
+api.refusals          {"<verb>: <reason with numbers as N>": times refused so far in this war}
+api.losses            dict(by_cause {assault, rising, cut_off, handed_over: provinces}, by_taker {faction: provinces}, recent [dict(tick, prov, cause, to)] last 40)
+                      your own record of land lost: a rising is the province's people throwing off your rule (see UNREST), cut_off is land cut from all your depots.
+api.city_dist         {city of yours: steps to the nearest land you know to be another faction's (1, 2, 3, None = further)}, the same measure as api.depots foreign_dist;
+                      api.depots[d]['exposed'] is True when that distance is 1.
+api.q(text)           run a query            api.path(a, b)  list of provinces or None
+
+
+api.model: a table fitted on earlier battles of this world, a logistic regression for 'will this assault take the province': {"features": ["log_ratio", "terrain_dfn", "fort", "city", "bonus", "att_rdy", "heavy_share", "dirs"], "w": [1.1911, -0.275, -0.3529, 0.0081, 0.7296, 0.8341, -0.6001, 1.1763], "b": -1.2756, "mean": [0.7328, 1.3633, 0.9561, 0.1624, 0.0369, 0.1156, 0.6737, 2.1411], "std": [1.6387, 0.3925, 1.2109, 0.3688, 0.1131, 0.2127, 0.3452, 1.4387], "n": 2303, "base_rate": 0.336}
+p = sigmoid(b + sum(w*(x-mean)/std)); log_ratio = ln((attacker strength+1)/(defender strength+1)), terrain_dfn 1/1.25/1.5/2, bonus = plan bonus/100, att_rdy = readiness/100, heavy_share = share of art/eng/arm among attackers, dirs = directions. Use it or ignore it.
+
+HOW THE API IS CALLED (syntax only)
+```python
+# This only shows how the API is called. It is not a strategy.
+def tick(api):
+    mine = [u for u in api.units if not u["path"]]            # my units that are standing still
+    for i, pr in api.provs.items():                           # provinces I know about
+        pass
+    r = api.cmd("recruit inf P%d" % api.capital)              # returns "ok 1" or an error text
+    if mine: api.cmd("move %d P%d" % (mine[0]["id"], api.provs[mine[0]["prov"]]["nbrs"][0]))
+    api.mem["calls"] = api.mem.get("calls", 0) + 1             # api.mem persists between calls
+```
+
+THE WAR: a duel on a map of about 300 provinces, 9216 game hours long, against one other faction whose orders were written by another agent. You play 4 wars, each map from both starting seats. Your file is called every hour (api.t = 0, 1, 2, ...).
+
+YOUR LAST WARS
+Won 0, lost 4, undecided 0 of 4 wars.
+war seed 1 seat 0: LOST after 3534 hours. provinces you/them 0/233, units 0/2923, units destroyed by you 181, by them 1629.
+  your attacks on provinces: 200 (took 2; you lost strength 123446, they lost 76997), of them ordered in 32 (took 2, from several sides 21, prepared 3); their attacks on you: 277 (took 19; they lost strength 33004, you lost 177752)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 43/37, 53/79, 0; 456: 88/143, 286/419, 8; 888: 89/146, 537/970, 11; 1320: 88/147, 751/1395, 18; 1752: 83/152, 829/1730, 15; 2184: 77/158, 921/2032, 18; 2616: 64/171, 934/2480, 15; 3048: 38/197, 658/2935, 18; 3480: 14/221, 434/2923, 10; 3528: 11/224, 325/2923, 1
+  troop orders per day 68.5 (most in one day 722); fights at once max 24, mean 12.8; your file took 3.3 ms per call
+  provinces you lost, by cause: assault to sable 81
+  refused orders: research: need N res (have N) x18; research: need N steel (have N) x5
+  your tallies (api.count): abort=2, captured=2, depot_opened=4, gave_up=2, launch=4, new_target=6, pact_accept=1, pact_offer=35
+war seed 1 seat 1: LOST after 9216 hours. provinces you/them 109/126, units 2751/2257, units destroyed by you 1838, by them 3680.
+  your attacks on provinces: 723 (took 4; you lost strength 228577, they lost 370129), of them ordered in 7 (took 3, from several sides 6, prepared 4); their attacks on you: 1258 (took 2; they lost strength 144700, you lost 613724)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 32/45, 76/63, 0; 1176: 114/121, 1062/775, 21; 2328: 114/121, 1831/1092, 27; 3480: 114/121, 2287/1474, 25; 4632: 114/121, 2516/1771, 27; 5784: 112/123, 2694/1916, 32; 6936: 112/123, 2842/2276, 30; 8088: 109/126, 2924/2112, 31; 9216: 109/126, 2751/2257, 23
+  troop orders per day 40.7 (most in one day 525); fights at once max 36, mean 24.1; your file took 9.2 ms per call
+  provinces you lost, by cause: assault to aurum 6
+  refused orders: research: need N steel (have N) x8
+  your tallies (api.count): abort=2, captured=5, depot_opened=2, gave_up=5, launch=7, new_target=12, pact_accept=1, pact_offer=94
+war seed 2 seat 0: LOST after 4787 hours. provinces you/them 0/230, units 0/3203, units destroyed by you 447, by them 2946.
+  your attacks on provinces: 358 (took 6; you lost strength 139912, they lost 164775), of them ordered in 36 (took 4, from several sides 27, prepared 6); their attacks on you: 551 (took 25; they lost strength 51775, you lost 347561)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 37/46, 59/75, 0; 600: 116/130, 508/456, 10; 1176: 121/131, 975/860, 19; 1752: 121/131, 1306/1032, 25; 2328: 119/133, 1507/1275, 26; 2904: 113/139, 1688/1558, 22; 3480: 108/144, 1721/1885, 19; 4056: 90/162, 1758/2247, 18; 4632: 57/195, 1507/2953, 14; 4776: 45/207, 1285/3192, 8
+  troop orders per day 100.8 (most in one day 1074); fights at once max 30, mean 19.1; your file took 5.9 ms per call
+  provinces you lost, by cause: assault to sable 80
+  your tallies (api.count): abort=4, captured=7, depot_opened=3, gave_up=5, launch=11, new_target=19, pact_offer=48
+war seed 2 seat 1: LOST after 5172 hours. provinces you/them 0/242, units 0/4988, units destroyed by you 416, by them 2147.
+  your attacks on provinces: 342 (took 3; you lost strength 125410, they lost 113961), of them ordered in 18 (took 2, from several sides 9, prepared 3); their attacks on you: 572 (took 22; they lost strength 19260, you lost 312440)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 43/41, 67/65, 0; 648: 121/131, 496/456, 15; 1272: 121/131, 1003/911, 20; 1896: 120/132, 1366/1336, 25; 2520: 117/135, 1536/1892, 24; 3144: 111/141, 1660/2161, 27; 3768: 96/156, 1597/2642, 27; 4392: 68/184, 1366/3281, 19; 5016: 37/215, 975/4590, 9; 5160: 19/233, 875/4962, 2
+  troop orders per day 73.2 (most in one day 937); fights at once max 36, mean 19.6; your file took 5.2 ms per call
+  provinces you lost, by cause: assault to aurum 105
+  refused orders: research: need N res (have N) x11
+  your tallies (api.count): abort=7, captured=3, depot_opened=6, gave_up=6, launch=10, new_target=19, pact_accept=1, pact_offer=52
+
+YOUR CURRENT FILE
+```python
+TER = {'plain': 1.0, 'forest': 1.25, 'hill': 1.5, 'mountain': 2.0}
+PRI = ['farming', 'industry', 'conscription', 'inf.weapons', 'art.weapons', 'logistics',
+       'staffwork', 'inf.protection', 'discipline', 'medicine', 'drill', 'fieldworks',
+       'mining', 'art.protection', 'grn.weapons', 'mtn.weapons', 'grn.protection']
+NOFIGHT = ('art', 'rkt', 'rec')
+
+
+def _ok(r):
+    return isinstance(r, str) and r.startswith('ok')
+
+
+def _ids(us):
+    return ",".join(str(u['id']) for u in us)
+
+
+def _xy(P, i):
+    p = P.get(i) or {}
+    return (p.get('x') or 0.0, p.get('y0') or 0.0)
+
+
+def _dist(P, a, b):
+    ax, ay = _xy(P, a)
+    bx, by = _xy(P, b)
+    return math.hypot(ax - bx, ay - by)
+
+
+def _sig(z):
+    if z > 30:
+        return 1.0
+    if z < -30:
+        return 0.0
+    return 1.0 / (1.0 + math.exp(-z))
+
+
+def _ptake(api, att, dfn, prov, bonus, rdy, heavy, dirs):
+    p = api.provs.get(prov) or {}
+    terr = TER.get(p.get('terrain'), 1.0)
+    fort = p.get('fort') or 0
+    city = 1.0 if p.get('city') else 0.0
+    pm = None
+    md = api.model or {}
+    w = md.get('w')
+    mu = md.get('mean')
+    sd = md.get('std')
+    if w and mu and sd and len(w) == 8:
+        x = [math.log((att + 1.0) / (dfn + 1.0)), terr, fort, city, bonus / 100.0,
+             rdy / 100.0, heavy, dirs]
+        z = md.get('b', 0.0)
+        for k in range(8):
+            z += w[k] * (x[k] - mu[k]) / (sd[k] or 1.0)
+        pm = _sig(z)
+    eff = (dfn + 1.0) * terr * (1.0 + 0.25 * fort) * (1.0 + 0.25 * city)
+    if dirs >= 3:
+        eff *= 0.6
+    elif dirs == 2:
+        eff *= 0.8
+    r = att * (1.0 + bonus / 100.0) * (0.4 + 0.6 * rdy / 100.0) / eff
+    pr = r * r / (r * r + 2.0)
+    if pm is None:
+        return pr
+    return 0.7 * min(pm, pr) + 0.3 * max(pm, pr)
+
+
+def _ctx(api, m):
+    P = api.provs
+    own = [i for i, p in P.items() if p.get('owner') == 'me']
+    owns = set(own)
+    names = api.owner_name or {}
+    pk = api.pacts or {}
+    enemy = [i for i, p in P.items() if p.get('owner') == 'enemy']
+    hostile = set(i for i in enemy if names.get(i) not in pk)
+    ed = {}
+    fr = list(enemy)
+    for i in fr:
+        ed[i] = 0
+    d = 0
+    while fr and d < 4:
+        d += 1
+        nx = []
+        for i in fr:
+            for n in (P.get(i) or {}).get('nbrs') or []:
+                if n not in ed and n in P:
+                    ed[n] = d
+                    nx.append(n)
+        fr = nx
+    wb = [i for i in own if ed.get(i) == 1]
+    hb = [i for i in wb if any(n in hostile for n in P[i].get('nbrs') or [])]
+    rear = [i for i in own if ed.get(i, 9) >= 3 and P[i].get('supplied', True)]
+    if not rear:
+        rear = [i for i in own if ed.get(i, 9) >= 2]
+    if not rear:
+        rear = [api.capital]
+    land = [u for u in api.units if u.get('dom', 0) == 0 and not u.get('at_sea')]
+    B = api.budget or {}
+    upk = (B.get('upkeep_units') or 0) + (B.get('upkeep_works') or 0)
+    reserve = max(50.0, 2.0 * upk)
+    role = m['role']
+    nfront = sum(1 for r in role.values() if r == 'front')
+    need = (int(1.5 * len(hb)) + int(0.4 * (len(wb) - len(hb))) + 2) if wb else 0
+    gneed = 0
+    for i in own:
+        p = P[i]
+        un = p.get('unrest') or 0
+        if un >= 0.25:
+            gn = p.get('garrison_need') or 1
+            try:
+                gn = int(math.ceil(gn))
+            except Exception:
+                gn = 1
+            gneed += max(1, gn)
+    for it in (api.people or {}).get('restless') or []:
+        pass
+    gneed = min(80, gneed)
+    return dict(own=own, owns=owns, ed=ed, wb=wb, hb=hb, hostile=hostile, rear=rear,
+                rearset=set(rear), land=land, reserve=reserve, contact=bool(wb),
+                nfront=nfront, need=need, B=B, gneed=gneed)
+
+
+def _assign(api, m, ctx):
+    role = m['role']
+    alive = set()
+    nexp = sum(1 for r in role.values() if r == 'explore')
+    nexpd = sum(1 for r in role.values() if r == 'expand')
+    for u in ctx['land']:
+        k = str(u['id'])
+        alive.add(k)
+        if k in role:
+            continue
+        ty = u['type']
+        if ty == 'rec':
+            if nexp < 3 and api.unexplored:
+                role[k] = 'explore'
+                nexp += 1
+                api.cmd("explore %d" % u['id'])
+            else:
+                role[k] = 'scout'
+        elif ty == 'mil':
+            role[k] = 'gar'
+            api.cmd("garrison %d" % u['id'])
+        elif ty in ('art', 'rkt'):
+            role[k] = 'art'
+        elif not ctx['contact'] and api.neutral_border:
+            role[k] = 'expand'
+            nexpd += 1
+            api.cmd("expand %d x2" % u['id'])
+        elif ctx['nfront'] < ctx['need']:
+            role[k] = 'front'
+            ctx['nfront'] += 1
+            api.cmd("front %d" % u['id'])
+        elif api.neutral_border and nexpd < 12:
+            role[k] = 'expand'
+            nexpd += 1
+            api.cmd("expand %d x2" % u['id'])
+        else:
+            role[k] = 'strike'
+    asg = m.setdefault('aspot', {})
+    for k in list(role.keys()):
+        if k not in alive:
+            del role[k]
+            m['dest'].pop(k, None)
+            m['dt'].pop(k, None)
+            asg.pop(k, None)
+
+
+def _declare(api, m, tg):
+    f = (api.owner_name or {}).get(tg)
+    if f and f not in (api.wars or []) and f not in (api.pacts or {}) \
+            and api.t - m.get('decl_t', -999) > 24:
+        api.cmd("declare " + f)
+        m['decl_t'] = api.t
+
+
+def _run(api, m, ctx, op, byid):
+    P = api.provs
+    t = api.t
+    owns = ctx['owns']
+    dest = m['dest']
+    dt = m['dt']
+    tg = op['tg']
+    pt = P.get(tg) or {}
+    if pt.get('owner') == 'me':
+        api.count('captured')
+        return False
+    if tg not in ctx['hostile']:
+        return False
+    goset = set(op['go'])
+    units = [byid[i] for i in op['u'] if i in byid]
+    units = [u for u in units if u['str'] >= 20]
+    op['u'] = [u['id'] for u in units]
+    fighters = [u for u in units if u['type'] not in NOFIGHT]
+    if not fighters:
+        return False
+    stg = [q for q in pt.get('nbrs') or [] if q in owns]
+    if not stg:
+        return False
+    if op['ph'] != 'go' and t - op['t0'] > 200:
+        m['bad'][str(tg)] = t + 150
+        api.count('gave_up')
+        return False
+    cx = sum(_xy(P, u['prov'])[0] for u in fighters) / len(fighters)
+    cy = sum(_xy(P, u['prov'])[1] for u in fighters) / len(fighters)
+    stg.sort(key=lambda q: math.hypot(_xy(P, q)[0] - cx, _xy(P, q)[1] - cy))
+    kk = max(1, min(3, len(stg), len(fighters) // 3))
+    stg = stg[:kk]
+    sm = op['stg']
+    idx = 0
+    for u in sorted(units, key=lambda v: v['id']):
+        k = str(u['id'])
+        if u['type'] == 'rec':
+            sm[k] = stg[0]
+        elif sm.get(k) not in stg:
+            sm[k] = stg[idx % kk]
+            idx += 1
+    mv = {}
+    prep = {}
+    holdl = []
+    at = []
+    for u in units:
+        if u['id'] in goset:
+            continue
+        k = str(u['id'])
+        s = sm.get(k)
+        if s is None:
+            continue
+        if u['prov'] != s:
+            if dest.get(k) != s or (not u.get('path') and t - dt.get(k, 0) > 12):
+                mv.setdefault(s, []).append(u)
+        else:
+            at.append(u)
+            if u['type'] != 'rec' and u.get('plan') != tg:
+                if u.get('front'):
+                    holdl.append(u)
+                prep.setdefault(s, []).append(u)
+    for s, us in mv.items():
+        api.cmd("move %s P%d" % (_ids(us), s))
+        for u in us:
+            dest[str(u['id'])] = s
+            dt[str(u['id'])] = t
+    if holdl:
+        api.cmd("hold " + _ids(holdl))
+    if prep:
+        _declare(api, m, tg)
+        for s, us in prep.items():
+            r = api.cmd("prepare %s P%d" % (_ids(us), tg))
+            if not _ok(r):
+                op['pfail'] = op.get('pfail', 0) + 1
+                api.count('prep_refused')
+        if op.get('prep_t') is None:
+            op['prep_t'] = t
+        if op.get('pfail', 0) > 25:
+            m['bad'][str(tg)] = t + 100
+            return False
+
+    EN = api.enemy or {}
+    dfn = (EN.get(tg) or {}).get('str', 0) or 0
+    af = [u for u in at if u['type'] not in NOFIGHT and u.get('plan') == tg
+          and u['id'] not in goset]
+
+    if op['ph'] == 'gather' and op.get('prep_t') is not None:
+        if len(af) >= 3 or (dfn <= 0 and len(af) >= 1):
+            waited = t - op['prep_t']
+            bon = sum(u.get('bonus') or 0 for u in af) / len(af)
+            if max(u.get('bonus') or 0 for u in af) <= 0.75 and waited >= 6:
+                bon *= 100.0
+            rdy = sum(u.get('rdy') or 0 for u in af) / len(af)
+            aa = [u for u in at if u['type'] in ('art', 'rkt')]
+            att = sum(u['str'] for u in af) + 0.5 * sum(u['str'] for u in aa)
+            hv = len(aa) + sum(1 for u in af if u['type'] in ('eng', 'arm', 'hvt'))
+            heavy = hv / float(len(af) + len(aa))
+            dirs = len(set(u['prov'] for u in af))
+            p = _ptake(api, att, dfn, tg, bon, rdy, heavy, dirs)
+            frac = len(af) / float(max(1, len(fighters)))
+            go = False
+            if dfn <= 0 and waited >= 3:
+                go = True
+            elif p >= 0.85 and waited >= 12 and rdy >= 50:
+                go = True
+            elif p >= 0.7 and bon >= 40 and frac >= 0.6 and rdy >= 50:
+                go = True
+            if go:
+                api.cmd("move %s P%d" % (_ids(af), tg))
+                op['ph'] = 'go'
+                op['go'] = [u['id'] for u in af]
+                op['go_t'] = t
+                api.count('launch')
+                return True
+            if waited > 120:
+                m['bad'][str(tg)] = t + 200
+                api.count('gave_up')
+                return False
+
+    if op['ph'] == 'go':
+        live = [u for u in units if u['id'] in goset]
+        lstr = sum(u['str'] for u in live)
+        el = t - (op.get('go_t') or t)
+        if not live or (lstr < 0.8 * dfn and el > 6) or el > 72:
+            back = [u for u in live if u.get('path') or u['prov'] == tg]
+            if back:
+                api.cmd("move %s P%d" % (_ids(back), stg[0]))
+                for u in back:
+                    dest[str(u['id'])] = stg[0]
+                    dt[str(u['id'])] = t
+            m['bad'][str(tg)] = t + 120
+            api.count('abort')
+            return False
+        if af:
+            api.cmd("move %s P%d" % (_ids(af), tg))
+            op['go'] = list(goset) + [u['id'] for u in af]
+    return True
+
+
+def _new_op(api, m, ctx, free, freeart, scouts, tgs):
+    P = api.provs
+    t = api.t
+    owns = ctx['owns']
+    EN = api.enemy or {}
+    deps = api.enemy_depots or {}
+    caps = set((api.enemy_capitals or {}).values())
+    hostile = ctx['hostile']
+    pos = dict((u['id'], _xy(P, u['prov'])) for u in free)
+    cand = set()
+    for i in ctx['hb']:
+        for n in P[i].get('nbrs') or []:
+            if n in hostile and n not in tgs and m['bad'].get(str(n), -1) <= t:
+                cand.add(n)
+    best = None
+    bs = 0.0
+    bgrp = None
+    for n in cand:
+        pn = P.get(n) or {}
+        stg = [q for q in pn.get('nbrs') or [] if q in owns]
+        if not stg:
+            continue
+        dfn = (EN.get(n) or {}).get('str', 0) or 0
+        reinf = sum((EN.get(q) or {}).get('str', 0) or 0 for q in pn.get('nbrs') or [] if q != n)
+        de = dfn + 0.4 * reinf
+        terr = TER.get(pn.get('terrain'), 1.0)
+        fort = pn.get('fort') or 0
+        eff = (de + 1.0) * terr * (1.0 + 0.25 * fort) * (1.25 if pn.get('city') else 1.0)
+        want = 3.5 * eff + 100.0
+        nx, ny = _xy(P, n)
+        dl = sorted((math.hypot(pos[u['id']][0] - nx, pos[u['id']][1] - ny), u['id'], u) for u in free)
+        grp = []
+        att = 0.0
+        sd = 0.0
+        for dd, _, u in dl:
+            if len(grp) >= 40:
+                break
+            if dd > 60 and len(grp) >= 5:
+                break
+            grp.append(u)
+            att += u['str']
+            sd += dd
+            if att >= want and len(grp) >= 5:
+                break
+        if len(grp) < 5:
+            continue
+        dirs = min(3, len(stg), max(1, len(grp) // 4))
+        p = _ptake(api, att, de, n, 40, 65, 0.25, dirs)
+        if p < 0.65:
+            continue
+        val = (pn.get('y') or 1) + 2 + (10 if pn.get('city') else 0) \
+            + (60 if n in deps else 0) + (30 if n in caps else 0)
+        sc = p * val / (1.0 + (sd / len(grp)) / 25.0)
+        if sc > bs:
+            bs = sc
+            best = n
+            bgrp = grp
+    if best is None:
+        return None
+    ids = [u['id'] for u in bgrp]
+    na = max(2, len(bgrp) // 2)
+    ar = sorted(freeart, key=lambda u: _dist(P, u['prov'], best))
+    for u in ar[:na]:
+        if _dist(P, u['prov'], best) <= 40:
+            ids.append(u['id'])
+    if scouts:
+        sc = min(scouts, key=lambda u: _dist(P, u['prov'], best))
+        if _dist(P, sc['prov'], best) <= 50:
+            ids.append(sc['id'])
+    api.count('new_target')
+    _declare(api, m, best)
+    return dict(tg=best, u=ids, ph='gather', t0=t, prep_t=None, go=[], go_t=None,
+                pfail=0, stg={})
+
+
+def _ops(api, m, ctx):
+    P = api.provs
+    t = api.t
+    role = m['role']
+    land = ctx['land']
+    dest = m['dest']
+    dt = m['dt']
+    rear = ctx['rear']
+    byid = dict((u['id'], u) for u in land)
+    inop = set()
+    for op in m['ops']:
+        inop.update(op['u'])
+    for u in land:
+        k = str(u['id'])
+        r = role.get(k)
+        if r == 'strike' and u['id'] not in inop and u['str'] < 45 and not u.get('fighting') \
+                and u.get('state') != 'assault':
+            dst = min(rear, key=lambda q: _dist(P, u['prov'], q))
+            if u['prov'] != dst:
+                api.cmd("move %d P%d" % (u['id'], dst))
+                dest[k] = dst
+                dt[k] = t
+            role[k] = 'mend'
+        elif r == 'mend':
+            if u['str'] >= 85 and (u.get('rdy') or 0) >= 55:
+                role[k] = 'strike'
+                dest.pop(k, None)
+            elif not u.get('path') and u['prov'] not in ctx['rearset'] and t - dt.get(k, 0) > 24:
+                dst = min(rear, key=lambda q: _dist(P, u['prov'], q))
+                api.cmd("move %d P%d" % (u['id'], dst))
+                dest[k] = dst
+                dt[k] = t
+    keep = []
+    for op in m['ops']:
+        try:
+            alive = _run(api, m, ctx, op, byid)
+        except Exception:
+            api.count('err_op')
+            alive = False
+        if alive:
+            keep.append(op)
+    m['ops'] = keep
+    used = set()
+    tgs = set()
+    for op in keep:
+        used.update(op['u'])
+        tgs.add(op['tg'])
+    strike = [u for u in land if role.get(str(u['id'])) == 'strike' and u['id'] not in used]
+    free = [u for u in strike if u['str'] >= 70 and (u.get('rdy') or 0) >= 50
+            and not u.get('fighting')
+            and u.get('state') not in ('routing', 'shaken') and u['type'] not in NOFIGHT]
+    if ctx['hb'] and len(keep) < min(3, 1 + len(free) // 30) and len(free) >= 8:
+        freeart = [u for u in land if role.get(str(u['id'])) == 'art' and u['id'] not in used
+                   and u['str'] >= 50 and not u.get('fighting')]
+        scouts = [u for u in land if role.get(str(u['id'])) == 'scout' and u['id'] not in used]
+        op = _new_op(api, m, ctx, free, freeart, scouts, tgs)
+        if op:
+            m['ops'].append(op)
+            used.update(op['u'])
+    park = [u for u in strike if u['id'] not in used and not u.get('front') and not u.get('path')
+            and not u.get('fighting')]
+    if park:
+        api.cmd("front " + _ids(park))
+
+
+def _arty(api, m, ctx):
+    P = api.provs
+    t = api.t
+    role = m['role']
+    dest = m['dest']
+    dt = m['dt']
+    used = set()
+    for op in m['ops']:
+        used.update(op['u'])
+    arts = [u for u in ctx['land'] if role.get(str(u['id'])) == 'art' and u['id'] not in used
+            and not u.get('fighting') and u.get('state') not in ('routing', 'shaken')]
+    if not arts:
+        return
+    hb = ctx['hb'] or ctx['wb']
+    if not hb:
+        return
+    EN = api.enemy or {}
+    ed = ctx['ed']
+    owns = ctx['owns']
+    spots = {}
+    for b in hb:
+        th = 1.0 + (1.0 if P[b].get('city') else 0.0)
+        for n in P[b].get('nbrs') or []:
+            if n in EN:
+                th += (EN[n].get('str') or 0) / 100.0
+        sp = None
+        for q in P[b].get('nbrs') or []:
+            if q in owns and ed.get(q) == 2 and (P.get(q) or {}).get('supplied', True):
+                sp = q
+                break
+        if sp is None:
+            sp = b
+        spots[sp] = spots.get(sp, 0.0) + th
+    tot = sum(spots.values()) or 1.0
+    cap = dict((s, max(1, int(len(arts) * w / tot + 0.99))) for s, w in spots.items())
+    asg = m.setdefault('aspot', {})
+    cnt = {}
+    pend = []
+    for u in arts:
+        s = asg.get(str(u['id']))
+        if s in cap and cnt.get(s, 0) < cap[s]:
+            cnt[s] = cnt.get(s, 0) + 1
+        else:
+            pend.append(u)
+    for u in pend:
+        opts = [s for s in cap if cnt.get(s, 0) < cap[s]] or list(cap)
+        s = min(opts, key=lambda q: _dist(P, u['prov'], q))
+        asg[str(u['id'])] = s
+        cnt[s] = cnt.get(s, 0) + 1
+    mv = {}
+    for u in arts:
+        k = str(u['id'])
+        s = asg[k]
+        if u['prov'] != s and (dest.get(k) != s or (not u.get('path') and t - dt.get(k, 0) > 24)):
+            mv.setdefault(s, []).append(u)
+    for s, us in mv.items():
+        api.cmd("move %s P%d" % (_ids(us), s))
+        for u in us:
+            dest[str(u['id'])] = s
+            dt[str(u['id'])] = t
+
+
+def _recruit(api, m, ctx):
+    P = api.provs
+    t = api.t
+    cr = set(api.can_raise or list((api.costs or {}).keys()))
+    uc = api.unit_costs or {}
+    land = ctx['land']
+    role = m['role']
+    cnt = {}
+    for u in land:
+        cnt[u['type']] = cnt.get(u['type'], 0) + 1
+    stock = dict(api.stock or {})
+    res = api.res
+    mp = api.mp
+    B = ctx['B']
+    nat = B.get('net_after_training')
+    upu = B.get('upkeep_per_unit') or {}
+    reserve = ctx['reserve'] + (m.get('save') or 0)
+    mpres = 8 + (0.25 * len(land) if ctx['contact'] else 0)
+    gneed = ctx.get('gneed', 0)
+    ngar = sum(1 for r in role.values() if r == 'gar')
+    nrec = cnt.get('rec', 0)
+    cities = [c for c in (api.cities or []) if (P.get(c) or {}).get('supplied', True)]
+    cd = api.city_dist or {}
+    if ctx['contact']:
+        safe = [c for c in cities if (cd.get(c) or 9) >= 2]
+        if safe and ctx['wb']:
+            wx = sum(_xy(P, i)[0] for i in ctx['wb']) / len(ctx['wb'])
+            wy = sum(_xy(P, i)[1] for i in ctx['wb']) / len(ctx['wb'])
+            safe.sort(key=lambda c: math.hypot(_xy(P, c)[0] - wx, _xy(P, c)[1] - wy))
+    else:
+        safe = list(cities)
+    if not safe:
+        safe = [api.capital]
+    safe = safe[:4]
+    war = ctx['contact'] or t >= 600
+    if war:
+        w = {'inf': 3.5, 'art': 2.2, 'grn': 1.2, 'mtn': 0.8, 'eng': 0.3}
+        rough = [i for i in ctx['own'] if P[i].get('terrain') in ('hill', 'mountain')]
+        if ctx['own'] and len(rough) > 0.35 * len(ctx['own']):
+            w['mtn'] = 3.0
+            w['inf'] = 1.8
+        for e in (api.enemy or {}).values():
+            s = str(e.get('types'))
+            if 'arm' in s or 'hvt' in s or 'mec' in s:
+                w['atg'] = 1.5
+                break
+    else:
+        w = {'inf': 3.0, 'cav': 1.2}
+        if t >= 240:
+            w['art'] = 0.6
+    if mp < 60 and res > reserve + 300:
+        w['art'] = w.get('art', 0) * 2 + 1.0
+    tot = float(sum(cnt.get(k, 0) for k in w) or 1)
+    ci = m.get('ci', 0)
+    skip = set()
+    n = 0
+    loops = 0
+    rich = res > 4 * reserve + 400
+    while n < 20 and loops < 36:
+        loops += 1
+        ty = None
+        if nrec < 3 and 'rec' in cr and t < 2500 and 'rec' not in skip:
+            ty = 'rec'
+        elif ngar < gneed and 'mil' in cr and 'mil' not in skip:
+            ty = 'mil'
+        else:
+            sw = sum(v for k, v in w.items() if k in cr) or 1.0
+            bd = -9.0
+            for k, v in w.items():
+                if k not in cr or k not in uc or k in skip:
+                    continue
+                c = uc[k]
+                if any(stock.get(g, 0) < (c.get(g) or 0) for g in ('steel', 'oil', 'rare')):
+                    continue
+                d = v / sw - cnt.get(k, 0) / tot
+                if d > bd:
+                    bd = d
+                    ty = k
+        if ty is None or ty not in uc:
+            break
+        if nat is not None and nat < 1.0 and ty not in ('rec', 'mil') and not rich:
+            break
+        c = uc[ty]
+        if res - (c.get('res') or 0) < reserve or mp - (c.get('mp') or 0) < mpres:
+            break
+        city = safe[ci % len(safe)]
+        ci += 1
+        r = api.cmd("recruit %s 1 P%d" % (ty, city))
+        if not _ok(r) and city != api.capital:
+            r = api.cmd("recruit %s 1 P%d" % (ty, api.capital))
+        if not _ok(r):
+            skip.add(ty)
+            continue
+        n += 1
+        res -= c.get('res') or 0
+        mp -= c.get('mp') or 0
+        if nat is not None:
+            nat -= upu.get(ty) or 0.1
+        for g in ('steel', 'oil', 'rare'):
+            stock[g] = stock.get(g, 0) - (c.get(g) or 0)
+        cnt[ty] = cnt.get(ty, 0) + 1
+        tot += 1
+        if ty == 'rec':
+            nrec += 1
+        if ty == 'mil':
+            ngar += 1
+            api.count('mil_raised')
+        rich = res > 4 * reserve + 400
+    m['ci'] = ci
+
+
+def _market(api, m, ctx):
+    mk = api.market or {}
+    if not mk or not api.met:
+        return
+    stock = api.stock or {}
+    res = api.res
+    spare = res - ctx['reserve'] - 150
+    for g, lo, n in (('coal', 16, 16), ('steel', 20, 20)):
+        q = mk.get(g) or {}
+        bp = q.get('buy_price') or q.get('price')
+        avail = q.get('stock')
+        if avail is not None and avail < n:
+            continue
+        if bp and stock.get(g, 0) < lo and bp * n < 0.2 * max(0, spare):
+            api.cmd("buy %s %d" % (g, n))
+            spare -= bp * n
+    for g in ('oil', 'rare', 'rubber', 'coal', 'steel'):
+        if stock.get(g, 0) > 400:
+            api.cmd("sell %s %d" % (g, 100))
+
+
+def _economy(api, m, ctx):
+    P = api.provs
+    t = api.t
+    m['save'] = 0
+    if t > 7000:
+        return
+    E = api.economy or {}
+    works = E.get('works') or []
+    cap = 2 + min(6, t // 300)
+    if len(works) >= cap:
+        return
+    days = (9216 - t) / 24.0
+    lim = min(80.0, 0.5 * days)
+    res = api.res
+    reserve = ctx['reserve']
+    stock = dict(api.stock or {})
+    busy = set(w[1] for w in works)
+    opts = []
+    listed = set()
+    for r in E.get('provs') or []:
+        pid = r.get('prov')
+        listed.add(pid)
+        if pid in busy:
+            continue
+        pp = P.get(pid) or {}
+        if pp.get('owner') != 'me' or not pp.get('supplied', True):
+            continue
+        if ctx['ed'].get(pid, 9) <= 1:
+            continue
+        d = r.get('dev') or 0
+        room = r.get('room') or 0
+        base = r.get('base') or pp.get('y') or 1
+        agg = r.get('agg') or 1.0
+        c = r.get('dev_cost')
+        if c and d + 1 <= room:
+            gain = (base * 0.3 + 0.8) * agg - 0.12 * (2 * d + 1)
+            cost = (c.get('res') or 0) + 3 * (c.get('coal') or 0)
+            if gain > 0:
+                opts.append((cost / gain, 'develop', pid, c))
+        ic = r.get('infra_cost')
+        if ic and (r.get('infra') or 0) < 3 and d >= 1 and d + 1 > room:
+            gain = (base * 0.3 + 0.8) * agg * 0.6 - 0.15
+            cost = (ic.get('res') or 0) + 3 * (ic.get('steel') or 0) + 50 * (d + 1)
+            if gain > 0:
+                opts.append((cost / gain, 'build', pid, ic))
+    for i in ctx['own']:
+        if i in listed or i in busy:
+            continue
+        pp = P[i]
+        if not pp.get('supplied', True) or ctx['ed'].get(i, 9) <= 1:
+            continue
+        base = pp.get('y') or 0
+        gain = base * 0.3 + 0.8 - 0.12
+        if gain > 0:
+            opts.append(((50 + 24) / gain, 'develop', i, {'res': 50, 'coal': 8}))
+    opts.sort(key=lambda o: o[0])
+    nw = len(works)
+    for pb, verb, pid, c in opts:
+        if nw >= cap or pb > lim:
+            break
+        cr = c.get('res') or 0
+        if any(stock.get(g, 0) < (v or 0) for g, v in c.items() if g != 'res'):
+            continue
+        if res - cr < reserve:
+            if pb < 40 and not m['save']:
+                m['save'] = cr
+            continue
+        if _ok(api.cmd("%s P%d" % (verb, pid))):
+            nw += 1
+            res -= cr
+            for g, v in c.items():
+                if g != 'res':
+                    stock[g] = stock.get(g, 0) - (v or 0)
+    try:
+        _market(api, m, ctx)
+    except Exception:
+        api.count('err_market')
+
+
+def _research(api, m, ctx):
+    R = api.research or []
+    if len(R) >= 2:
+        return
+    busy = set(x[0] for x in R)
+    T = api.tech or {}
+    stock = api.stock or {}
+    n = len(R)
+    for line in PRI:
+        tc = T.get(line)
+        if not tc or tc.get('status') != 'open' or line in busy:
+            continue
+        c = tc.get('cost') or {}
+        if api.res - (c.get('res') or 0) < ctx['reserve'] + 30:
+            continue
+        if any(stock.get(k, 0) < v for k, v in c.items() if k != 'res'):
+            continue
+        if _ok(api.cmd("research " + line)):
+            n += 1
+            if n >= 2:
+                break
+
+
+def _diplo(api, m, ctx):
+    t = api.t
+    for o in api.offers_in or []:
+        if o.get('kind') in ('pact', 'alliance'):
+            if _ok(api.cmd("accept %s" % o.get('id'))):
+                api.count('pact_accept')
+    pk = api.pacts or {}
+    po = m.setdefault('poff', {})
+    out = set(o.get('to') for o in (api.offers_out or []) if o.get('kind') in ('pact', 'alliance'))
+    for f in api.met or []:
+        if f == api.me:
+            continue
+        if f in pk:
+            e = pk[f].get('ends')
+            if e is None or e - t > 96:
+                continue
+        if f in out or t - po.get(f, -9999) < 96:
+            continue
+        api.cmd("offer %s pact" % f)
+        po[f] = t
+        api.count('pact_offer')
+        if not m.get('said'):
+            api.cmd("say %s We offer a lasting pact: a quiet border, both of us grow. Accept it and we will keep it." % f)
+            m['said'] = True
+
+
+def _depots(api, m, ctx):
+    P = api.provs
+    D = api.depots or {}
+    if not D or len(D) >= 4 or api.res < ctx['reserve'] + 200:
+        return
+    if any((d.get('opens_in') or 0) > 0 for d in D.values()):
+        return
+    F = ctx['wb'] or list(api.border or {})
+    if not F:
+        return
+    over = any((d.get('load') or 0) > (d.get('capacity') or 1e9) for d in D.values())
+    far = [f for f in F if min(_dist(P, f, d) for d in D) > 30]
+    if len(far) < max(2, len(F) // 3) and not over:
+        return
+    base = far or F
+    cx = sum(_xy(P, i)[0] for i in base) / len(base)
+    cy = sum(_xy(P, i)[1] for i in base) / len(base)
+    cands = [i for i in ctx['own'] if i not in D and P[i].get('supplied', True)
+             and ctx['ed'].get(i, 9) >= 2]
+    if not cands:
+        return
+    best = min(cands, key=lambda i: math.hypot(_xy(P, i)[0] - cx, _xy(P, i)[1] - cy)
+               - (8 if P[i].get('city') else 0))
+    if min(_dist(P, best, d) for d in D) < 15:
+        return
+    if _ok(api.cmd("depot P%d" % best)):
+        api.count('depot_opened')
+
+
+def _refit(api, m, ctx):
+    if api.res < ctx['reserve'] + 200:
+        return
+    used = set()
+    for op in m['ops']:
+        used.update(op['u'])
+    rc = api.refit_cost or {}
+    stock = dict(api.stock or {})
+    old = [u for u in ctx['land'] if u.get('old') and u.get('can_refit') and u['id'] not in used
+           and not u.get('fighting') and (u.get('plan') in (None, -1))]
+    budget = api.res - ctx['reserve'] - 150
+    pick = []
+    for u in old:
+        cc = rc.get(u['type']) or {}
+        c = cc.get('res') or 10
+        if c > budget:
+            break
+        if any(stock.get(g, 0) < (cc.get(g) or 0) for g in ('steel', 'oil', 'rare')):
+            continue
+        budget -= c
+        for g in ('steel', 'oil', 'rare'):
+            stock[g] = stock.get(g, 0) - (cc.get(g) or 0)
+        pick.append(u)
+        if len(pick) >= 12:
+            break
+    if pick:
+        api.cmd("refit " + _ids(pick))
+
+
+def _misc(api, m, ctx):
+    t = api.t
+    role = m['role']
+    own_n = len(ctx['own'])
+    m['peak'] = max(m.get('peak', 0), own_n)
+    conv = 0
+    fid = None
+    for u in ctx['land']:
+        k = str(u['id'])
+        r = role.get(k)
+        if r == 'front' and fid is None:
+            fid = u['id']
+        if r == 'explore' and not u.get('explore'):
+            role[k] = 'scout'
+        elif r == 'expand' and not u.get('expand'):
+            if ctx['nfront'] < ctx['need']:
+                role[k] = 'front'
+                ctx['nfront'] += 1
+                if not u.get('front'):
+                    api.cmd("front %d" % u['id'])
+            else:
+                role[k] = 'strike'
+        elif r == 'expand' and ctx['contact'] and ctx['nfront'] < ctx['need'] and conv < 8:
+            role[k] = 'front'
+            ctx['nfront'] += 1
+            conv += 1
+            api.cmd("front %d" % u['id'])
+        elif r == 'gar' and not u.get('garrison') and not u.get('path'):
+            api.cmd("garrison %d" % u['id'])
+    if fid is not None and not m.get('maxset'):
+        if _ok(api.cmd("front %d max6" % fid)):
+            m['maxset'] = True
+    if ctx['contact'] and ctx['nfront'] > 1.6 * ctx['need'] + 2:
+        fr = [u for u in ctx['land'] if role.get(str(u['id'])) == 'front' and u['str'] > 80
+              and not u.get('fighting') and u['type'] not in NOFIGHT]
+        fr.sort(key=lambda u: -u['str'])
+        for u in fr[:6]:
+            role[str(u['id'])] = 'strike'
+    ngar = sum(1 for r in role.values() if r == 'gar')
+    if ngar < ctx.get('gneed', 0):
+        used = set()
+        for op in m['ops']:
+            used.update(op['u'])
+        st = [u for u in ctx['land'] if role.get(str(u['id'])) == 'strike'
+              and u['id'] not in used and not u.get('fighting')
+              and u['type'] not in NOFIGHT]
+        for u in st[:min(6, ctx['gneed'] - ngar)]:
+            role[str(u['id'])] = 'gar'
+            api.cmd("garrison %d" % u['id'])
+            api.count('to_garrison')
+    if t > 500 and own_n < 0.8 * m['peak'] and not m.get('called') \
+            and (api.calls_left or 0) > 0:
+        lo = api.losses or {}
+        bc = lo.get('by_cause') or {}
+        if api.call_home("Land fell from %d to %d provinces at t%d; losses by cause %s; gneed %d."
+                         % (m['peak'], own_n, t, str(bc)[:150], ctx.get('gneed', 0))):
+            m['called'] = True
+
+
+def tick(api):
+    m = api.mem
+    if 'role' not in m:
+        m['role'] = {}
+        m['dest'] = {}
+        m['dt'] = {}
+        m['bad'] = {}
+        m['ops'] = []
+        m['peak'] = 0
+        m['save'] = 0
+    m.setdefault('ops', [])
+    t = api.t
+    try:
+        ctx = _ctx(api, m)
+    except Exception:
+        api.count('err_ctx')
+        return
+    plan = ((_assign, 1, 0), (_ops, 2, 0), (_recruit, 2, 1), (_economy, 6, 2),
+            (_research, 12, 3), (_arty, 6, 4), (_diplo, 6, 5), (_depots, 48, 5),
+            (_refit, 48, 7), (_misc, 24, 9))
+    for fn, every, off in plan:
+        if t % every == off % every:
+            try:
+                fn(api, m, ctx)
+            except Exception:
+                api.count('err_' + fn.__name__)
+
+```
+Write your file for the next wars (you may keep, change or replace it).

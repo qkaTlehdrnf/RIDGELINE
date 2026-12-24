@@ -1,0 +1,3 @@
+The front has been quiet for days: no assaults either way, 142 provinces against 110, and more than twice their units, with art and infantry stacked on the border. The quiet is the pact with sable. My file attacks only provinces whose owner has no pact with me, so while the pact runs it builds up and waits. That is by design. I said I would honour the pact to its end, and I will not break my word for a better score. When the pact ends, the file will at once treat their border as hostile, declare war and open up to 20 operations from a strong position with a large artillery park. The economy, research, depots and refits are all running well and we have plenty of resources. Changing code that works this late only adds risk. No orders are needed now.
+
+KEEP

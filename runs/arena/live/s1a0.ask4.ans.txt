@@ -1,0 +1,9 @@
+We are outnumbered more than 4 to 1 in units and 3 to 1 in land. None of our 8 assaults took ground. Several small detachments are now attacking enemy stacks 20 to 100 times their strength in fort-3 provinces (P37, P103, P124, P171, P172). That only burns units we cannot replace. I am pulling every one of them back to the province they came from, so they add to the defence of P83, P17, P196 and P197. Those provinces have forts and are where the enemy is actually pressing. The economy, research, fort and recruitment logic in the file is sound, and with no way to test a rewrite, replacing it now is riskier than keeping it. The file keeps offering pacts every 96 hours. Priority: trade space slowly, hold the fortified lines, keep our forces whole.
+
+```orders
+move 3290,3953 P83
+move 4345,4357 P17
+move 4348,4368 P196
+move 4333 P197
+```
+KEEP

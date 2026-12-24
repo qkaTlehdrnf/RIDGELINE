@@ -1,0 +1,27 @@
+Won 1, lost 3, undecided 0 of 4 wars.
+war seed 1 seat 0: LOST after 3717 hours. provinces you/them 0/228, units 0/2775, units destroyed by you 125, by them 1739.
+  your attacks on provinces: 267 (took 2; you lost strength 164588, they lost 69428), of them ordered in 65 (took 2, from several sides 42, prepared 3); their attacks on you: 268 (took 22; they lost strength 39160, you lost 199016)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 43/37, 53/79, 0; 480: 85/140, 287/452, 3; 936: 94/140, 565/993, 13; 1392: 88/147, 668/1246, 17; 1848: 86/149, 715/1464, 17; 2304: 77/158, 799/1982, 17; 2760: 62/173, 872/2494, 15; 3216: 46/189, 702/2777, 10; 3672: 14/221, 393/2775, 4; 3696: 13/222, 344/2775, 4
+  troop orders per day 68.0 (most in one day 524); fights at once max 24, mean 12.8; your file took 3.8 ms per call
+  provinces you lost, by cause: assault to sable 86
+  refused orders: develop: need N res (have N) x35; research: need N coal (have N) x3; research: need N steel (have N) x2; build: need N res (have N) x1
+  your tallies (api.count): abort=2, captured=4, depot_opened=7, gave_up=5, launch=6, new_target=13, pact_accept=1, pact_offer=37
+war seed 1 seat 1: WON after 9216 hours. provinces you/them 129/106, units 11994/1981, units destroyed by you 74, by them 28.
+  your attacks on provinces: 45 (took 6; you lost strength 13345, they lost 46271), of them ordered in 10 (took 2, from several sides 8, prepared 7); their attacks on you: 56 (took 0; they lost strength 21003, you lost 27653)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 32/45, 79/63, 0; 1176: 125/110, 1132/712, 15; 2328: 129/106, 2366/1019, 0; 3480: 129/106, 3956/1916, 0; 4632: 129/106, 5581/1981, 0; 5784: 129/106, 7182/1981, 0; 6936: 129/106, 8778/1981, 0; 8088: 129/106, 10435/1981, 0; 9216: 129/106, 11994/1981, 0
+  troop orders per day 23.7 (most in one day 75); fights at once max 23, mean 1.8; your file took 15.0 ms per call
+  refused orders: refit: need N steel (have N) x20; research: need N steel (have N) x11; research: need N res (have N) x2
+  your tallies (api.count): abort=7, captured=10, depot_opened=3, gave_up=3, launch=18, new_target=23, pact_accept=1, pact_offer=15
+war seed 2 seat 0: LOST after 6497 hours. provinces you/them 0/235, units 0/4010, units destroyed by you 586, by them 4674.
+  your attacks on provinces: 519 (took 10; you lost strength 139025, they lost 216188), of them ordered in 46 (took 4, from several sides 30, prepared 4); their attacks on you: 813 (took 31; they lost strength 46621, you lost 607404)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 37/46, 59/75, 0; 816: 128/124, 770/580, 17; 1608: 130/122, 1465/1124, 18; 2400: 130/122, 2000/1470, 22; 3192: 130/122, 2138/1504, 20; 3984: 130/122, 2093/1701, 23; 4776: 130/122, 2035/2416, 22; 5568: 119/133, 1468/2570, 21; 6360: 46/206, 1027/3730, 21; 6480: 30/222, 830/3984, 6
+  troop orders per day 78.4 (most in one day 873); fights at once max 32, mean 19.3; your file took 7.5 ms per call
+  provinces you lost, by cause: assault to sable 104
+  your tallies (api.count): abort=6, captured=11, depot_opened=4, gave_up=4, launch=16, new_target=30, pact_offer=66
+war seed 2 seat 1: LOST after 7086 hours. provinces you/them 0/245, units 0/5913, units destroyed by you 819, by them 4736.
+  your attacks on provinces: 607 (took 7; you lost strength 283351, they lost 223249), of them ordered in 32 (took 1, from several sides 26, prepared 4); their attacks on you: 849 (took 19; they lost strength 46750, you lost 574826)
+  over time (hour: your provinces/theirs, your units/theirs, fights you were in): 24: 43/41, 67/65, 0; 888: 119/131, 727/621, 17; 1752: 120/132, 1353/1244, 21; 2616: 120/132, 1709/1889, 22; 3480: 120/132, 1878/2264, 25; 4344: 120/132, 1932/2430, 26; 5208: 120/132, 2003/2438, 28; 6072: 104/148, 2053/3710, 24; 6936: 26/226, 1324/5905, 17; 7080: 17/235, 1205/5913, 3
+  troop orders per day 83.8 (most in one day 1156); fights at once max 32, mean 20.2; your file took 6.2 ms per call
+  provinces you lost, by cause: assault to aurum 106
+  refused orders: develop: need N res (have N) x35; build: need N res (have N) x1
+  your tallies (api.count): abort=7, captured=7, depot_opened=5, gave_up=6, launch=14, new_target=23, pact_accept=1, pact_offer=72

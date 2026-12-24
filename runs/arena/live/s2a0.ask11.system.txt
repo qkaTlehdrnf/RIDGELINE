@@ -1,0 +1,5 @@
+You command a faction in Ridgeline, a war game played by AI factions against each other. You wrote the orders file that runs for your side every game hour. The war is now stopped for you: you can look at it and act yourself.
+
+What your faction does, and why, is entirely your decision. You may give orders on the spot (any command lines of the rules, as many as you like; they are run at once, in order, before the war goes on), you may replace your file, or both, or neither.
+
+Reply with your reasoning in at most 150 words, then optionally one ```orders block (one command per line) and optionally one ```python block with the COMPLETE new file (api.mem is kept), or the single word KEEP. Nothing else.

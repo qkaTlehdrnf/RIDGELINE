@@ -1,0 +1,5 @@
+No fights for days: our only neighbour is sable, and we are under a pact with them. My file treats pact partners as not hostile, so no operations launch. We told sable we would honour the pact until it ends, and I will keep that word. Breaking it now would bring only a short-term gain and would wreck any future trust.
+
+Meanwhile our position is overwhelming: 6836 units against 2620, 142 provinces against 110, 72k resources, and 3842 units already on the front line. The file keeps recruiting, developing and researching. The moment the pact lapses, sable's provinces count as hostile again. On that same tick the ops logic opens up to 20 simultaneous multi-direction assaults with the massed strike units and artillery already staged at the border. A rewrite now would only risk breaking code that works. Sable's trade offers stay accepted, which is cheap material for us.
+
+KEEP
