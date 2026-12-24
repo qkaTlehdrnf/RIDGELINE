@@ -33,6 +33,7 @@ class Unit:
 
 
 class Player:
+    levied = 0.0; bill = 0.0; hop = None; levy_cap = None; inc_f = 1.0; debt_limit = 0.0; levy = None; supply_day = 0.0; _bill_acc = 0.0      # v34 defaults (also for players saved before v34)
     @property
     def capital(self): return self._cap
 
@@ -67,7 +68,7 @@ class Player:
         self.mult = dict(res=1.0, steel=1.0, oil=1.0, rare=1.0, mp=1.0, flow=1.0, heal=1.0, plan=1.0, rest=1.0); self.mor0 = 0.0
         self._depth = {}; self._size = {}                   # HIDDEN: how far each line goes for this faction, and what each level is worth
         self.known_link = {}; self.works = []; self.maint = 0.0; self.known_dev = {}   # [kind, prov, hours left] being built; res a day spent on keeping up cities and roads; {prov: (dev, infra)} last seen
-        self.spent = dict(units=0.0, research=0.0, works=0.0, refit=0.0, depots=0.0, missiles=0.0, upkeep=0.0); self.earned = 0.0    # res paid out so far, by purpose; res taken in so far
+        self.spent = dict(units=0.0, research=0.0, works=0.0, refit=0.0, depots=0.0, missiles=0.0, upkeep=0.0, supply=0.0); self.earned = 0.0    # res paid out so far, by purpose; res taken in so far
         self.fxp = {}                                # formation experience per group name (0-100): units that fight together
 
 
@@ -492,7 +493,7 @@ class Game:
         """Supplies arriving per hour: slower the further the province is from its nearest depot, and less when that depot serves more than it can handle."""
         h = self.hops[pid].get(prov)
         if h is None: return 0.0
-        return D.STOCK_FLOW * self.players[pid].mult["flow"] / (1.0 + self.stock_hop * h) * self.throttle[pid].get(self.hub[pid].get(prov), 1.0) * (0.5 if self.provs[prov].biome else 1.0) * (D.COLD_FLOW if prov in self.cold else 1.0)
+        return D.STOCK_FLOW * self.players[pid].mult["flow"] / (1.0 + self.hop_of(pid) * h) * self.throttle[pid].get(self.hub[pid].get(prov), 1.0) * (0.5 if self.provs[prov].biome else 1.0) * (D.COLD_FLOW if prov in self.cold else 1.0)
 
     def holds(self, pid, prov, use=None):
         """Units the inflow of a province feeds for good at a given burn (default: standing in contact). Above this the stock runs down."""
@@ -883,7 +884,7 @@ class Game:
         if u is None or u.owner != pid: return "no such unit"
         if u.fighting or u.rout: return "%s#%d is in combat" % (u.type, u.id)
         back = D.DISBAND_MP * u.st["mp"] * max(0.0, min(1.0, u.str / 100.0))
-        self._die(u, None, quiet=True); p.mp += back; p.disbanded = getattr(p, "disbanded", 0) + 1
+        p.levied -= max(0.0, u.str); self._die(u, None, quiet=True); p.mp += back; p.disbanded = getattr(p, "disbanded", 0) + 1
         return None
 
     def refit_block(self, pid, u):
@@ -931,11 +932,13 @@ class Game:
         if st["dom"] == 1 and not pr.coast: return "P%d is not on the sea (ships are built in coastal cities)" % prov
         if p.res < st["cost"]: return "need %d res (have %d)" % (st["cost"], p.res)
         if p.mp < st["mp"]: return "need %d manpower (have %d)" % (st["mp"], p.mp)
+        if p.levy_cap is not None and (p.n_units + len(p.queue) + 1) * 100.0 > p.levy_cap * p.pop * 1000.0:
+            return "service policy '%s' lets %.1f%% of your people bear arms: %d units for %d thousand people, and you have %d (with those in training)" % (p.policy["service"], p.levy_cap * 100.0, int(p.levy_cap * p.pop * 10.0), p.pop, p.n_units + len(p.queue))
         b = p.bank
         for k in ("steel", "oil", "rare"):
             if b[k] < st[k]: return "need %d %s (have %d)" % (st[k], k, b[k])
         for k in ("steel", "oil", "rare"): b[k] -= st[k]
-        p.res -= st["cost"]; p.spent["units"] += st["cost"]; p.mp -= st["mp"]; p.queue.append([code, prov, st["time"]])
+        p.res -= st["cost"]; p.spent["units"] += st["cost"]; p.mp -= st["mp"]; p.levied += 100.0; p.queue.append([code, prov, st["time"]])
         return None
 
     # ---------------------------------------------------------------- tick
@@ -991,6 +994,16 @@ class Game:
             a = self.agg[i] = 1.0 + D.AGG * math.log(1.0 + self.market(i))
             self.prod[i] = (pr.y * (1.0 + D.DEV_Y * d) + D.DEV_FLAT * d) * a * sy; self.prod_mp[i] = pr.mp * (1.0 + D.DEV_MP * d) * sm
 
+    def hop_of(self, pid):
+        """Share of supply lost per step from the depot for this faction (v34: by its age, D.STOCK_HOP_AGE)."""
+        h = self.players[pid].hop
+        return self.stock_hop if h is None else h
+
+    def debt_limit(self, p):
+        """How far below zero this treasury may go (v34): D.DEBT_YEARS years of its income."""
+        if not D.DEBT_YEARS or not self.ages: return 0.0
+        return D.DEBT_YEARS * max(0.0, p.income) / max(1e-9, 24.0 * A.CAL_YEARS / A.CAL_HOURS * A.pace(self.tick))
+
     def _econ_day(self):
         """Once a day: cities grow where the market is good and there is room, upkeep is charged, and what cannot be kept up decays."""
         dev = self.dev; infra = self.infra; fought = set(self.battles); fort = self.fort; pos = self.pos; own = self.owner; lk = self.lk; KL = (0.0, D.ROAD_KEEP * 0.5, D.RAIL_KEEP * 0.5)
@@ -1001,7 +1014,11 @@ class Game:
         for p in self.players:
             if not p.alive: p.maint = 0.0; continue
             itop = self.dev_top(p.id, "infra")
-            m = getattr(p, "health_cost", 0.0); broke = p.res <= 0.0 and p.income < p.upkeep + p.maint; dgm = SOC.mult(p, "dev_grow") if self.ages else 1.0; dtop = self.dev_top(p.id)
+            if self.ages and D.STOCK_HOP_AGE:
+                h_ = D.STOCK_HOP_AGE[min(A.era_of(p), len(D.STOCK_HOP_AGE) - 1)] / self.map.scale
+                if p.hop != h_: p.hop = h_; self.sdirty[p.id] = True
+            p.debt_limit = lim_ = self.debt_limit(p); p.supply_day = p._bill_acc; p._bill_acc = 0.0
+            m = getattr(p, "health_cost", 0.0); broke = p.res <= -lim_ and p.income < p.upkeep + p.maint; dgm = SOC.mult(p, "dev_grow") if self.ages else 1.0; dtop = self.dev_top(p.id)
             for i in self.owned[p.id]:
                 if lk[i]:
                     for l_ in lk[i].values(): m += KL[l_]            # each end pays half of a stretch's upkeep
@@ -1130,8 +1147,12 @@ class Game:
             elif st["rate"] > 0.0:                                 # sea trade: the coast that looks on open water earns more (see _sea_trade)
                 so = st["open"]; st["income"] = ti = sum(prod[i] for i in so if i in p.supplied) * m["res"] * st["rate"]; p.income += ti
             else: st["income"] = 0.0
-            p.res = max(0.0, p.res + (p.income - p.upkeep - p.maint) / 24.0); p.mp += p.mp_income / 24.0
-            p.earned += p.income / 24.0; p.spent["upkeep"] += (p.upkeep + p.maint) / 24.0
+            lim_ = p.debt_limit
+            if p.inc_f != 1.0: p.income *= p.inc_f                 # v34: the men under arms are missing from the fields and workshops
+            if p.res < 0.0 and lim_ > 0.0: p.income *= 1.0 - D.DEBT_INFL * min(1.0, -p.res / lim_)      # v34: debt is paid with bad money
+            bill = p.bill; p.bill = 0.0; p._bill_acc += bill
+            p.res = max(-lim_, p.res + (p.income - p.upkeep - p.maint) / 24.0 - bill); p.mp += p.mp_income / 24.0
+            p.earned += p.income / 24.0; p.spent["upkeep"] += (p.upkeep + p.maint) / 24.0; p.spent["supply"] = p.spent.get("supply", 0.0) + bill
             for w in list(p.works):
                 w[2] -= 1
                 if w[2] <= 0:
@@ -1175,7 +1196,7 @@ class Game:
         Units that are doing something are served every hour; the calm rest one slice per hour, for SLICES hours at once."""
         stock = self.stock; provs = self.provs; hop = self.stock_hop; cold = self.cold; cf = D.COLD_FLOW
         for p in self.players:
-            fl = D.STOCK_FLOW * p.mult["flow"]; th = self.throttle[p.id]; hb = self.hub[p.id]
+            fl = D.STOCK_FLOW * p.mult["flow"]; th = self.throttle[p.id]; hb = self.hub[p.id]; hop = p.hop if p.hop is not None else self.stock_hop
             for i, h in self.hops[p.id].items():
                 pr = provs[i]; cap = D.STOCK_CAP_CITY if pr.city else D.STOCK_CAP
                 if stock[i] < cap: stock[i] = min(cap, stock[i] + fl / (1.0 + hop * h) * (0.5 if pr.biome else 1.0) * th.get(hb.get(i), 1.0) * (cf if i in cold else 1.0))
@@ -1203,7 +1224,7 @@ class Game:
         elif u.contact: use = D.USE_CONTACT; dr = D.RDY_CONTACT
         else: use = D.USE_IDLE; dr = D.RDY_REST
         use *= k; d = self.depot(u)
-        if d >= 0 and stock[d] >= use: stock[d] -= use; u.dry = False
+        if d >= 0 and stock[d] >= use: stock[d] -= use; u.dry = False; p.bill += use * D.SUPPLY_RES
         else: u.dry = True; dr = min(dr, 0.0) - 0.3
         if p.nofuel and dr > 0 and u.st["fuel"]: dr = 0.0
         u.rdy = max(0.0, min(100.0, u.rdy + dr * k))
@@ -1232,11 +1253,11 @@ class Game:
         if home and calm and u.str < 100:
             gain = min(100.0 - u.str, D.REINFORCE * k * p.mult["heal"]); need = gain * u.st["mp"] / 100.0      # replacements come out of the manpower pool
             if p.mp >= need:
-                p.mp -= need
+                p.mp -= need; p.levied += gain
                 u.xp = (u.xp * u.str + D.XP_REPL * gain) / (u.str + gain)                  # ... and arrive green: they dilute the unit's experience
                 u.str += gain
         elif not near:
-            u.str -= D.ATTRITION * k; u.mor -= D.MOR_CUT * k
+            u.str -= D.ATTRITION * k; u.mor -= D.MOR_CUT * k * (D.MOR_CUT_HELD if D.WW and self.owner[pr] == u.owner and (self.provs[pr].city or self.fort[pr] >= 1.0) else 1.0)
             if was: self.event(u.owner, "nosupply", "%s#%d at P%d is out of supply" % (u.type, u.id, pr))
             if u.str <= 0 or u.mor <= 0:
                 if u.str > 0: self.event(u.owner, "surrender", "%s#%d at P%d, cut off, laid down its arms" % (u.type, u.id, pr))
@@ -1270,7 +1291,7 @@ class Game:
                 u.mor = min(100.0, u.mor + D.MOR_REST * k)
                 if u.str < 100 and u.supplied:
                     gain = min(100.0 - u.str, D.REINFORCE * k * p.mult["heal"]); need = gain * u.st["mp"] / 100.0
-                    if p.mp >= need: p.mp -= need; u.str += gain
+                    if p.mp >= need: p.mp -= need; u.str += gain; p.levied += gain
                 return
             u.rdy = max(0.0, u.rdy - D.AIR_BURN * k)
             if u.rdy <= 0.0:
@@ -1310,7 +1331,7 @@ class Game:
             u.mor = min(100.0, u.mor + D.MOR_REST * k)
             if u.str < 100:
                 gain = min(100.0 - u.str, D.REINFORCE * k * p.mult["heal"]); need = gain * u.st["mp"] / 100.0
-                if p.mp >= need: p.mp -= need; u.str += gain
+                if p.mp >= need: p.mp -= need; u.str += gain; p.levied += gain
         elif not near:
             u.str -= D.ATTRITION * 0.5 * k; u.mor -= D.MOR_CUT * k
             if was: self.event(u.owner, "nosupply", "%s#%d in P%d is beyond the reach of your supply ships" % (u.type, u.id, pr))
@@ -1800,7 +1821,8 @@ class Game:
                     if nd < dist.get(b, 1e18): dist[b] = nd; heapq.heappush(q, (nd, b, h))
             hub = {b: hub[b] for b in hp}
             self.hops[p.id] = hp; self.hub[p.id] = hub; ld = {}
-            for b, h in hp.items(): ld[hub[b]] = ld.get(hub[b], 0.0) + (0.5 if self.provs[b].biome else 1.0) / (1.0 + self.stock_hop * h)
+            sh = self.hop_of(p.id)
+            for b, h in hp.items(): ld[hub[b]] = ld.get(hub[b], 0.0) + (0.5 if self.provs[b].biome else 1.0) / (1.0 + sh * h)
             self.load[p.id] = ld                                 # a depot can only push so much: beyond its capacity everything it serves gets proportionally less
             self.throttle[p.id] = {d: min(1.0, (D.HUB_LOAD_CITY if self.provs[d].city else D.HUB_LOAD) * (1.0 + D.INFRA_HUB * self.infra[d]) / max(1e-9, v)) for d, v in ld.items()}
             p._links = link
