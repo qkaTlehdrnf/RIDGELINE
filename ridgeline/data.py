@@ -145,7 +145,7 @@ STOCK_CAP = 660; STOCK_CAP_CITY = 1320      # supplies a province can hold
 STOCK_FLOW = 10.0; STOCK_HOP = 0.2          # hourly inflow = FLOW / (1 + HOP * provinces from the capital)
 USE_IDLE = 0.02; USE_CONTACT = 0.04; USE_DEFEND = 0.20; USE_ASSAULT = 0.50     # supplies a unit burns per hour
 DRY_MULT = 0.5                             # attack power when the province's stock is empty
-RDY_REST = 1.0; RDY_CONTACT = 0.8; RDY_MOVE = -0.5; RDY_ASSAULT = -1.5; RDY_DEFEND = -0.6   # readiness change per hour
+RDY_REST = 1.0; RDY_CONTACT = 0.8; RDY_MOVE = -0.5; RDY_ASSAULT = (-3.5 if __import__('os').environ.get('RL_WW', '1') == '1' else -1.5); RDY_DEFEND = -0.6   # readiness change per hour
 RDY_ATK = 0.6; RDY_DFN = 0.3               # attack = x(1-RDY_ATK + RDY_ATK*rdy/100); defence likewise with RDY_DFN
 RDY_NEW = 50                               # readiness of a freshly raised unit
 PLAN_RATE = 1.0; PLAN_MAX = 50; PLAN_MAX_EXACT = 75; PLAN_DECAY = 1.0   # prepared attack: +% per hour waiting, cap, cap with exact intel, loss per hour attacking
@@ -218,7 +218,7 @@ MOR_BREAK = 15; MOR_SHAKEN = 35         # below BREAK the unit runs even if it s
 MOR_RALLY = 25                          # a routed unit that reaches the rear pulls itself together to at least this
 MOR_SURRENDER = 8                       # surrounded, unsupplied and below this: it surrenders
 MOR_REST = 0.5; MOR_CONTACT = 0.1       # recovered per hour resting / in contact but not under fire
-MOR_CUT = 0.4; MOR_DRY = 0.2            # lost per hour cut off from supply / with the depot empty
+MOR_CUT = (1.2 if __import__('os').environ.get('RL_WW', '1') == '1' else 0.4); MOR_DRY = 0.2            # lost per hour cut off from supply / with the depot empty
 MOR_KILL = 4.0; MOR_WIN = 5.0           # destroying an enemy unit; taking a province from an enemy
 MOR_ATK = 0.25                          # fire power x(0.75 + 0.25*morale/100)
 # suppression 0-100: incoming fire pins a unit down
@@ -547,6 +547,35 @@ RULED = __import__('os').environ.get('RL_RULED', '1') == '1'; RISE_MAX = 150; RI
 # age of nations a province taken from its own people in their homeland starts with this much unrest and not 0: a nation put down is not a nation reconciled
 # (Poland rose in 1794, 1830 and 1863; Ireland from 1798 to 1921; Davies 1981, "God's Playground"; Hobsbawm 1990).
 RISE_SEATS = 4; RETAKE_UNREST = 0.6
+# ---- v34 (2026-12-24): the two world wars held against the game (research/ww_vs_ridgeline.md, with research/ww1_history.md and ww2_history.md) ----
+# Five things in the gen 24 war were far from the wars of 1914-18 and 1939-45, and each is changed here on the figures of those wars.
+# (1) THE NATION IN ARMS (D.LEVY). The world's armies stood at 17 to 19 million men from 1850 to 2000 while its people went from 1.2 to 4.6 thousand
+# million, because manpower followed (people)^0.3 against the world's mean. From the age of nations (wherever NATION_POP24 is set) a province gives
+# manpower nearly in proportion to its people ((people / LEVY_REF thousand) ^ LEVY_EXP), the share of the people under arms is capped by the service
+# policy (LEVY_CAP: Germany had 12.6% of its people in uniform at the peak of 1944, Britain 10.7%, the USA about 8%; peacetime armies about 1%:
+# Harrison 1998, The Economics of World War II; Ferguson 1998, The Pity of War), every man under arms above LEVY_FREE is missing from the fields and
+# workshops (income x (1 - LEVY_OUT x that share)), and in every age the men who are raised leave the people and only those sent home come back
+# (France lost 3.4% of its people dead in 1914-18, Germany 3.0%). The service policy can be changed every LEVY_LOCK years and works within LEVY_PHASE.
+# (2) WAR COSTS MONEY (D.SUPPLY_RES, D.DEBT_YEARS). Supplies flowed for nothing, so a realm at war grew richer. Now every point of supplies a unit
+# burns is paid for: an hour of assault costs 25 times an hour of rest, as the burn rates already said. Government spending was 8-10% of output in
+# peace and 45-64% in 1915-18, 40-75% in 1942-44 (Broadberry & Harrison 2005, The Economics of World War I; Harrison 1998). It was paid by debt and
+# inflation more than by taxes (British debt went from 25% to 135% of output in 1914-19): the treasury may fall below zero as far as DEBT_YEARS
+# years of income, nothing new can be bought while it is below zero, and income shrinks by up to DEBT_INFL as the debt nears that limit.
+# (3) SUPPLY BY CART AND BY LORRY (D.STOCK_HOP_AGE, per province of the world map, about 190 km). On the world map a step lost 1/(1 + 0.05 x steps) in every age: 87% arrived 570 km out. Horse-drawn supply
+# failed 100-150 km from the railhead (the German right wing on the Marne, 1914: van Creveld 1977, Supplying War), lorries 300-600 km out
+# (Barbarossa 1941, the pursuit across France 1944). Roads and railways shorten the steps as before, so the railhead is where an offensive ends.
+# (4) AN OFFENSIVE RUNS OUT (RDY_ASSAULT). At -1.5 an hour an attack could go on for 83 days of the 20th century; the German spring offensives of
+# 1918 ran one to two weeks each, the fast advances of 1939-44 two to four weeks (Zabecki 2006, The German 1918 Offensives; Glantz & House 1995).
+# (5) THE POCKET (MOR_CUT, MOR_CUT_HELD). Cut-off troops held out about six months; Kiev 1941 fell 10 days after the ring closed, the Ruhr in 18,
+# Stalingrad with an air bridge in 72, the fortress of Przemysl with its stores in 133 (Glantz & House 1995; Stone 1975, The Eastern Front).
+WW = __import__('os').environ.get('RL_WW', '1') == '1'
+LEVY = WW; LEVY_EXP = 0.9; LEVY_REF = 250.0; LEVY_CAP = dict(light=0.01, standard=0.02, mass=0.06, total=0.13); LEVY_FREE = 0.01; LEVY_OUT = 1.5
+LEVY_LOCK = 3; LEVY_PHASE = 1                                # years before the service policy can change again / over which it takes effect, in the age of nations
+SUPPLY_RES = 0.08 if WW else 0.0                             # res for each point of supplies a unit burns
+DEBT_YEARS = 1.5 if WW else 0.0; DEBT_INFL = 0.3             # how far below zero the treasury may go, in years of income; share of income lost at that limit
+HOP_FROM = int(__import__('os').environ.get('RL_HOP_FROM', '0'))     # first age in which the step by age holds; older ages keep D.STOCK_HOP (armies that live off the country)
+STOCK_HOP_AGE = tuple(None if e < HOP_FROM else v for e, v in enumerate((1.0, 1.0, 1.0, 1.0, 0.8, 0.5, 0.5))) if WW else None   # supply lost per step by the owner's age: pack animals and carts, then lorries from the great war on, fully motorised after it
+MOR_CUT_HELD = 0.4                                           # cut-off troops in their own city or fort lose morale at this share of MOR_CUT: they eat its stores
 SPLIT_OVER = 1.0; SPLIT_YEARS = 30.0; SPLIT_HOLD = 3      # v20, a realm too large for its age breaks: while overreach is at or above SPLIT_OVER (twice the provinces the realm can administer), once every SPLIT_YEARS the fallen realm whose old homeland lies farthest from the ruler's depots comes back there (Game.restore): its governors and garrisons make themselves kings. Homeland provinces with SPLIT_HOLD or more of the ruler's units stay loyal; thinner garrisons go over. Sources: Alexander's realm and the Diadochi (323 BC), the Gallic and Palmyrene empires (260-274), the Carolingian division (843), the four Mongol khanates (1260), the Timurid collapse (1405); Taagepera 1979 (the largest pre-modern empires held their peak size for about a generation); Scheidel 2019 (Escape from Rome) on why no realm held a majority of mankind
 NATION_POP = (0, 0, 0, 900.0, 600.0, 400.0, 400.0)         # v19, the age of nations: from the industrial age of the RULER a province that was another realm's homeland and is not yet integrated is held down only by 1 unit + 1 for every this many thousand people (0: any one unit holds it, as in the old empires). Sources: Gellner 1983 (Nations and Nationalism) and Anderson 1983 (Imagined Communities) - print, schools and conscript armies turn subjects into nations from about 1800; Quinlivan 1995 (Parameters 25) - occupations that held needed troops in proportion to the PEOPLE, not the land; the empires over foreign nations ended 1918-75 whatever their garrisons
 REVOLT_MILITIA = 0.6; REVOLT_SPREAD = 0.2                    # militia of a province that has risen (share of full); unrest added to its unintegrated neighbours of the same owner

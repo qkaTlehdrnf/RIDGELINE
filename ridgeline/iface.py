@@ -139,7 +139,7 @@ class Session:
                  "`depot P<id> 0` empties one and closes it (you always keep at least one). Every province draws supply from its nearest depot. One depot can push out "
                  "only so much: its load is the sum over the provinces it serves of 1/(1+%.2f x steps) (harsh land counts half); above %g (in a city %g) everything it serves "
                  "arrives proportionally slower. Whoever takes a depot takes the share of your treasury kept there. `q depots` shows share, weight, load and output of each."
-                 % (D.DEPOT_COST, D.DEPOT_HOURS, D.DEPOT_SHIFT * 100, g.stock_hop, D.HUB_LOAD, D.HUB_LOAD_CITY))
+                 % (D.DEPOT_COST, D.DEPOT_HOURS, D.DEPOT_SHIFT * 100, g.hop_of(self.pid), D.HUB_LOAD, D.HUB_LOAD_CITY))
         L.append("UNITS MOVE AND FIGHT INDIVIDUALLY. Every province has one key point. Orders name provinces; a unit walks in a "
                  "straight line from key point to key point and forms up around the one it is sent to (groups take up real room, "
                  "about %.2f cells per unit, so the front ranks of a big group reach the enemy first)." % D.SLOT)
@@ -182,14 +182,29 @@ class Session:
                  "from the nearest depot of yours, times that depot's output), so fronts far from any depot fill slowly. A unit burns %.2f/h idle, %.2f in contact, %.2f defending an "
                  "assault and %.2f assaulting, from the province it stands in (or an adjacent own province when on foreign soil). "
                  "With the stock empty it attacks at half power and loses readiness. Captured provinces keep 25%% of their stock."
-                 % (D.STOCK_CAP, D.STOCK_CAP_CITY, D.STOCK_FLOW, g.stock_hop, D.USE_IDLE, D.USE_CONTACT, D.USE_DEFEND, D.USE_ASSAULT))
+                 % (D.STOCK_CAP, D.STOCK_CAP_CITY, D.STOCK_FLOW, g.hop_of(self.pid), D.USE_IDLE, D.USE_CONTACT, D.USE_DEFEND, D.USE_ASSAULT))
+        if D.WW and g.ages:
+            L.append("SUPPLY BY CART AND BY LORRY: the %.2f in that formula is your own age's figure. Per step from the depot (a province, about 190 km) the ages lose %s: pack animals and carts until the great war, lorries after. "
+                     "A road or a railway along the way and infrastructure in the province shorten the steps as before, so in the early ages an army lives near its depots, its roads and its railways. api.budget['supply_step'] is your figure now."
+                     % (g.hop_of(self.pid), ", ".join("%s %.2f" % (A.ERAS[e], g.stock_hop if v is None else v) for e, v in enumerate(D.STOCK_HOP_AGE))))
+            L.append("WAR COSTS MONEY: every point of supplies a unit burns costs %g res, taken from the treasury each hour. A unit at rest costs %.2f res a day for it, in contact %.2f, defending an assault %.2f, assaulting %.2f, on top of its upkeep: "
+                     "an army that fights costs several times what it costs standing. api.budget['supply_cost'] is what your units burned in the last day, api.budget['net'] does not include it. "
+                     "DEBT: the treasury may fall below zero, as far as %g years of your income (api.budget['debt_limit'], in res). Below zero nothing new can be bought (units, works, research, depots), upkeep and supplies go on being paid, "
+                     "and your income shrinks by up to %d%% as the debt nears the limit (prices rise). At the limit what cannot be paid decays as before."
+                     % (D.SUPPLY_RES, D.USE_IDLE * 24 * D.SUPPLY_RES, D.USE_CONTACT * 24 * D.SUPPLY_RES, D.USE_DEFEND * 24 * D.SUPPLY_RES, D.USE_ASSAULT * 24 * D.SUPPLY_RES, D.DEBT_YEARS, round(D.DEBT_INFL * 100)))
+            L.append("THE POCKET: troops cut off from supply lose %g morale an hour and lay down their arms at 0; in their own city or fort (level 1 or more) only %d%% of that, for they eat its stores." % (D.MOR_CUT, round(D.MOR_CUT_HELD * 100)))
+            L.append("THE NATION IN ARMS: every unit is a hundred men taken from your people. Raising a unit and replacing its losses take those men out of your provinces' people (api.people['people']); a unit you disband sends its men home, the dead do not return. "
+                     "From the age of nations (%s on) three things change. Manpower: a province gives manpower nearly in proportion to its people, (people / %d thousand) ^ %g x its integration and distance factors, no longer measured against the world's mean. "
+                     "The share under arms: units x 100 / people (api.people['levy']['share']) may not pass the cap of your service policy (%s); above it no unit can be raised, the ones you have stay. "
+                     "The cost: every hundredth of your people under arms above %d%% takes %g%% from your income (api.people['levy']['output'] is the factor now). In the age of nations the service policy can be changed again after %d years and works fully within %d."
+                     % (next(A.ERAS[e] for e, v in enumerate(D.NATION_POP24) if v), D.LEVY_REF, D.LEVY_EXP, ", ".join("%s %g%%" % (k, v * 100) for k, v in D.LEVY_CAP.items()), round(D.LEVY_FREE * 100), D.LEVY_OUT, D.LEVY_LOCK, D.LEVY_PHASE))
         L.append("HOW MANY UNITS A PROVINCE FEEDS: inflow divided by burn. api.provs[i]['holds'] is that number for units standing in contact (inflow/%.2f); "
                  "idle units count half, defenders of an assault %g times, assaulting units %g times as much. At a depot working at full output that is %d units in contact, "
                  "at 10 supply steps %d, at 30 steps %d; a harsh or frozen province gets less, roads, rails and infrastructure shorten the steps, and an overloaded depot cuts everything it serves. "
                  "More units than that can stand there only while the stored stock lasts. `army 2` lists holds beside the units in each province, and the front line of `army 1` gives holds (sum) and over (border provinces holding more units than they feed)."
-                 % (D.USE_CONTACT, D.USE_DEFEND / D.USE_CONTACT, D.USE_ASSAULT / D.USE_CONTACT, int(D.STOCK_FLOW / D.USE_CONTACT), int(D.STOCK_FLOW / (1 + g.stock_hop * 10) / D.USE_CONTACT), int(D.STOCK_FLOW / (1 + g.stock_hop * 30) / D.USE_CONTACT)))
-        L.append("READINESS 0-100 per unit: +1/h resting, +%g/h in contact, -0.5/h marching, -1.5/h assaulting, -0.6/h defending. "
-                 "Attack power is x(0.4+0.6*r/100), defence x(0.7+0.3*r/100). New units start at %d." % (D.RDY_CONTACT, D.RDY_NEW))
+                 % (D.USE_CONTACT, D.USE_DEFEND / D.USE_CONTACT, D.USE_ASSAULT / D.USE_CONTACT, int(D.STOCK_FLOW / D.USE_CONTACT), int(D.STOCK_FLOW / (1 + g.hop_of(self.pid) * 10) / D.USE_CONTACT), int(D.STOCK_FLOW / (1 + g.hop_of(self.pid) * 30) / D.USE_CONTACT)))
+        L.append("READINESS 0-100 per unit: +1/h resting, +%g/h in contact, -0.5/h marching, %g/h assaulting (an assault that began rested is spent after about %d hours and must stop to rest), -0.6/h defending. "
+                 "Attack power is x(0.4+0.6*r/100), defence x(0.7+0.3*r/100). New units start at %d." % (D.RDY_CONTACT, D.RDY_ASSAULT, round(100 / -D.RDY_ASSAULT), D.RDY_NEW))
         L.append("PREPARED ATTACK: `prepare <sel> P<target>` makes units next to the target plan the attack: +1%% attack per hour "
                  "of waiting up to +%d%% (+%d%% if a rec of yours is next to the target). The bonus applies when they `move` into "
                  "that target, shrinks 1%%/h while assaulting, and is lost if they are sent anywhere else. "
@@ -535,7 +550,7 @@ class Session:
             if g.ages and A.status(g, p.id, t) == "open":
                 c = A.cost(g, p.id, t); pay, res, extra = A.price(g, p.id, t); lack = sorted(k for k, v in c.items() if k != "res" and p.bank[k] < v)
                 tree[t] = dict(cost=c, res_now=res, bought=extra, can_pay_now=p.res >= res, lacking=lack, days_of_net_income=round(res / net, 1) if net > 0 else None)
-        return dict(res=round(p.res, 1), income=round(p.income, 1), upkeep_units=round(p.upkeep, 1), upkeep_works=round(p.maint, 1), far_upkeep=round(p.__dict__.get('far_upkeep', 0.0), 1), net=round(net, 1),
+        return dict(res=round(p.res, 1), income=round(p.income, 1), upkeep_units=round(p.upkeep, 1), upkeep_works=round(p.maint, 1), far_upkeep=round(p.__dict__.get('far_upkeep', 0.0), 1), net=round(net, 1), supply_cost=round(p.supply_day, 1), debt_limit=round(p.debt_limit), supply_step=round(g.hop_of(p.id), 3),
                     days_left=round(p.res / -net, 1) if net < 0 else None, upkeep_share=round((p.upkeep + p.maint) / p.income, 3) if p.income > 0 else None,
                     earned=round(p.earned), spent={k: round(v) for k, v in p.spent.items()}, upkeep_by_kind={k: round(v, 1) for k, v in sorted(kinds.items())},
                     units=len(g.punits[p.id]), in_training=len(p.queue), res_in_training=tied,
@@ -1526,7 +1541,7 @@ class PolicyApi:
     api.marks             {type: current model number}; a unit with u.old True is an older model (u.mark) and fights with its old values
     api.links             [[a, b, level]] every road (level 1) and railway (2) between two provinces that you have seen (your own always current); api.link_rules = the numbers; api.link_cost(a, b, 'road'|'rail') = dict(res[, steel], hours) for that one stretch
                           works of roads and railways are 4-item lists [kind 'road'|'rail', province, hours left, other province]; economy also has roads, rails (stretches you hold)
-    api.people            dict(people (heads), growth_per_year, policies {area: choice}, phase {area: 0-1 for choices still taking effect}, can_choose {area: [choices open to you now]},
+    api.people            dict(people (heads), levy dict(share of your people under arms, cap (None before the age of nations), output (income factor)), growth_per_year, policies {area: choice}, phase {area: 0-1 for choices still taking effect}, can_choose {area: [choices open to you now]},
                           health_cost, provinces, load, admin, over (overreach), integrated (count), restless [(unrest, province)] at 0.5 or more, worst first)   see PEOPLE AND POLICIES, RULING A REALM
                           api.provs[id] also has people (thousands; None if you do not see the province), and for your own land integ and unrest (0-1) and garrison_need (units it takes to hold it down, see THE AGE OF NATIONS).
     api.economy           dict(income, upkeep, maint, works [[kind 'dev'|'infra', province, hours left]], access [factions sharing roads with you],
@@ -1559,7 +1574,7 @@ class PolicyApi:
     api.practice          [discovery, ..] practices of feeding and healing that came from abroad: they count for your people though the discovery is not yours
     api.tree              {discovery: dict(status 'known'|'researching'|'open'|'locked', age, needs [..], missing [..], gate (how many more discoveries of the age before it you still need; 0 = none), opens [kinds], new_models [kinds], effect, cost (dict, your price now), res_now (res it takes in all if started now, buying what you lack), hours (still needed), seeped (0..1 share already come in from abroad), known_to_met)}
                           api.known = [discoveries you have]; start one with api.cmd("research <discovery>"). api.fort_cap = highest fort level you can build.
-    api.budget            dict(res, income, upkeep_units, upkeep_works, net (per day), days_left (None unless net < 0), upkeep_share (upkeep / income), earned, spent {units, research, works, refit, depots, missiles},
+    api.budget            dict(res (below zero = debt), income, upkeep_units, upkeep_works, net (per day, before supply_cost), supply_cost (res your units' supplies cost in the last day), debt_limit, supply_step, days_left (None unless net < 0), upkeep_share (upkeep / income), earned, spent {units, research, works, refit, depots, missiles},
                           upkeep_by_kind {kind: res per day}, units, in_training, res_in_training, upkeep_in_training (res per day the units now in training will cost once they stand),
                           net_after_training (net per day once they do), upkeep_per_unit {type: res per day for one more unit of that type}, research, stock, income_by, fuel_per_day,
                           open_discoveries {discovery: dict(cost, res_now, bought (res of it that buys lacking resources), can_pay_now, lacking [resources], days_of_net_income)})      see CAPITAL

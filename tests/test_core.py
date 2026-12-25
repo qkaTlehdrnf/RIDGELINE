@@ -58,7 +58,9 @@ def test_forts_and_manpower():
     a = p.capital; b = next(x for x in g.provs[a].nbrs); g.owner[b] = 1; g._own_dirty = True
     d = [g.spawn(1, "inf", b) for _ in range(2)]; eng = g.spawn(1, "eng", b)
     assert g.order_fortify(1, [u.id for u in d] + [eng.id]) is None
+    mc = D.MOR_CUT; D.MOR_CUT = 0.4                      # these diggers stand cut off from their depots: under v34 they would lay down their arms before the works are done
     for _ in range(200): g.step()
+    D.MOR_CUT = mc
     assert g.fort_level(b) >= 2, "engineers and infantry dig in over time (level %d)" % g.fort_level(b)
     # the same attack hurts a fortified defender less
     def loss(fort):
@@ -410,7 +412,9 @@ def test_refit_and_diplomacy_are_mechanics_only():
     assert "pact" in a.act("prepare %d P%d" % (u.id, g.provs[tgt].nbrs[0])) or g.owner[g.provs[tgt].nbrs[0]] != 1
     t0 = g.tick; assert a.act("break %s" % nb).startswith("ok") and g.pacts[(0, 1)]["ends"] == t0 + D.PACT_NOTICE
     assert any(k == "pact" and "BROKE" in x for _, k, x in pb.events)
+    mc = D.MOR_CUT; D.MOR_CUT = 0.4                      # the intruder waits out the notice cut off from supply: under v34 it would lay down its arms first
     for _ in range(D.PACT_NOTICE + 12): g.step()
+    D.MOR_CUT = mc
     assert (0, 1) not in g.peace and (d.id not in g.units or d.str < s0[1] or g.owner[tgt] == 0)
     assert any(e["kind"] == "break" for e in g.dip_log)
 
@@ -1065,6 +1069,42 @@ def test_v33_the_weight_of_the_ruled():
         assert SOC.rise_arms(g, i, p.id) == min(D.RISE_MAX, int(3000.0 / D.NATION_POP24[4])) > 1
         assert SOC.rise_arms(g, p.capital, p.id) == 0          # its own people
     finally: A.era_of = era
+
+
+def test_v34_the_world_wars():
+    from ridgeline import society as SOC
+    from ridgeline import ages as A
+    g = Game("world", seed=1); p = g.players[0]; cap = p.capital
+    for _ in range(30): g.step()
+    # every unit is a hundred men taken from the people; a disbanded one goes home
+    SOC.day(g); pop0 = p.pop; p.res = 1e6; p.mp = 1e6
+    assert g.order_recruit(p.id, "inf") is None and p.levied == 100.0
+    g.order_disband(p.id, next(iter(g.punits[p.id])))
+    assert p.levied <= 0.0
+    p.levied = 5000.0; SOC.day(g); assert p.pop < pop0 and p.levied == 0.0
+    # supplies cost res; the treasury may go into debt up to the limit, and nothing can be bought in debt
+    assert p.levy_cap is None and p.inc_f == 1.0            # ancient: no cap, no cost
+    p.res = 0.0; g._econ_day(); lim = g.debt_limit(p); assert lim > 0
+    for u in g.punits[p.id].values(): u.fighting = 0
+    b0 = p.spent.get("supply", 0.0)
+    for _ in range(24): g.step()
+    assert p.spent["supply"] > b0 and p.res >= -lim - 1e-6
+    p.res = -1.0; assert "need" in (g.order_recruit(p.id, "inf") or "")
+    # supply by cart and by lorry, the nation in arms
+    era = A.era_of
+    try:
+        A.era_of = lambda q: 0; g._econ_day(); h0 = g.hop_of(p.id); f0 = g.stock_flow(p.id, cap)
+        A.era_of = lambda q: 5; g._econ_day(); h5 = g.hop_of(p.id)
+        assert h0 == D.STOCK_HOP_AGE[0] and h5 == D.STOCK_HOP_AGE[5] and h5 < h0
+        SOC.day(g); assert p.levy_cap == D.LEVY_CAP[p.policy["service"]]
+        i = max((k for k in g.owned[p.id] if k < g.sea0), key=lambda k: g.pop[k]); m1 = g.soc_mp[i]; g.pop[i] *= 2.0; SOC.day(g)
+        assert 1.7 < g.soc_mp[i] / m1 < 2.0                   # manpower nearly in proportion to the people
+        p.res = 1e6; p.mp = 1e6; n = p.n_units; p.n_units = int(p.levy_cap * p.pop * 10.0) + 1
+        assert "service policy" in (g.order_recruit(p.id, "inf") or ""); SOC.day(g); assert p.inc_f < 1.0 or p.levy["share"] <= D.LEVY_FREE
+        p.n_units = n
+        assert SOC.lock_of(p, "service") == D.LEVY_LOCK and SOC.lock_of(p, "family") == D.POLICY_LOCK
+    finally: A.era_of = era
+    assert D.RDY_ASSAULT <= -3.0 and D.MOR_CUT >= 1.0 and 0 < D.MOR_CUT_HELD < 1
 
 
 if __name__ == "__main__":

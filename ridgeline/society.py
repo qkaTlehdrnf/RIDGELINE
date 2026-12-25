@@ -66,6 +66,18 @@ def changed(g, q, old, new):
     g.integ[q] = D.INTEG_BACK if g.core[q] == new else (D.INTEG_FREE if old < 0 else D.INTEG_TAKEN)
 
 
+def is_nation(p, era=None):
+    """Is this faction in the age of nations (v34: the nation in arms)?"""
+    if not D.LEVY: return False
+    if era is None: era = A.era_of(p)
+    return D.NATION_POP24[min(era, len(D.NATION_POP24) - 1)] > 0
+
+
+def lock_of(p, ax):
+    """Years before this policy area can be changed again."""
+    return D.LEVY_LOCK if ax == "service" and is_nation(p) else D.POLICY_LOCK
+
+
 def _w(p, ax):
     """(option row, weight 0..1 with which it already works)"""
     o = p.policy[ax]
@@ -125,9 +137,10 @@ def order_policy(g, pid, ax, opt):
     if row[1] is not None and row[1] not in p.known: return "%s %s needs the discovery %s" % (ax, opt, row[1])
     if p.policy[ax] == opt: return "%s is already %s" % (ax, opt)
     t0 = p.policy_t.get(ax)
-    if t0 is not None and A.year_f(g.tick) - A.year_f(t0) < D.POLICY_LOCK: return "%s was changed in the year %d and cannot change again before the year %d" % (ax, A.year(t0), A.year(t0) + D.POLICY_LOCK + 1)
+    lock = lock_of(p, ax)
+    if t0 is not None and A.year_f(g.tick) - A.year_f(t0) < lock: return "%s was changed in the year %d and cannot change again before the year %d" % (ax, A.year(t0), A.year(t0) + lock + 1)
     p.policy[ax] = opt; p.policy_t[ax] = g.tick; p.policy_w[ax] = 0.0
-    g.event(pid, "policy", "%s policy is now %s; it takes full effect over %d years" % (ax, opt, D.POLICY_PHASE))
+    g.event(pid, "policy", "%s policy is now %s; it takes full effect over %d years" % (ax, opt, D.LEVY_PHASE if lock != D.POLICY_LOCK else D.POLICY_PHASE))
     return None
 
 
@@ -188,6 +201,11 @@ def day(g):
         for ax in AXES:
             if p.policy_w[ax] < 1.0: p.policy_w[ax] = min(1.0, p.policy_w[ax] + dt / D.POLICY_PHASE)
         era = A.era_of(p); owned = g.owned[p.id]; n = sum(1 for i in owned if i < sea0)
+        nat = is_nation(p, era); lx = D.LEVY_EXP; lref = D.LEVY_REF
+        if nat and p.policy_w["service"] < 1.0: p.policy_w["service"] = min(1.0, p.policy_w["service"] + dt / D.LEVY_PHASE)
+        drawn = 1.0
+        if D.LEVY and p.levied and p.pop > 0: drawn = max(0.5, 1.0 - p.levied / 1000.0 / p.pop)      # v34: the men who were raised have left the people (those sent home came back)
+        p.levied = 0.0
         cap = admin_cap(g, p); load = float(n); home_ = getattr(g, "home", None)
         if D.RULED and home_ and mean > 0: load = sum(1.0 if (home_[i] == p.id or integ[i] >= 1.0) else max(1.0, pop[i] / mean) for i in owned if i < sea0)      # v33: the weight of the ruled
         over = max(0.0, load / float(cap) - 1.0); p.realm = dict(size=n, load=round(load, 1), admin=cap, over=round(over, 3))
@@ -206,7 +224,7 @@ def day(g):
         tot = 0.0; before = p.pop; openb = p.policy["borders"] == "open"; jungle = g.jungle; fever = D.FEVER_CAP if not has(p, D.FEVER_CURE) else 1.0; wild = D.WILD_REMOTE[era]
         for i in sorted(owned):
             if i >= sea0: continue
-            d = dev[i]; x = pop[i]; fe = fert_eff(P[i], era)       # pop0 = the land's room with the knowledge of the year 0 once it is fully opened; thin land not yet opened holds less
+            d = dev[i]; x = pop[i] * drawn; fe = fert_eff(P[i], era)       # pop0 = the land's room with the knowledge of the year 0 once it is fully opened; thin land not yet opened holds less
             if cmw > 0.0: cm = cm0 * (1.0 + cmw * min(1.0, D.WORKS_MIN + (1.0 - D.WORKS_MIN) * infra_[i] / D.WORKS_FULL))      # v31: the works of the land (see D.WORKS)
             K = max(pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr) * (fever if i in jungle else 1.0) * fe / fert_eff(P[i], last), pop1[i] * D.POP_KEEP)
             r = r0 / (1.0 + D.POP_DEV_DROP * d) * (city_r if d > 0 else 1.0)
@@ -238,9 +256,14 @@ def day(g):
             if p.policy["rule"] == "autonomy" and ig < 1.0: f *= D.AUTONOMY_YIELD; f0 *= D.AUTONOMY_YIELD
             g_ = max(0.0, x / pop0[i])                          # people now against what the land held in the year 0 at its present worth
             ab = max(amin, (x / mean) ** ea) if mean > 0 else 1.0
-            soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y * ab; soc_mp[i] = g_ ** em * wm * f0 * fe ** D.FERT_MP * ab
+            soc_y[i] = g_ ** ey * wy * f * fe ** D.FERT_Y * ab; soc_mp[i] = (x / lref) ** lx * wm * f0 if nat else g_ ** em * wm * f0 * fe ** D.FERT_MP * ab      # v34: in the age of nations manpower follows the people themselves
         p.pop = tot; p.pop_rate = ((tot / before) ** (1.0 / dt) - 1.0) if before > 0 and tot > 0 else 0.0
         p.health_cost = D.HEALTH_COST * tot / 1000.0 if p.policy["health"] == "public" else 0.0
+        share = p.n_units * 0.1 / tot if tot > 0 else 0.0
+        if nat:
+            p.levy_cap = D.LEVY_CAP.get(p.policy["service"], D.LEVY_CAP["standard"]); p.inc_f = max(0.5, 1.0 - D.LEVY_OUT * max(0.0, share - D.LEVY_FREE))
+        else: p.levy_cap = None; p.inc_f = 1.0
+        p.levy = dict(share=round(share, 4), cap=p.levy_cap, output=round(p.inc_f, 3))
     if getattr(g, "home", None):
         for p in g.players:
             if p.alive and p.realm["over"] >= D.SPLIT_OVER: breakaway(g, p)
@@ -326,8 +349,8 @@ def view(g, pid):
     if not g.ages: return None
     own = [i for i in g.owned[pid] if i < sea0]; n = len(own)
     yn = A.year_f(g.tick)
-    return dict(people=int(p.pop * 1000), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy), plague={D.PLAGUE_ZONES[k][0]: int(y) for k, y in g.__dict__.get('plague', {}).items()},
+    return dict(people=int(p.pop * 1000), levy=p.levy or dict(share=0.0, cap=None, output=1.0), growth_per_year=round(p.pop_rate, 4), policies=dict(p.policy), plague={D.PLAGUE_ZONES[k][0]: int(y) for k, y in g.__dict__.get('plague', {}).items()},
                 phase={ax: round(p.policy_w[ax], 2) for ax in AXES if p.policy_w[ax] < 1.0},
-                can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or yn - A.year_f(p.policy_t[ax]) >= D.POLICY_LOCK},
+                can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or yn - A.year_f(p.policy_t[ax]) >= lock_of(p, ax)},
                 health_cost=round(p.health_cost, 1), world_mean=round(getattr(g, 'pop_mean', 0.0), 1), provinces=n, load=p.realm.get("load", n), admin=p.realm["admin"], over=p.realm["over"], assim=p.realm.get("assim", 1.0),
                 integrated=sum(1 for i in own if g.integ[i] >= 1.0), restless=sorted(((round(g.unrest[i], 2), i) for i in own if g.unrest[i] >= 0.5), reverse=True)[:12])
