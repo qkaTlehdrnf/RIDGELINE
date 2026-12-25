@@ -186,7 +186,7 @@ class Session:
         if D.WW and g.ages:
             L.append("SUPPLY BY CART AND BY LORRY: the %.2f in that formula is your own age's figure. Per step from the depot (a province, about 190 km) the ages lose %s: pack animals and carts until the great war, lorries after. "
                      "A road or a railway along the way and infrastructure in the province shorten the steps as before, so in the early ages an army lives near its depots, its roads and its railways. api.budget['supply_step'] is your figure now."
-                     % (g.hop_of(self.pid), ", ".join("%s %.2f" % (A.ERAS[e], v) for e, v in enumerate(D.STOCK_HOP_AGE))))
+                     % (g.hop_of(self.pid), ", ".join("%s %.2f" % (A.ERAS[e], g.stock_hop if v is None else v) for e, v in enumerate(D.STOCK_HOP_AGE))))
             L.append("WAR COSTS MONEY: every point of supplies a unit burns costs %g res, taken from the treasury each hour. A unit at rest costs %.2f res a day for it, in contact %.2f, defending an assault %.2f, assaulting %.2f, on top of its upkeep: "
                      "an army that fights costs several times what it costs standing. api.budget['supply_cost'] is what your units burned in the last day, api.budget['net'] does not include it. "
                      "DEBT: the treasury may fall below zero, as far as %g years of your income (api.budget['debt_limit'], in res). Below zero nothing new can be bought (units, works, research, depots), upkeep and supplies go on being paid, "
