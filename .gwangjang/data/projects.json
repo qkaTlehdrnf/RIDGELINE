@@ -78,5 +78,25 @@
     "completed_at": null,
     "completion_criteria": "계속 운영하는 부서 — 완료 없음.",
     "path": null
+  },
+  {
+    "id": "audit",
+    "title": "심판·감사부",
+    "goal": "리그와 결과 전쟁을 공정하게 운영·측정하고, 다른 부서 KPI를 대신 채점하며, 비용을 집계한다.",
+    "tags": [
+      "evaluation",
+      "audit",
+      "cost",
+      "league-ops"
+    ],
+    "description_llm": "KPI: 모든 보고에 개입 여부·비용·시드·규칙 버전 기재 100% / 같은 시드 양쪽 자리 비교 적용률 / 비용 장부 오차 0 / 세대마다 에이전트 피드백 수집.",
+    "status": "active",
+    "domain": "evaluation",
+    "tasks": [],
+    "assigned_agents": [],
+    "created_at": "2026-12-26T17:42:38.515850+00:00",
+    "completed_at": null,
+    "completion_criteria": "계속 운영하는 부서 — 완료 없음. 자기 KPI는 사람 소유자가 확인한다.",
+    "path": null
   }
 ]
