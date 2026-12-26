@@ -52,5 +52,32 @@
     "review_note": "create_project 승인. 근거 타당, 필수 서류 완비.",
     "submitted_at": "2026-12-26T17:42:27.780646+00:00",
     "resolved_at": "2026-12-26T17:42:29.238840+00:00"
+  },
+  {
+    "id": "3c03ec40-7b3a-4502-bec3-0fd509f9fcea",
+    "requesting_agent_id": "dept-planner",
+    "request_type": "create_project",
+    "target_id": "history",
+    "payload": {
+      "title": "역사·역동부",
+      "goal": "게임이 실제 역사와 최소한 비슷하게 흘러가거나, 아니면 정체되지 않고 역동적으로 굴러가도록 규칙을 만든다. 모든 변경은 역사 근거와 함께.",
+      "tags": [
+        "rules",
+        "history",
+        "balance",
+        "research"
+      ],
+      "domain": "game-rules",
+      "description_llm": "KPI: 시대 도달 중앙값 연도 실제 ±150년 / 1·2차 대전 비교 불일치 해소 수 / 병력·전쟁 비용·보급 거리 역사 범위 / 세기마다 영토 변동 있음 / 2000년 생존 진영 8~22 / 1900년 이전 육지 35% 이상 진영 없음. 측정: audit.",
+      "completion_criteria": "계속 운영하는 부서 — 완료 없음. 규칙 변경 시 tuning·limit 에 알린다.",
+      "path": null
+    },
+    "rationale": "사람 소유자가 2026-12-27 버튼 카드에서 '광장 도구까지 연결'을 골라 부서 편성안(5개 부서)을 확정했다.",
+    "required_docs": [],
+    "submitted_docs": {},
+    "status": "under_review",
+    "review_note": null,
+    "submitted_at": "2026-12-26T17:42:30.692858+00:00",
+    "resolved_at": null
   }
 ]
