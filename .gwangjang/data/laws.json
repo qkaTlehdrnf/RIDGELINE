@@ -16,5 +16,23 @@
     "pending_votes": {},
     "pending_reasons": {},
     "reviews": []
+  },
+  {
+    "id": "law-d9dac3",
+    "title": "에이전트 자율",
+    "text": "각 진영의 전략은 그 진영의 에이전트가 스스로 만든다. 싸우라거나 싸우지 말라고 지시하지 않는다. 물리적 한계만 규칙으로 두고 선택은 에이전트에게 맡긴다. 모든 진영이 처음 갖는 HOI4식 기본 군사 동작은 허용하며, 에이전트가 덮어쓸 수 있다.",
+    "reason": "AI가 스스로 최선을 찾게 하는 것이 프로젝트의 목적이다. 소유자 규칙(2026-11-14, 11-25, 11-26, 12-06).",
+    "kind": "normal",
+    "target_law_id": null,
+    "replacement": null,
+    "check": null,
+    "status": "decree",
+    "proposer": "anonymous",
+    "created_at": "2026-12-26T17:43:02.918760+00:00",
+    "enactment_votes": [],
+    "baseline": 55,
+    "pending_votes": {},
+    "pending_reasons": {},
+    "reviews": []
   }
 ]
