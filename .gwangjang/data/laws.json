@@ -106,5 +106,23 @@
     "pending_votes": {},
     "pending_reasons": {},
     "reviews": []
+  },
+  {
+    "id": "law-159405",
+    "title": "측정의 분리",
+    "text": "어떤 부서도 자기 KPI를 스스로 채점하지 않는다. tuning·limit·history·engine 의 KPI는 audit 부서가 재고, audit 의 KPI는 사람 소유자가 확인한다.",
+    "reason": "자기 채점 편향을 막기 위해 audit 부서를 둔 이유(2026-12-26 소유자 동의).",
+    "kind": "normal",
+    "target_law_id": null,
+    "replacement": null,
+    "check": null,
+    "status": "decree",
+    "proposer": "anonymous",
+    "created_at": "2026-12-26T17:43:11.054628+00:00",
+    "enactment_votes": [],
+    "baseline": 55,
+    "pending_votes": {},
+    "pending_reasons": {},
+    "reviews": []
   }
 ]
