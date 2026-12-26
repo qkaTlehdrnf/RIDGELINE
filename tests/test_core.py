@@ -1095,7 +1095,8 @@ def test_v34_the_world_wars():
     try:
         A.era_of = lambda q: 0; g._econ_day(); h0 = g.hop_of(p.id); f0 = g.stock_flow(p.id, cap)
         A.era_of = lambda q: 5; g._econ_day(); h5 = g.hop_of(p.id)
-        assert h0 == D.STOCK_HOP_AGE[0] and h5 == D.STOCK_HOP_AGE[5] and h5 < h0
+        A.era_of = lambda q: 3; g._econ_day(); h3 = g.hop_of(p.id)
+        assert h0 == g.stock_hop and h3 == D.STOCK_HOP_AGE[3] and h5 == D.STOCK_HOP_AGE[5] and h0 < h5 < h3      # v35: before railways the old step
         SOC.day(g); assert p.levy_cap == D.LEVY_CAP[p.policy["service"]]
         i = max((k for k in g.owned[p.id] if k < g.sea0), key=lambda k: g.pop[k]); m1 = g.soc_mp[i]; g.pop[i] *= 2.0; SOC.day(g)
         assert 1.7 < g.soc_mp[i] / m1 < 2.0                   # manpower nearly in proportion to the people
