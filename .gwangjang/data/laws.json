@@ -52,5 +52,23 @@
     "pending_votes": {},
     "pending_reasons": {},
     "reviews": []
+  },
+  {
+    "id": "law-f709ae",
+    "title": "역사 근거",
+    "text": "게임 규칙의 변경은 실제 역사 자료를 근거로 하고, 근거를 commit 또는 문서에 남긴다. 임시방편의 수치 조정은 하지 않는다.",
+    "reason": "규칙이 결과에 맞춰 흔들리지 않게. 소유자 규칙(2026-11-25).",
+    "kind": "normal",
+    "target_law_id": null,
+    "replacement": null,
+    "check": null,
+    "status": "decree",
+    "proposer": "anonymous",
+    "created_at": "2026-12-26T17:43:06.090235+00:00",
+    "enactment_votes": [],
+    "baseline": 55,
+    "pending_votes": {},
+    "pending_reasons": {},
+    "reviews": []
   }
 ]
