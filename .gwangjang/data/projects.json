@@ -58,5 +58,25 @@
     "completed_at": null,
     "completion_criteria": "계속 운영하는 부서 — 완료 없음. 규칙 변경 시 tuning·limit 에 알린다.",
     "path": null
+  },
+  {
+    "id": "engine",
+    "title": "엔진·기반부",
+    "goal": "다른 부서가 기다리지 않게 엔진 속도, 서버(A100·컨테이너) 운영, 결과 페이지와 뷰어를 맡는다.",
+    "tags": [
+      "engine",
+      "performance",
+      "infra",
+      "viewer"
+    ],
+    "description_llm": "KPI: 2,000년 전쟁 한 판 시간 단축 / 테스트 전부 통과 / 결과 HTML 20MB 이하(현재 30~40MB) / 체크포인트 재개 100% / api·도구 변경 시 관련 부서 알림. 측정: audit.",
+    "status": "active",
+    "domain": "infrastructure",
+    "tasks": [],
+    "assigned_agents": [],
+    "created_at": "2026-12-26T17:42:35.238125+00:00",
+    "completed_at": null,
+    "completion_criteria": "계속 운영하는 부서 — 완료 없음.",
+    "path": null
   }
 ]
