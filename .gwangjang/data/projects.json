@@ -18,5 +18,25 @@
     "completed_at": null,
     "completion_criteria": "계속 운영하는 부서 — 완료 없음. 위 KPI를 audit 부서가 채점한다.",
     "path": null
+  },
+  {
+    "id": "limit",
+    "title": "한계부 (LLM을 한계까지)",
+    "goal": "Haiku/Opus가 정책 코드, 실시간 개입, 정보 도구, 자기 코드 수정 등 쓸 수 있는 모든 수단으로 나라를 운영해 그 모델 성능의 천장에 닿는다.",
+    "tags": [
+      "paid-llm",
+      "commander",
+      "intervention",
+      "league"
+    ],
+    "description_llm": "KPI: 같은 시드 양쪽 자리에서 현존 최강 정책 상대 승률 60% 이상 / 연속 2라운드 개선이 잡음 이하이면 그 점수를 모델별 천장으로 기록 / 제공 도구 활용률 / 거절 명령 세대마다 절반 / 1승당 비용(모든 유료 실행은 사람 승인). 측정: audit.",
+    "status": "active",
+    "domain": "agents",
+    "tasks": [],
+    "assigned_agents": [],
+    "created_at": "2026-12-26T17:42:29.238202+00:00",
+    "completed_at": null,
+    "completion_criteria": "계속 운영하는 부서 — 완료 없음. 위 KPI를 audit 부서가 채점한다.",
+    "path": null
   }
 ]
