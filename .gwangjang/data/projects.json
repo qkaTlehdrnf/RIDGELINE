@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "id": "tuning",
+    "title": "튜닝부 (로컬 LLM 미세조정)",
+    "goal": "A100의 같은 기반 모델(Qwen4)에 어댑터를 붙여 무료로 가장 강한 로컬 지휘관을 만들고, 어떤 학습법이 가장 좋은지 밝힌다.",
+    "tags": [
+      "local-llm",
+      "fine-tuning",
+      "lora",
+      "league"
+    ],
+    "description_llm": "KPI: 아레나 점수 미학습 Qwen4 대비 +0.15 이상(6회 반복, 잡음 약 0.1, 기준 Qwen3.8 ORPO +0.03) / 31개 진영 중 20개 이상이 대조군보다 시작 대비 영토 증가가 큼 / 유효 명령률 99% 이상, 답변 시간 기반 모델 이하 / 라운드마다 학습법 순위표 / 비용 $0, 공용 GPU 시간 기록. 측정: audit.",
+    "status": "active",
+    "domain": "ml",
+    "tasks": [],
+    "assigned_agents": [],
+    "created_at": "2026-12-26T17:42:26.240591+00:00",
+    "completed_at": null,
+    "completion_criteria": "계속 운영하는 부서 — 완료 없음. 위 KPI를 audit 부서가 채점한다.",
+    "path": null
+  }
+]

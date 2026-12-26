@@ -21,9 +21,9 @@
     "rationale": "사람 소유자가 2026-12-27 버튼 카드에서 '광장 도구까지 연결'을 골라 부서 편성안(5개 부서)을 확정했다.",
     "required_docs": [],
     "submitted_docs": {},
-    "status": "under_review",
-    "review_note": null,
+    "status": "approved",
+    "review_note": "create_project 승인. 근거 타당, 필수 서류 완비.",
     "submitted_at": "2026-12-26T17:42:24.592928+00:00",
-    "resolved_at": null
+    "resolved_at": "2026-12-26T17:42:26.241640+00:00"
   }
 ]
