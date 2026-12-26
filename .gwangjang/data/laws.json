@@ -88,5 +88,23 @@
     "pending_votes": {},
     "pending_reasons": {},
     "reviews": []
+  },
+  {
+    "id": "law-c6129e",
+    "title": "지휘관 모델",
+    "text": "게임 안의 유료 지휘관은 Haiku 또는 Opus만 쓴다. Fable은 게임 안 지휘관으로 쓰지 않는다. 로컬 지휘관은 A100의 Qwen 서버를 쓴다.",
+    "reason": "비용. 소유자 규칙(2026-11-14).",
+    "kind": "normal",
+    "target_law_id": null,
+    "replacement": null,
+    "check": null,
+    "status": "decree",
+    "proposer": "anonymous",
+    "created_at": "2026-12-26T17:43:09.433928+00:00",
+    "enactment_votes": [],
+    "baseline": 55,
+    "pending_votes": {},
+    "pending_reasons": {},
+    "reviews": []
   }
 ]
