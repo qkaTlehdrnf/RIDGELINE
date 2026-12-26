@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "id": "law-64a95d",
+    "title": "사람 소유자의 승인",
+    "text": "돈이 드는 실행(재작성 세대, 개입 전쟁 등)과 되돌릴 수 없는 일은 사람 소유자의 승인을 받는다. 규칙이 바뀌어 정책이 따라 바뀌어야 할 때의 재작성·개입 전쟁은 소유자의 상시 허락(2026-12-19)에 따른다. 소유자에게 묻는 결정은 항상 버튼 카드로 묻는다.",
+    "reason": "비용 통제와 책임. 소유자의 상시 규칙(2026-11-14, 12-19, 12-22)을 옮긴 것.",
+    "kind": "normal",
+    "target_law_id": null,
+    "replacement": null,
+    "check": null,
+    "status": "decree",
+    "proposer": "anonymous",
+    "created_at": "2026-12-26T17:43:00.811556+00:00",
+    "enactment_votes": [],
+    "baseline": 55,
+    "pending_votes": {},
+    "pending_reasons": {},
+    "reviews": []
+  }
+]
