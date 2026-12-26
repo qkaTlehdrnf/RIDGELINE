@@ -15,3 +15,5 @@ node_modules/
 gen*_answer.json
 runs/asks/
 runs/league_world/log.json
+# 광장 runtime (세션·nonce) — 커밋 금지
+/.gwangjang/runtime/
