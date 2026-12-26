@@ -1,0 +1,1 @@
+{"log_id":1,"timestamp":"2026-12-26T17:42:24.593363+00:00","actor":"dept-planner","action_type":"request_submitted","target":{"type":"request","id":"d43352f8-c403-4650-bd3a-243185196cf0"},"before_state":null,"after_state":{"request_type":"create_project","target_id":"tuning"},"request_id":"d43352f8-c403-4650-bd3a-243185196cf0","context":{}}
