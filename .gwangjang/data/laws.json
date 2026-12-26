@@ -70,5 +70,23 @@
     "pending_votes": {},
     "pending_reasons": {},
     "reviews": []
+  },
+  {
+    "id": "law-e6cc5a",
+    "title": "결과 보고",
+    "text": "결과는 HTML로만 낸다(녹화 영상 없음). 결과 전쟁은 항상 개입을 켜고(100년마다 묻기, 최대 3회, 게임당 20달러 상한) 돌리며, 보고마다 개입 여부·비용·시드·규칙 버전을 적는다.",
+    "reason": "소유자 규칙(2026-11-27, 11-28, 11-30, 12-06). 개입 여부가 빠진 보고로 혼선이 있었다.",
+    "kind": "normal",
+    "target_law_id": null,
+    "replacement": null,
+    "check": null,
+    "status": "decree",
+    "proposer": "anonymous",
+    "created_at": "2026-12-26T17:43:07.794030+00:00",
+    "enactment_votes": [],
+    "baseline": 55,
+    "pending_votes": {},
+    "pending_reasons": {},
+    "reviews": []
   }
 ]
