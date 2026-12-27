@@ -552,7 +552,8 @@ def main():
         if os.path.exists(done):
             j = json.load(open(done, encoding="utf-8")); log["cost"] += j["cost"]; return j["f"], j["text"], j["how"]
         c0 = [0.0]; f, text, how = _write(pid, gen, prompt, c0, info)
-        json.dump(dict(f=f, text=text, how=how, cost=c0[0]), open(done, "w", encoding="utf-8"), ensure_ascii=False); return f, text, how
+        with open(done + ".tmp", "w", encoding="utf-8") as fh: json.dump(dict(f=f, text=text, how=how, cost=c0[0]), fh, ensure_ascii=False)      # closed before the rename: under PyPy an unclosed file is not flushed, and a league cut off here left empty answers
+        os.replace(done + ".tmp", done); return f, text, how
 
     def _write(pid, gen, prompt, c0, info=None):
         sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"])
@@ -565,8 +566,9 @@ def main():
             if not m: err = "no ```python block"; continue
             err = check(m.group(1), pid, factions, bmodel)
             if not err:
-                f = os.path.join(d, "gen%d.py" % gen); open(f, "w", encoding="utf-8").write(m.group(1))
-                open(os.path.join(d, "gen%d.md" % gen), "w", encoding="utf-8").write(text)
+                f = os.path.join(d, "gen%d.py" % gen)
+                with open(f, "w", encoding="utf-8") as fh: fh.write(m.group(1))
+                with open(os.path.join(d, "gen%d.md" % gen), "w", encoding="utf-8") as fh: fh.write(text)
                 return f, text, "written" + (" (after %d rejected draft(s))" % attempt if attempt else "")
         open(os.path.join(d, "gen%d_failed.md" % gen), "w", encoding="utf-8").write(text + "\n\nREJECTED: %s" % err)
         return cur[pid], text, "all drafts failed (%s); previous policy stays" % err
@@ -649,7 +651,8 @@ def main():
             entry["notes"].append(dict(faction=factions[pid], how=how, said=text.split("```python")[0].strip()[:1500]))
             print(" %s: %s" % (factions[pid], how), flush=True)
         entry["next_policies"] = [os.path.relpath(f, ROOT) for f in cur]; entry["cost_so_far"] = round(log["cost"], 2)
-        json.dump(log, open(logf, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        with open(logf + ".tmp", "w", encoding="utf-8") as fh: json.dump(log, fh, indent=1, ensure_ascii=False)
+        os.replace(logf + ".tmp", logf)
         for c in cks:
             if os.path.exists(c): os.remove(c)
         for f_ in factions:
