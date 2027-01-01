@@ -432,7 +432,7 @@ def play(policies, factions, seed, bmodel, max_ticks, letters=None, on_call=None
             tl.append(dict(t=g.tick, prov=[g.owner.count(i) for i in range(n)], units=[p.n_units for p in g.players],
                            income=[round(p.income - p.upkeep) for p in g.players], mp=[int(p.mp) for p in g.players], assaults=len(g.battles),
                            cond=[(s_.army_view(0) if g.players[s_.pid].alive else None) for s_ in sess]))
-        if ckpt and (g.tick % 2400 == 0 or g.over): _ckpt_save(ckpt, g, sess, dict(play=(tl, own_at, errs, age_t), more=more()) if more else (tl, own_at, errs, age_t))
+        if ckpt and (g.tick % int(os.environ.get("RL_CKPT", "2400")) == 0 or g.over): _ckpt_save(ckpt, g, sess, dict(play=(tl, own_at, errs, age_t), more=more()) if more else (tl, own_at, errs, age_t))
     return pack()
 
 
