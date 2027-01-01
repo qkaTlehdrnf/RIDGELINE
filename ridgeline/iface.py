@@ -87,6 +87,9 @@ class Session:
         self.multi = len(game.players) > 2
         self.sources = {}           # installed policy name -> (code, every)
         self.candidates = {}        # strategies a commander has drafted for trials: name -> (code, every)
+        self.news = {}              # v36: (kind, key) -> [what the capital knows, hour it was true, report on the road, hour it was sent]
+        self.road = []              # v36: orders on the road to far units and provinces: heap of (hour due, n, line)
+        self.road_set = set(); self.road_n = 0; self.road_sent = 0
 
     # ============================================================ brief
     CALLS = 0                   # how often a faction's orders may call their author back in during one war (0 = nobody is there to answer)
@@ -192,6 +195,15 @@ class Session:
                      "DEBT: the treasury may fall below zero, as far as %g years of your income (api.budget['debt_limit'], in res). Below zero nothing new can be bought (units, works, research, depots), upkeep and supplies go on being paid, "
                      "and your income shrinks by up to %d%% as the debt nears the limit (prices rise). At the limit what cannot be paid decays as before."
                      % (D.SUPPLY_RES, D.USE_IDLE * 24 * D.SUPPLY_RES, D.USE_CONTACT * 24 * D.SUPPLY_RES, D.USE_DEFEND * 24 * D.SUPPLY_RES, D.USE_ASSAULT * 24 * D.SUPPLY_RES, D.DEBT_YEARS, round(D.DEBT_INFL * 100)))
+            if D.NEWS:
+                L.append("THE NEWS TRAVELS AT THE PACE OF A RIDER: until the industrial age (the telegraph) your capital does not see far places as they are, and its orders do not reach them at once. A report or an order takes %s hours per step "
+                         "from your capital (a province is one step; by sea a zone is half a step; infantry marches a province in about 31 hours), nothing from the industrial age on. Places less than 6 hours away are seen and commanded at once. "
+                         "What is late for your orders file: the rows of far provinces in api.provs (their stock, owner, fort, people, unrest and so on are news_age hours old; news_delay is the distance in hours), the rows of your own far units in api.units, and "
+                         "the enemy seen in far provinces (api.enemy). An order your file gives to far units (move, attack, hold, prepare, fortify, disband, refit, front, expand, explore, garrison) or for a far province (develop, build, road, rail, depot, recruit) "
+                         "leaves by rider and is carried out when it arrives, on the units and the land as they are then; api.cmd returns ok when it leaves, and a refusal on arrival shows in api.last_refusal and api.refusals. The same order is not sent twice while it is on the road. "
+                         "Orders for units at different distances arrive at different hours. Units that stand under a standing order (front, expand, explore, garrison) act on the spot without waiting for the capital, as a general acts on his instructions. "
+                         "Research, policies, diplomacy, trade and the market are decided at the capital and are not delayed. api.news has the figures; api.provs[id]['cap_dist'] is the distance in steps."
+                         % ", ".join("%s %g" % (A.ERAS[e], v) for e, v in enumerate(D.NEWS_STEP) if v > 0))
             L.append("THE POCKET: troops cut off from supply lose %g morale an hour and lay down their arms at 0; in their own city or fort (level 1 or more) only %d%% of that, for they eat its stores." % (D.MOR_CUT, round(D.MOR_CUT_HELD * 100)))
             L.append("THE NATION IN ARMS: every unit is a hundred men taken from your people. Raising a unit and replacing its losses take those men out of your provinces' people (api.people['people']); a unit you disband sends its men home, the dead do not return. "
                      "From the age of nations (%s on) three things change. Manpower: a province gives manpower nearly in proportion to its people, (people / %d thousand) ^ %g x its integration and distance factors, no longer measured against the world's mean. "
@@ -905,7 +917,7 @@ class Session:
             n += 1; self.stats["cmds"] += 1; vb = line.split()[0].lower()
             if vb != "q": self.verbs[vb] = self.verbs.get(vb, 0) + 1
             try:
-                r = self._one(line)
+                r = self._send(line) if D.NEWS else self._one(line)
                 if r: out.append(r)
                 else: ok += 1
             except CmdError as ex:
@@ -916,6 +928,88 @@ class Session:
             except Exception as ex:
                 self.stats["errors"] += 1; out.append("E%d %s: bad syntax (%s)" % (n, line.split()[0], type(ex).__name__))
         return "\n".join((["ok %d" % ok] if ok else []) + out) or "no commands"
+
+    # ------------------------------------------------------------ v36: news and orders travel at the pace of a rider
+    UNIT_VERBS = ("move", "attack", "atk", "hold", "stop", "prepare", "prep", "fortify", "dig", "expand", "explore", "front", "garrison", "disband", "refit")
+    PROV_VERBS = ("develop", "build", "road", "rail", "depot", "recruit")
+
+    def news_step(self):
+        """Hours a report or an order takes per step from the capital (0: at once)."""
+        if not D.NEWS or not self.g.ages: return 0.0
+        return D.NEWS_STEP[min(A.era_of(self.p), len(D.NEWS_STEP) - 1)]
+
+    def news_delay(self, prov, cd=None, st=None):
+        """Hours it takes news of `prov` to reach the capital, and an order to reach it from there."""
+        st = self.news_step() if st is None else st
+        if st <= 0: return 0
+        cd = self.g.cap_dist(self.pid) if cd is None else cd
+        if cd is None: return 0
+        d = cd[prov]
+        h = int(min(d, D.NEWS_FAR) * st + 0.5)
+        return h if h >= 6 else 0                                   # within a day's ride of the court: at once
+
+    def _late(self, kind, key, d, fresh):
+        """What the capital knows of one thing now: the report that left `d` hours ago or more. Returns (value, its age in hours)."""
+        nw = self.__dict__.setdefault("news", {}); k = (kind, key); e = nw.get(k); now = self.g.tick
+        if d <= 0:
+            if e is not None: del nw[k]
+            return fresh, 0
+        if e is None: nw[k] = [fresh, now, None, 0]; return fresh, 0      # first sight: the report that told you of it
+        if e[2] is not None and now >= e[3] + d: e[0] = e[2]; e[1] = e[3]; e[2] = None
+        if e[2] is None: e[2] = fresh; e[3] = now
+        return e[0], now - e[1]
+
+    def _send(self, line):
+        """An order to far units or a far province goes by rider: it is carried out when it arrives. Everything else is done at once."""
+        st = self.news_step()
+        if st <= 0: return self._one(line)
+        toks = line.split(); verb = toks[0].lower(); g = self.g
+        if verb in self.UNIT_VERBS and len(toks) > 1:
+            try: ids = self._sel(toks[1])
+            except CmdError: return self._one(line)
+            cd = g.cap_dist(self.pid); by = {}
+            for i in ids: by.setdefault(self.news_delay(g.units[i].prov, cd, st), []).append(i)
+            if list(by) == [0]: return self._one(line)
+            out = None
+            for d in sorted(by):
+                ln = " ".join([toks[0], ",".join(str(i) for i in by[d])] + toks[2:])
+                if d == 0:
+                    r = self._one(ln)
+                    if r: out = r
+                else: self._post(d, ln)
+            return out
+        if verb in self.PROV_VERBS:
+            for t in toks[1:]:
+                tt = t.lstrip("Pp")
+                if (t[:1] in "Pp" and tt.isdigit() and int(tt) < g.n) or t == "capital":
+                    d = self.news_delay(self.p.capital if t == "capital" else int(tt), None, st)
+                    if d > 0: self._post(d, line); return None
+                    break
+        return self._one(line)
+
+    def _post(self, d, line):
+        rd = self.__dict__.setdefault("road", []); rs = self.__dict__.setdefault("road_set", set())
+        if line in rs: return                                          # the same order is already on the road
+        if len(rd) >= D.NEWS_QUEUE: raise CmdError("too many orders on the road (%d)" % len(rd))
+        import heapq
+        self.road_n = getattr(self, "road_n", 0) + 1; self.road_sent = getattr(self, "road_sent", 0) + 1
+        heapq.heappush(rd, (self.g.tick + d, self.road_n, line)); rs.add(line)
+
+    def _arrive(self):
+        """Orders that have reached their units and provinces are carried out (a refusal is recorded as for any order)."""
+        rd = getattr(self, "road", None)
+        if not rd: return
+        import heapq
+        now = self.g.tick
+        while rd and rd[0][0] <= now:
+            _, _, line = heapq.heappop(rd); self.road_set.discard(line); vb = line.split()[0].lower()
+            try: self._one(line)
+            except CmdError as ex:
+                self.stats["errors"] += 1
+                key = "%s: %s" % (vb, re.sub(r"\d+", "N", str(ex)))[:90]
+                self.last_refusal = dict(verb=vb, code=re.sub(r"[^a-z]+", "_", re.sub(r"\d+", "", str(ex).lower())).strip("_")[:48], text=str(ex)[:160])
+                if key in self.rejects or len(self.rejects) < 200: self.rejects[key] = self.rejects.get(key, 0) + 1
+            except Exception: self.stats["errors"] += 1
 
     def _one(self, line):
         g, pid = self.g, self.pid
@@ -1486,6 +1580,7 @@ class Session:
     def pre_tick(self):
         g = self.g
         if g.over or not self.p.alive: return
+        if D.NEWS: self._arrive()
         if g.tick % 6 == 3: self._run_front(); self._run_expand()
         if g.tick % 24 == 9 and self.garrison: self._run_garrison()
         if g.tick % 2 == 1: self._run_explore()
@@ -1592,8 +1687,15 @@ class PolicyApi:
                           your own record of land lost: a rising is the province's people throwing off your rule (see UNREST), cut_off is land cut from all your depots.
     api.city_dist         {city of yours: steps to the nearest land you know to be another faction's (1, 2, 3, None = further)}, the same measure as api.depots foreign_dist;
                           api.depots[d]['exposed'] is True when that distance is 1.
+    api.news              dict(step_hours (hours a report or an order takes per step from your capital in your age; 0 = at once), orders_on_road, orders_sent_by_rider)   see THE NEWS TRAVELS AT THE PACE OF A RIDER
+                          while step_hours > 0: api.provs[id] has news_delay (hours between that province and your capital, 0 = at once) and news_age (how many hours old its row is: fort, stock, flow, holds,
+                          owner, who, visible, supplied, dev, infra, people, integ, unrest, garrison_need and the like are as they were then); api.units rows have news_age (prov, str, rdy, mor, state, path,
+                          fighting and the like are as they were then); api.enemy rows have news_age. api.cmd() on far units or a far province returns "ok" when the rider leaves; the order is carried out when he arrives.
     api.q(text)           run a query            api.path(a, b)  list of provinces or None
     """
+
+    NEWS_PROV = ("fort", "stock", "flow", "holds", "owner", "who", "visible", "supplied", "dev", "infra", "agg", "yield_now", "dev_hands", "room", "locals", "people", "integ", "garrison_need", "unrest")
+    NEWS_UNIT = ("prov", "str", "path", "fighting", "supplied", "rdy", "plan", "at_sea", "xp", "mor", "sup", "state", "can_refit", "bonus", "dry")
 
     def __init__(self, sess, mem):
         g = sess.g; p = sess.p; pid = sess.pid; self._s = sess; self.mem = mem
@@ -1651,14 +1753,42 @@ class PolicyApi:
                            supplied=u.supplied, group=u.group, front=u.id in sess.front or u.id in sess.expand, garrison=u.id in sess.garrison, expand=u.id in sess.expand, explore=u.id in sess.explore, rdy=u.rdy, plan=u.plan_t, dom=u.st["dom"], base=u.base, at_sea=u.prov >= g.sea0, xp=u.xp, mor=u.mor, sup=u.sup, state=g.state(u), mark=u.st["mark"], old=u.st is not p.stats[u.type], can_refit=g.refit_block(p.id, u) is None,
                            bonus=u.plan_b, dry=u.dry)
                       for u in g.punits[pid].values()]
+        st = sess.news_step(); self.news = dict(step_hours=st, orders_on_road=len(getattr(sess, "road", ())), orders_sent_by_rider=getattr(sess, "road_sent", 0))
+        if st > 0:
+            cd = g.cap_dist(pid); late = sess._late; dl = sess.news_delay; PV = PolicyApi.NEWS_PROV; UV = PolicyApi.NEWS_UNIT
+            for i, row in self.provs.items():
+                d = dl(i, cd, st)
+                if d <= 0 and ("p", i) not in sess.news: row["news_delay"] = 0; row["news_age"] = 0; continue
+                old_, age = late("p", i, d, None if d <= 0 else {k: row[k] for k in PV})
+                if old_ is not None and age: row.update(old_)
+                row["news_delay"] = d; row["news_age"] = age
+            alive = set()
+            for row in self.units:
+                i = row["id"]; d = dl(row["prov"], cd, st); alive.add(i)
+                if d <= 0 and ("u", i) not in sess.news: row["news_age"] = 0; continue
+                old_, age = late("u", i, d, None if d <= 0 else {k: row[k] for k in UV})
+                if old_ is not None and age: row.update(old_)
+                row["news_age"] = age
+            if g.tick % 240 == 0:
+                for k in [k for k in sess.news if k[0] == "u" and k[1] not in alive]: del sess.news[k]
+        else:
+            if getattr(sess, "news", None): sess.news.clear()
         self.formations = dict(p.fxp)
         self.border = sess.border(); self.neutral_border = list(sess.neutral_border); self.fronts = sess.fronts_view()
         self.unexplored = [i for i in sorted(rel) if g.provs[i].terrain != "water" and any(b not in rel for b in g.provs[i].nbrs)]
         self.enemy = {}
         for i in p.visible:
-            if not g.pos[i]: continue
-            e = g.estimate(pid, i)
-            if e and e[3]: self.enemy[i] = dict(n=e[3], str=e[2], exact=e[0] == 2, types=e[1], who=next(u.owner for u in g.pos[i] if u.owner != pid))
+            row = None
+            if g.pos[i]:
+                e = g.estimate(pid, i)
+                if e and e[3]: row = dict(n=e[3], str=e[2], exact=e[0] == 2, types=e[1], who=next(u.owner for u in g.pos[i] if u.owner != pid))
+            if st > 0:
+                d = dl(i, cd, st)
+                if d > 0 or ("e", i) in sess.news:
+                    if row is None and ("e", i) not in sess.news: continue
+                    row, age = late("e", i, d, row)
+                    if row is not None: row = dict(row, news_age=age)
+            if row is not None: self.enemy[i] = row
 
     def army(self, level=0): return self._s.army_view(level)
     def count(self, name, n=1):

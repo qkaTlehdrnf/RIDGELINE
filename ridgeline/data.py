@@ -582,3 +582,16 @@ REVOLT_MILITIA = 0.6; REVOLT_SPREAD = 0.2                    # militia of a prov
 POP_JUNGLE = 0.6                                             # people of a jungle province in the year 0, as a share of what the same land would hold elsewhere
 FEVER_CAP = 0.6; FEVER_CURE = "vaccination"                  # what jungle land can feed is x this for an owner without this discovery (sleeping sickness, malaria, no draught animals)
 WILD_REMOTE = (2.0, 2.0, 1.8, 1.5, 1.2, 1.0, 1.0)            # desert, tundra and jungle provinces count this many times as remote, by the owner's age (caravans and porters, then rail, lorries, aircraft)
+
+# v36, THE NEWS TRAVELS AT THE PACE OF A RIDER. Before the electric telegraph a capital saw its far provinces as they had been weeks or months before, and its orders took as long to reach them:
+# the Roman imperial post made about 50 Roman miles (75 km) a day as a rule (Ramsay 1925, "The Speed of the Roman Imperial Post", JRS 15), news of an emperor's accession took a median of
+# about two months to be acted on in Egypt (Duncan-Jones 1990, Structure and Scale in the Roman Economy, ch. 1), and in the sixteenth century a letter from Constantinople reached Venice in
+# about five weeks as a rule (Sardella 1948, in Braudel 1949/1972, The Mediterranean, part II ch. 1, "distance, the first enemy"). A relay of riders is four to five times as fast as marching
+# infantry (15-20 km a day); on the world map infantry takes about 31 hours a province, so news takes NEWS_STEP hours per step from the capital (steps as in cap_dist: by sea a zone is half a
+# step), a little less on the post roads of the gunpowder age, and nothing from the industrial age on (telegraph 1844, Atlantic cable 1866). What is late: the state of far provinces, of your
+# own far units and of the enemy seen there, as the orders file reads them, and the orders it sends to far units and provinces. Standing orders (front, expand, explore, garrison) are carried
+# out on the spot, as a governor or a general carried out his instructions. RL_NEWS=0 gives v35.
+NEWS = __import__('os').environ.get('RL_NEWS', '1') == '1'
+NEWS_STEP = (7.0, 7.0, 5.0, 0.0, 0.0, 0.0, 0.0)          # hours per step from the capital, by the faction's age
+NEWS_FAR = 60.0                                          # steps counted for a place the capital has no route to
+NEWS_QUEUE = 4000                                        # orders on the road at one time, at most

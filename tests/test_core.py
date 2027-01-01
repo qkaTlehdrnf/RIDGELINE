@@ -2,6 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from ridgeline import data as D
+D.NEWS = False        # v36 is tested on its own (test_v36_news_by_rider); the older tests give orders that take effect at once
 from ridgeline.engine import Game, small_game
 from ridgeline.iface import Session, PolicyApi
 from ridgeline.match import run_match
@@ -1106,6 +1107,46 @@ def test_v34_the_world_wars():
         assert SOC.lock_of(p, "service") == D.LEVY_LOCK and SOC.lock_of(p, "family") == D.POLICY_LOCK
     finally: A.era_of = era
     assert D.RDY_ASSAULT <= -3.0 and D.MOR_CUT >= 1.0 and 0 < D.MOR_CUT_HELD < 1
+
+
+def test_v36_news_by_rider():
+    """Before the telegraph the capital sees far places late and its orders reach them late; from the industrial age on, at once."""
+    from ridgeline import ages as A
+    D.NEWS = True
+    era = A.era_of
+    try:
+        g = Game("world", seed=1); pid = 10; p = g.players[pid]; s = Session(g, pid); cd = g.cap_dist(pid)
+        A.era_of = lambda q: 0
+        assert s.news_step() == D.NEWS_STEP[0] > 0 and s.news_delay(p.capital) == 0
+        far = max((i for i in g.owned[pid] if i < g.sea0), key=lambda i: cd[i]); d = s.news_delay(far); assert d == int(cd[far] * D.NEWS_STEP[0] + 0.5) >= 24
+        # reports: the row of a far province is the one that left at least d hours ago
+        api = PolicyApi(s, {}); assert api.provs[far]["news_delay"] == d and api.provs[far]["news_age"] == 0 and api.provs[p.capital]["news_delay"] == 0
+        s0 = api.provs[far]["stock"]; g.stock[far] = s0 + 111.0; g.tick += 6
+        api = PolicyApi(s, {}); assert api.provs[far]["stock"] == s0 and api.provs[far]["news_age"] == 6
+        g.stock[p.capital] += 5.0; assert PolicyApi(s, {}).provs[p.capital]["stock"] == g.stock[p.capital]          # near the court: as it is
+        g.tick += d + 6; PolicyApi(s, {}); g.tick += d + 6; api = PolicyApi(s, {})
+        assert api.provs[far]["stock"] == s0 + 111.0 and api.provs[far]["news_age"] >= d
+        # orders: a far unit moves only when the rider has arrived; a unit at the capital moves at once
+        us = [u for u in g.punits[pid].values() if u.prov == p.capital and not u.st["dom"]]; u1, u2 = us[0], us[1]
+        u2.prov = far; g.pos[p.capital].remove(u2); g.pos[far].append(u2)
+        t1 = next(b for b in g.provs[p.capital].nbrs if b < g.sea0 and g.owner[b] == pid); t2 = next(b for b in g.provs[far].nbrs if b < g.sea0)
+        assert s.act("move %d P%d" % (u1.id, t1)).startswith("ok") and u1.path
+        assert s.act("move %d P%d" % (u2.id, t2)).startswith("ok") and not u2.path and len(s.road) == 1
+        assert s.act("move %d P%d" % (u2.id, t2)).startswith("ok") and len(s.road) == 1            # not sent twice
+        due = s.road[0][0]; assert due == g.tick + d
+        g.tick = due - 1; s._arrive(); assert not u2.path
+        g.tick = due; s._arrive(); assert u2.path and not s.road and not s.road_set
+        # one order for units at different distances is split by distance
+        u1.path = []; u2.path = []
+        assert s.act("hold %d,%d" % (u1.id, u2.id)).startswith("ok") and len(s.road) == 1 and str(u2.id) in s.road[0][2] and str(u1.id) not in s.road[0][2].split()[1].split(",")
+        # the telegraph: at once everywhere
+        A.era_of = lambda q: 3
+        assert s.news_step() == 0 and s.news_delay(far) == 0
+        s.road[:] = []; s.road_set.clear(); assert s.act("move %d P%d" % (u2.id, t2)).startswith("ok") and u2.path and not s.road
+        api = PolicyApi(s, {}); assert api.news["step_hours"] == 0 and "news_age" not in api.provs[far] and not s.news
+        assert "THE NEWS TRAVELS" in s.brief()
+        D.NEWS = False; A.era_of = lambda q: 0; assert s.news_step() == 0
+    finally: A.era_of = era; D.NEWS = False
 
 
 if __name__ == "__main__":
