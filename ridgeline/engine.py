@@ -1133,7 +1133,7 @@ class Game:
     def _economy(self):
         provs = self.provs
         if self.tick % 24 == 0:
-            SOC.day(self); SOC.plague_day(self); self._econ_day(); self._locals_day(); self._sea_trade()
+            SOC.day(self); SOC.plague_day(self); SOC.scourges_day(self); self._econ_day(); self._locals_day(); self._sea_trade()
             if self.ages: A.daily(self); A.leak(self)
         for p in self.players:
             if not p.alive: continue

@@ -3,6 +3,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from ridgeline import data as D
 D.NEWS = False        # v36 is tested on its own (test_v36_news_by_rider); the older tests give orders that take effect at once
+D.STRIFE = D.EPID = D.FAMINE = False      # v37 is tested on its own (test_v37_*); the older tests count people and land without random scourges
 from ridgeline.engine import Game, small_game
 from ridgeline.iface import Session, PolicyApi
 from ridgeline.match import run_match
@@ -1148,6 +1149,70 @@ def test_v36_news_by_rider():
         D.NEWS = False; A.era_of = lambda q: 0; assert s.news_step() == 0
     finally: A.era_of = era; D.NEWS = False
 
+
+
+def test_v37_strife_succession_and_split():
+    from ridgeline import society as SOC
+    old = (D.STRIFE, dict(D.DEPOSED), dict(D.REIGN))
+    try:
+        D.STRIFE = True
+        g = Game("world", seed=1); p = max(g.players, key=lambda q: len(g.owned[q.id])); pid = p.id; s = Session(g, pid)
+        assert "succession" in D.POLICIES and p.policy["succession"] == "elective" and s.act("policy succession primogeniture").startswith("ok")
+        for k in D.REIGN: D.REIGN[k] = 1e-6; D.DEPOSED[k] = 1.0
+        p.realm = dict(size=40, load=0.0, admin=80, over=0.0)          # small for its age: no split
+        n0 = len(g.owned[pid]); SOC.strife_day(g, 1.0)
+        assert p.ruler["failed"] == 1 and len(g.owned[pid]) == n0
+        land = sorted((i for i in g.owned[pid] if i < g.sea0 and i != p.capital), key=lambda i: -((g.provs[i].cx - g.provs[p.capital].cx) ** 2 + (g.provs[i].cy - g.provs[p.capital].cy) ** 2))
+        far = land[0]; p.depots = {p.capital: 0.5, far: 0.5}; p.depot_want = dict(p.depots)
+        u = g.spawn(pid, "inf", far); assert u is not None
+        assert SOC.strife_split(g, p)
+        g._check_end()
+        assert g.owner[far] != pid and far not in p.depots and p.alive and len(g.owned[pid]) < n0
+        assert g.owner[far] >= 0 or g.local[far] >= 100.0                    # the army there went with the governor (or restored a fallen realm)
+        assert any(c == "strife" for (c, _n) in p.lost_land)
+        api = PolicyApi(s, {}); assert api.people["ruler"]["failed"] == 1 and api.people["ruler"]["law"] == "primogeniture"
+    finally:
+        D.STRIFE, d_, r_ = old; D.DEPOSED.clear(); D.DEPOSED.update(d_); D.REIGN.clear(); D.REIGN.update(r_)
+
+
+def test_v37_pestilence_spreads_and_medicine_cuts_it():
+    from ridgeline import society as SOC
+    old = (D.EPID, D.EPID_RATE)
+    try:
+        D.EPID = True; D.EPID_RATE = 1e6
+        g = Game("world", seed=2); SOC.day(g); w0 = sum(g.pop)
+        SOC.epid_day(g, 1.0); st = g.epid; assert st["active"]
+        for _ in range(5): SOC.epid_day(g, 1.0)
+        pan = st["active"][0] if st["active"] else None
+        hit = sum(1 for x in st["imm"] if x > -1e8); assert hit >= 5 and sum(g.pop) < w0           # a wave spreads and kills
+        z = SOC._zone_of(g); assert all(z[i] < 0 for i in range(g.sea0) if st["imm"][i] > -1e8)      # the Americas and Oceania stay apart
+        a = g.players[0]; b = g.players[1]; a.known.add("vaccination"); a.known.add("sanitation")
+        pa = dict(kill=0.4, front={}, dead={}, hit=0); ia = next(i for i in g.owned[a.id] if i < g.sea0); ib = next(i for i in g.owned[b.id] if i < g.sea0)
+        st["imm"][ia] = st["imm"][ib] = -1e9; g.pop[ia] = g.pop[ib] = 500.0; SOC._infect(g, ia, pa, 0.0, st); SOC._infect(g, ib, pa, 0.0, st)
+        assert abs((500.0 - g.pop[ia]) / (500.0 - g.pop[ib]) - 0.25) < 1e-6                 # inoculation and sanitation: a quarter of the toll
+        assert "pestilence" in PolicyApi(Session(g, 0), {}).people
+    finally:
+        D.EPID, D.EPID_RATE = old
+
+
+def test_v37_famine_where_land_is_full_and_granaries():
+    from ridgeline import society as SOC
+    old = (D.FAMINE, D.FAMINE_RATE)
+    try:
+        D.FAMINE = True; D.FAMINE_RATE = 1e6
+        out = []
+        for stores in ("none", "granaries"):
+            g = Game("world", seed=3); SOC.day(g); p = g.players[0]; p.policy["stores"] = stores
+            full = [i for i in g.owned[p.id] if i < g.sea0 and i != p.capital][:3]; empty = [i for i in g.owned[p.id] if i < g.sea0 and i not in full and i != p.capital][:2]
+            for i in full: g.pop[i] = g.feeds[i]
+            for i in empty: g.pop[i] = g.feeds[i] * 0.3
+            b = {i: g.pop[i] for i in full + empty}; SOC.famine_day(g, 1.0)
+            assert all(g.pop[i] == b[i] for i in empty)                                   # land with room does not starve
+            out.append([1.0 - g.pop[i] / b[i] for i in full])
+        assert all(x > 0 for x in out[0]) and all(abs(y / x - D.FAMINE_STORES) < 1e-6 for x, y in zip(*out))
+        assert g.famines and g.lost[full[0]] > 0
+    finally:
+        D.FAMINE, D.FAMINE_RATE = old
 
 if __name__ == "__main__":
     for k, f in list(globals().items()):

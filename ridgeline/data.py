@@ -451,7 +451,12 @@ POLICIES = dict(
             ("public", "sanitation", {}, "sewers, clinics and midwives paid from the treasury")],
     rule=[("direct", None, {}, "your own officials everywhere"),
           ("autonomy", None, dict(unrest=0.4, integ=0.5), "new land keeps its own rulers and pays tribute: calm, but it yields less until integrated and integrates slowly"),
-          ("assimilate", None, dict(unrest=1.5, integ=1.6), "your law, tongue and settlers are pressed on new land: it becomes yours faster and resents it meanwhile")])
+          ("assimilate", None, dict(unrest=1.5, integ=1.6), "your law, tongue and settlers are pressed on new land: it becomes yours faster and resents it meanwhile")],
+    succession=[("elective", None, {}, "the great men choose the next ruler from the ruling house (reigns about 12 years; about half end in a fight over the throne)"),
+                ("seniority", None, {}, "the eldest man of the house inherits (reigns about 9 years; most end in a fight over the throne)"),
+                ("primogeniture", None, {}, "the eldest child inherits (reigns about 22 years; about one in six ends in a fight over the throne)")],
+    stores=[("none", None, {}, "the harvest is left to the market and the landlords"),
+            ("granaries", None, dict(res=0.97), "the state keeps grain stores against bad years: far fewer die in a famine, a little of the yield goes to the stores")])
 POP_FX = dict(irrig="", sanit="towns stop being deadlier than the country; health policy 'public' can be chosen", vacc="", fert="", school="family policy 'equality' can be chosen", antib="", green="",
               contra="family policy 'planning' can be chosen")     # (what a discovery does for the people themselves is said by pop_fx below, from the tables)
 
@@ -595,3 +600,48 @@ NEWS = __import__('os').environ.get('RL_NEWS', '1') == '1'
 NEWS_STEP = (7.0, 7.0, 5.0, 0.0, 0.0, 0.0, 0.0)          # hours per step from the capital, by the faction's age
 NEWS_FAR = 60.0                                          # steps counted for a place the capital has no route to
 NEWS_QUEUE = 4000                                        # orders on the road at one time, at most
+
+# v37, THE THREE SCOURGES: strife, pestilence and dearth (the audit of 2027-01-01, thread "빠진 역사 요소 전수 점검하기"; each part has its own switch).
+# (1) STRIFE (RL_STRIFE). Every realm has a ruler; a reign ends at random and the succession may fail. Kokkonen & Sundell 2014 ("Delivering Stability: Primogeniture and
+# Autocratic Survival in European Monarchies 1000-1800", APSR 108), 961 monarchs of 42 states: mean reign 12.4 years where the ruler was elected, 9.1 under agnatic
+# seniority, 21.6 under primogeniture; deposed 49%, 57% and 16% (by the authors' own coding). A deposition is counted here as a failed succession. Killings of kings
+# fell from 1.1 to 0.19 per 100 ruler-years between the 11th and the 18th century (Eisner 2011, "Killing Kings", Br. J. Criminology 51), and the bureaucratic states of
+# the age of nations mostly passed power on without war, hence STRIFE_AGE. A failed succession sets the unintegrated land astir (STRIFE_UNREST); where the realm has a
+# second seat of power (a depot) far from the capital and is large for what its age can administer, that region may go its own way under its governor and the army there
+# (the Mongol realm after 1259, the Carolingian after 843, the Gallic and Palmyrene empires of 260-274; Scheidel 2019, Escape from Rome; Turchin & Nefedov 2009, Secular Cycles).
+# The chance of a split given a failed succession (STRIFE_SPLIT x (load/admin - STRIFE_FROM), at most 0.9) is the project's own estimate, to be checked against how often
+# realms of each size broke up; it is not a published figure.
+STRIFE = __import__('os').environ.get('RL_STRIFE', '1') == '1'
+REIGN = dict(elective=12.4, seniority=9.1, primogeniture=21.6)      # mean years of a reign by the law of succession
+DEPOSED = dict(elective=0.49, seniority=0.57, primogeniture=0.16)   # share of reigns that end in a failed succession
+STRIFE_AGE = (1.0, 1.0, 0.5, 0.2, 0.2, 0.2, 0.2)                    # ... x this by the ruler's age
+STRIFE_UNREST = 0.25; STRIFE_SPLIT = 0.6; STRIFE_FROM = 0.4; STRIFE_MIN = 8; STRIFE_SHARE = 0.45   # unrest added; split chance per unit of load/admin above STRIFE_FROM; smallest and largest region that goes
+# (2) PESTILENCE (RL_EPID). The crowd diseases of the Old World came back in great waves that followed the roads and the sea lanes: the Antonine plague (165-180), the
+# plague of Cyprian (249-262), the Justinianic plague (541-549, returning until about 750), the Black Death (1346-53, returning until about 1720), cholera from 1817, the
+# influenza of 1918. The Black Death killed a third to a half of Europe (Benedictow 2004 up to 60%; Daileader 45-50%, 75-80% around the Mediterranean, about 20% in England
+# and Germany), a third of the Middle East (Dols 1977) and a quarter to a third of Europe in Zhang et al. 2007 (PNAS 104); how deadly the Justinianic wave was is disputed
+# (Mordechai et al. 2019, PNAS 116, argue for local rather than general loss). Here a pandemic breaks out at random (EPID_RATE a year) in a crowded province, spreads along
+# land links (EPID_LAND a year) and by ship between coasts within EPID_HOPS sea zones (EPID_SEA a year), and kills in each province it reaches a share that grows with the
+# crowd (EPID_CROWD). A province it has passed is spared for EPID_IMMUNE years. Inoculation, sanitation and antibiotics and the health policy 'public' cut the toll
+# (EPID_CURE); a closed border halves its passage into your land (the quarantine of Ragusa, 1377). The Americas and Oceania are apart until the great dying reaches them.
+EPID = __import__('os').environ.get('RL_EPID', '1') == '1'
+# The toll of a wave is drawn between EPID_KILL: the Black Death, the worst on record, took the world from about 475 to 350-375 million (a fifth to a quarter; see above),
+# the Antonine and Justinianic waves far less over the world as a whole (Harper 2017, The Fate of Rome; Mordechai et al. 2019).
+EPID_RATE = 1.0 / 250.0; EPID_KILL = (0.05, 0.35); EPID_CROWD = 0.3; EPID_CROWD_LIM = (0.5, 1.3)
+EPID_LAND = 3.0; EPID_SEA = 2.0; EPID_HOPS = 2; EPID_DUR = 3.0; EPID_IMMUNE = 60.0; EPID_CLOSED = 0.5
+EPID_CURE = dict(vaccination=0.5, sanitation=0.5, antibiotics=0.3); EPID_HEALTH = 0.7
+# (3) DEARTH (RL_FAMINE). Bad harvests struck whole regions: the Great Famine of 1315-17 killed about 10-15% in southern England and 10% in northern France, 10-25% in many towns
+# (Jordan 1996, The Great Famine), the seventeenth-century crisis of the Little Ice Age cost China some 43% of its people in 1620-50 (Zhang et al. 2007; Parker 2013, Global
+# Crisis), the monsoon failures of 1876-78 and 1896-1902 some 30-60 million lives (Davis 2001). Famine kills where people press on what the land feeds, little where there is
+# room (FAMINE_FROM: share of the land's room at which a bad year starts to kill). Cold phases raise the odds: the Late Antique Little Ice Age 536-660 (Buentgen et al. 2016,
+# Nature Geoscience 9) and the Little Ice Age's coldest spells (Zhang et al. 2007: war and famine clustered in the cold phases; Parker 2013). Railways ended the link between
+# bad rain and famine deaths in India (Burgess & Donaldson 2010, AER P&P 100), and fertiliser and the green revolution made harvests steadier (FAMINE_CURE); public granaries
+# (the stores policy; Will & Wong 1991, Nourish the People, on the Qing ever-normal granaries) save lives at a cost in yield. A famine also stirs unrest.
+FAMINE = __import__('os').environ.get('RL_FAMINE', '1') == '1'
+FAMINE_RATE = 1.0 / 40.0; FAMINE_KILL = 0.15; FAMINE_FROM = 0.6; FAMINE_UNREST = 0.15; FAMINE_RAIL = 2.0
+FAMINE_COLD = ((536, 660, 1.5), (1300, 1350, 1.5), (1560, 1720, 2.0))    # (from year, to year, odds x)
+FAMINE_CURE = dict(railways=0.3, fertiliser=0.5, green_revolution=0.3); FAMINE_STORES = 0.5
+# Land emptied by pestilence or famine fills again faster than the slow long-run growth: England went from 2.8 to 5.3 million in 1541-1656, about 0.55% a year, while it
+# regained the land the late-medieval plagues had emptied (Wrigley & Schofield 1981, The Population History of England). So the people lost to them come back at up to
+# POP_RECOVER a year (on top of ordinary growth, while there is room) until the loss is made good.
+POP_RECOVER = 0.005

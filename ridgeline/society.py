@@ -7,6 +7,7 @@ Each faction chooses standing policies (family, service, settlement, borders, he
 Rule: land a faction takes is not at once part of it. Each province has an integration share for its owner that rises over generations;
 until then it yields little and can rise against its owner. A realm larger than its age can administer, and land far from its depots,
 loses yield to corruption and grows restless."""
+import math
 from . import data as D, ages as A
 
 AXES = D.POLICIES
@@ -187,12 +188,17 @@ def day(g):
     if not g.ages: return
     dt = dt_years(g.tick); P = g.provs; sea0 = g.sea0; own = g.owner; pop = g.pop; pop0 = g.pop0; pop1 = getattr(g, 'pop1', None) or [0.0] * g.n; last = len(D.FERT_OPEN) - 1; dev = g.dev; integ = g.integ; unrest = g.unrest; pos = g.pos
     fought = set(k for k in g.battles if k < sea0); soc_y = g.soc_y; soc_mp = g.soc_mp
+    room = g.__dict__.get("feeds")
+    if room is None or len(room) != g.n: room = g.feeds = [0.0] * g.n      # v37: what each province feeds today (for famines)
+    lost = g.__dict__.get("lost")
     lcap = D.POP_LOCAL_CAP[min(len(D.POP_LOCAL_CAP) - 1, g.local_era)]
     lr = D.POP_LOCAL_R[min(len(D.POP_LOCAL_R) - 1, g.local_era)]
     for i in range(sea0):                                    # peoples under no faction
         if own[i] >= 0 or pop[i] <= 0: continue
         K = max(pop0[i] * D.POP_ROOM0 * lcap * fert_eff(P[i], g.local_era) / fert_eff(P[i], last), pop1[i] * D.POP_KEEP); x = pop[i]
+        room[i] = K
         pop[i] = x + lr * dt * x * (1.0 - x / K) if x < K else x - D.POP_FALL * dt * (x - K)
+        if lost and lost[i] > 0 and x < K: b_ = min(lost[i], D.POP_RECOVER * dt * x * (1.0 - x / K)); pop[i] += b_; lost[i] -= b_      # v37
         soc_y[i] = soc_mp[i] = 1.0
     ey = D.POP_EXP_Y; em = D.POP_EXP_MP; revolts = []
     mean = sum(pop[i] for i in range(sea0)) / float(max(1, sea0)); g.pop_mean = mean; ea = D.POP_ABS; amin = D.POP_ABS_MIN      # v27: yields follow the people of the province against the world's mean
@@ -227,9 +233,12 @@ def day(g):
             d = dev[i]; x = pop[i] * drawn; fe = fert_eff(P[i], era)       # pop0 = the land's room with the knowledge of the year 0 once it is fully opened; thin land not yet opened holds less
             if cmw > 0.0: cm = cm0 * (1.0 + cmw * min(1.0, D.WORKS_MIN + (1.0 - D.WORKS_MIN) * infra_[i] / D.WORKS_FULL))      # v31: the works of the land (see D.WORKS)
             K = max(pop0[i] * D.POP_ROOM0 * cm * ((1.0 + D.POP_DEV_CAP * d) * capd if d > 0 else capr) * (fever if i in jungle else 1.0) * fe / fert_eff(P[i], last), pop1[i] * D.POP_KEEP)
+            room[i] = K
             r = r0 / (1.0 + D.POP_DEV_DROP * d) * (city_r if d > 0 else 1.0)
             if i in fought: x *= max(0.0, 1.0 - min(D.POP_BATTLE, 1.0 - (1.0 - D.POP_BATTLE_YEAR) ** dt))
-            elif x < K: x += r * dt * x * (1.0 - x / K)
+            elif x < K:
+                x += r * dt * x * (1.0 - x / K)
+                if lost and lost[i] > 0: b_ = min(lost[i], D.POP_RECOVER * dt * x * (1.0 - x / K)); x += b_; lost[i] -= b_      # v37: land emptied by plague or famine fills again
             else: x -= D.POP_FALL * dt * (x - K)
             if openb and x < K:                                   # open borders: people come from crowded land next door that is not yours
                 for b in P[i].nbrs:
@@ -353,4 +362,209 @@ def view(g, pid):
                 phase={ax: round(p.policy_w[ax], 2) for ax in AXES if p.policy_w[ax] < 1.0},
                 can_choose={ax: [o for o in options(p, ax) if o != p.policy[ax]] for ax in AXES if p.policy_t.get(ax) is None or yn - A.year_f(p.policy_t[ax]) >= lock_of(p, ax)},
                 health_cost=round(p.health_cost, 1), world_mean=round(getattr(g, 'pop_mean', 0.0), 1), provinces=n, load=p.realm.get("load", n), admin=p.realm["admin"], over=p.realm["over"], assim=p.realm.get("assim", 1.0),
-                integrated=sum(1 for i in own if g.integ[i] >= 1.0), restless=sorted(((round(g.unrest[i], 2), i) for i in own if g.unrest[i] >= 0.5), reverse=True)[:12])
+                integrated=sum(1 for i in own if g.integ[i] >= 1.0), restless=sorted(((round(g.unrest[i], 2), i) for i in own if g.unrest[i] >= 0.5), reverse=True)[:12],
+                ruler=dict(p.__dict__.get('ruler') or dict(since=0, reigns=1, failed=0, last_failed=None), law=p.policy.get('succession')) if D.STRIFE else None,
+                pestilence=dict(active=[dict(year=x['y0'], at=x['at'], provinces=x['hit'], here=sum(1 for i in x['front'] if g.owner[i] == pid)) for x in (g.__dict__.get('epid') or {}).get('active', [])],
+                                past=list((g.__dict__.get('epid') or {}).get('past', []))[-6:]) if D.EPID else None,
+                famines=list(g.__dict__.get('famines', []))[-8:] if D.FAMINE else None)
+
+
+# ---- v37, the three scourges: strife, pestilence and dearth (see D.STRIFE, D.EPID, D.FAMINE) ----
+
+def _hrng(g):
+    r = g.__dict__.get("hrng")
+    if r is None:
+        import random
+        r = g.hrng = random.Random(g.seed * 104729 + 37)      # a stream of its own, so that switching these rules off leaves the rest of the war as it was
+    return r
+
+
+def scourges_day(g):
+    """Once a day, after the people have grown (SOC.day)."""
+    if not g.ages or not getattr(g, "home", None): return
+    dt = dt_years(g.tick)
+    if D.STRIFE: strife_day(g, dt)
+    if D.EPID: epid_day(g, dt)
+    if D.FAMINE: famine_day(g, dt)
+
+
+def strife_day(g, dt):
+    """A reign ends at random; the succession may fail (D.REIGN, D.DEPOSED)."""
+    rng = _hrng(g); yr = A.year_f(g.tick)
+    for p in g.players:
+        if not p.alive: continue
+        law = p.policy.get("succession", "elective"); ru = p.__dict__.setdefault("ruler", dict(since=yr, reigns=1, failed=0, last_failed=None))
+        if rng.random() >= 1.0 - math.exp(-dt / D.REIGN[law]): continue
+        ru["since"] = yr; ru["reigns"] += 1
+        if rng.random() >= D.DEPOSED[law] * D.STRIFE_AGE[min(len(D.STRIFE_AGE) - 1, A.era_of(p))]:
+            g.event(p.id, "news", "your ruler has died and the %s succession passed in peace" % law); continue
+        ru["failed"] += 1; ru["last_failed"] = int(yr)
+        n = 0
+        for i in g.owned[p.id]:
+            if i < g.sea0 and i != p.capital and g.integ[i] < 1.0: g.unrest[i] = min(0.99, g.unrest[i] + D.STRIFE_UNREST); n += 1
+        g.event(p.id, "revolt", "the succession has failed (%s law): rivals fight over the throne; unrest +%g in your %d unintegrated provinces" % (law, D.STRIFE_UNREST, n))
+        ratio = p.realm.get("load", 0) / float(max(1, p.realm.get("admin", 1)))
+        if rng.random() < min(0.9, D.STRIFE_SPLIT * (ratio - D.STRIFE_FROM)): strife_split(g, p)
+
+
+def strife_split(g, p):
+    """A failed succession in a large realm: the region of its farthest seat of power goes its own way with the army there."""
+    P = g.provs; own = g.owner; sea0 = g.sea0; cap = p.capital; pos = g.pos
+    seats = [d for d in p.depots if d != cap and own[d] == p.id and d not in p.depot_build and d < sea0]
+    if not seats or cap is None: return False
+    d2 = lambda a, b: (P[a].cx - P[b].cx) ** 2 + (P[a].cy - P[b].cy) ** 2
+    land = [i for i in g.owned[p.id] if i < sea0 and i != cap]
+    near = {}
+    for i in land: near.setdefault(min([cap] + seats, key=lambda s: (d2(i, s), s)), []).append(i)
+    cands = [s for s in seats if len(near.get(s, ())) >= D.STRIFE_MIN]
+    if not cands: return False
+    seat = max(cands, key=lambda s: (d2(s, cap), -s))
+    reg = sorted(near[seat], key=lambda i: (d2(i, seat), i))[:max(D.STRIFE_MIN, int(D.STRIFE_SHARE * len(land)))]
+    home = g.home; cnt = {}
+    for i in reg:
+        h = home[i]
+        if h >= 0 and h != p.id and not g.players[h].alive: cnt[h] = cnt.get(h, 0) + 1
+    armed = 0.0
+    for i in reg:
+        s_ = 0.0
+        for u in list(pos[i]):
+            if u.owner == p.id and u.type != "rec": s_ += u.str; g._die(u, None, quiet=True)
+        armed += s_; g.__dict__.setdefault("_strife_arms", {})[i] = s_
+    h = max(cnt, key=lambda k: (cnt[k], -k)) if cnt else -1
+    back = False
+    if h >= 0 and 2 * cnt[h] >= len(reg):                   # the governor restores the old realm of that land (Egypt under the Ptolemies, Persia under the Sasanians)
+        s0 = next((i for i in reg if home[i] == h and not any(u.type != "rec" for u in pos[i])), None)
+        if s0 is not None: back = g.restore(h, s0, p.id, p.id)
+    arms = g.__dict__.pop("_strife_arms", {}); left = 0
+    for i in reg:
+        if own[i] != p.id: continue
+        g._set_owner(i, -1); g.local0[i] = max(g.local0[i], arms.get(i, 0.0)); g.local[i] = max(g.local0[i] * D.REVOLT_MILITIA, arms.get(i, 0.0))
+        g.unrest[i] = 0.0; g.land_lost(p.id, i, "strife"); left += 1
+    g._own_dirty = True
+    g.event(p.id, "revolt", "civil war: the governor of P%d and the army there (%d units' worth) have broken away with %d provinces%s" % (seat, round(armed / 100.0), len(reg), (" and restored %s" % g.players[h].faction) if back else ""))
+    for q in g.players:
+        if q.alive and q.id != p.id and (seat in q.visible or p.id in q.known_caps): g.event(q.id, "news", "civil war in %s: the region of P%d has broken away" % (p.faction, seat), key="strife%d" % p.id)
+    return True
+
+
+def _zone_of(g):
+    z = g.__dict__.get("_pz")
+    if z is None:
+        P = g.provs; z = g._pz = [next((k for k, (nm, f) in enumerate(D.PLAGUE_ZONES) if P[i].lon is not None and f(P[i].lat, P[i].lon)), -1) for i in range(g.sea0)]
+    return z
+
+
+def _epid_ok(g, i, yr, st):
+    if g.pop[i] <= 0 or g.provs[i].terrain == "water" or st["imm"][i] > yr - D.EPID_IMMUNE: return False
+    if D.PLAGUE:
+        k = _zone_of(g)[i]
+        if k >= 0 and k not in g.__dict__.get("plague", {}): return False     # apart from the Old World until the great dying reaches it
+    return True
+
+
+def _cure(g, p, tbl):
+    m = 1.0
+    for t, v in tbl.items():
+        if has(p, t): m *= v
+    return m
+
+
+def _infect(g, i, pan, yr, st):
+    st["imm"][i] = yr; pop = g.pop; o = g.owner[i]; mean = getattr(g, "pop_mean", 0.0) or 1.0
+    lo, hi = D.EPID_CROWD_LIM; c = min(hi, max(lo, (pop[i] / mean) ** D.EPID_CROWD))
+    m = min(0.9, pan["kill"] * c)
+    if o >= 0:
+        p = g.players[o]; m *= _cure(g, p, D.EPID_CURE) * (D.EPID_HEALTH if p.policy.get("health") == "public" else 1.0)
+        tol = pan["dead"]; tol[o] = tol.get(o, 0.0) + pop[i] * m
+    _lose(g, i, pop[i] * m); pop[i] *= 1.0 - m; pan["front"][i] = D.EPID_DUR; pan["hit"] += 1
+
+
+def epid_day(g, dt):
+    """Pandemics of the Old World (D.EPID)."""
+    rng = _hrng(g); yr = A.year_f(g.tick); P = g.provs; sea0 = g.sea0; own = g.owner
+    st = g.__dict__.get("epid")
+    if st is None: st = g.epid = dict(active=[], imm=[-1e9] * sea0, past=[])
+    if rng.random() < 1.0 - math.exp(-D.EPID_RATE * dt):
+        cand = [i for i in range(sea0) if P[i].city and _epid_ok(g, i, yr, st)]
+        if cand:
+            w = [g.pop[i] ** 2 for i in cand]; tot = sum(w); r = rng.random() * tot; s0 = cand[-1]
+            for i, x in zip(cand, w):
+                r -= x
+                if r <= 0: s0 = i; break
+            pan = dict(y0=int(yr), kill=rng.uniform(*D.EPID_KILL), front={}, dead={}, hit=0, at=s0)
+            _infect(g, s0, pan, yr, st); st["active"].append(pan)
+            for q in g.players:
+                if q.alive and (s0 in q.visible or own[s0] == q.id): g.event(q.id, "news", "a great pestilence has broken out at P%d" % s0)
+    if not st["active"]: return
+    steps = max(1, int(math.ceil(max(D.EPID_LAND, D.EPID_SEA) * dt)))
+    pl = 1.0 - math.exp(-D.EPID_LAND * dt / steps); ps = 1.0 - math.exp(-D.EPID_SEA * dt / steps); hop = dt / steps
+    for pan in list(st["active"]):
+        for _ in range(steps):
+            fr = pan["front"]; new = []
+            for i in sorted(fr):
+                for b in P[i].nbrs:
+                    if b >= sea0 or b in fr or not _epid_ok(g, b, yr, st): continue
+                    q = pl
+                    if own[b] >= 0 and own[b] != own[i] and g.players[own[b]].policy.get("borders") == "closed": q *= D.EPID_CLOSED
+                    if rng.random() < q: new.append(b)
+                if P[i].coast and rng.random() < ps:        # by ship to a coast within EPID_HOPS sea zones
+                    zs = set(P[i].coast); edge = list(zs)
+                    for _h in range(D.EPID_HOPS - 1):
+                        edge = [y for z in edge for y in P[z].nbrs if y >= sea0 and y not in zs]; zs.update(edge)
+                    coast = sorted(set(c for z in zs for c in P[z].coast if c != i))
+                    if coast:
+                        b = coast[rng.randrange(len(coast))]
+                        if b not in fr and _epid_ok(g, b, yr, st) and not (own[b] >= 0 and own[b] != own[i] and g.players[own[b]].policy.get("borders") == "closed" and rng.random() >= D.EPID_CLOSED): new.append(b)
+            for i in list(fr):
+                fr[i] -= hop
+                if fr[i] <= 0: del fr[i]
+            for b in new:
+                if st["imm"][b] <= yr - D.EPID_IMMUNE: _infect(g, b, pan, yr, st)
+            if not fr: break
+        for o, v in sorted(pan["dead"].items()):
+            if v >= 1.0 and g.players[o].alive: g.event(o, "news", "the pestilence that broke out at P%d in %d has killed %dk of your people so far" % (pan["at"], pan["y0"], round(v)), key="epid%d" % pan["y0"], gap=24 * 30)
+        if not pan["front"]:
+            st["active"].remove(pan); st["past"].append(dict(year=pan["y0"], at=pan["at"], provinces=pan["hit"], dead=int(sum(pan["dead"].values())))); del st["past"][:-20]
+
+
+def _lose(g, i, x):
+    l = g.__dict__.get("lost")
+    if l is None or len(l) != g.n: l = g.lost = [0.0] * g.n
+    l[i] += x
+
+
+def _region_of(g):
+    r = g.__dict__.get("_preg")
+    if r is None:
+        P = g.provs; R = D.POP_REGIONS
+        r = g._preg = [next((k for k, reg in enumerate(R) if P[i].lon is not None and reg[1](P[i].lat, P[i].lon)), len(R) - 1) for i in range(g.sea0)]
+    return r
+
+
+def famine_day(g, dt):
+    """Bad harvests over a whole region (D.FAMINE)."""
+    rng = _hrng(g); yr = A.year_f(g.tick); P = g.provs; sea0 = g.sea0; own = g.owner; pop = g.pop; room = g.__dict__.get("feeds")
+    if room is None: return
+    reg = _region_of(g); odds = D.FAMINE_RATE
+    for a, b, x in D.FAMINE_COLD:
+        if a <= yr < b: odds *= x
+    st = g.__dict__.setdefault("famines", [])
+    for k, R in enumerate(D.POP_REGIONS):
+        if rng.random() >= 1.0 - math.exp(-odds * dt): continue
+        s = rng.uniform(0.5, 1.0); dead = {}; tot = 0.0
+        for i in range(sea0):
+            if reg[i] != k or pop[i] <= 0 or room[i] <= 0 or P[i].terrain == "water": continue
+            c = pop[i] / room[i]
+            if c <= D.FAMINE_FROM: continue
+            m = D.FAMINE_KILL * s * min(1.0, (c - D.FAMINE_FROM) / (1.0 - D.FAMINE_FROM)); o = own[i]
+            if o >= 0:
+                p = g.players[o]
+                for t, v in D.FAMINE_CURE.items():
+                    if has(p, t) and (t != "railways" or g.infra[i] >= D.FAMINE_RAIL): m *= v
+                if p.policy.get("stores") == "granaries": m *= D.FAMINE_STORES
+                if i != p.capital: g.unrest[i] = min(0.99, g.unrest[i] + D.FAMINE_UNREST * m / D.FAMINE_KILL)
+                dead[o] = dead.get(o, 0.0) + pop[i] * m
+            tot += pop[i] * m; _lose(g, i, pop[i] * m); pop[i] *= 1.0 - m
+        if tot > 0: st.append(dict(year=int(yr), region=R[0], dead=int(tot))); del st[:-30]
+        for o, v in sorted(dead.items()):
+            if v >= 1.0: g.event(o, "news", "bad harvests in %s: famine has killed %dk of your people" % (R[0], round(v)), key="famine%d" % k, gap=24)

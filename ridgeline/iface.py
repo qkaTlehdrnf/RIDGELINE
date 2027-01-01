@@ -504,6 +504,26 @@ class Session:
                 L.append("THE GREAT DYING: %s were apart from the rest of the world for ten thousand years and have not met its crowd diseases. From the day a faction seated outside one of them holds land inside it, or its shipping reaches that coast, "
                          "(or one seated inside holds land outside), below %g degrees of latitude, the people of every province of that zone fall to %d%% of their number over %d years, whoever rules them; "
                          "yields and manpower follow the people. api.people['plague'] = {zone: year it began}." % (" and ".join(z[0] for z in D.PLAGUE_ZONES), D.PLAGUE_LAT, round(D.PLAGUE_LEFT * 100), D.PLAGUE_YEARS))
+            if D.STRIFE:
+                L.append("THE SUCCESSION: your realm has a ruler. A reign ends at random, on average after %s years by your law of succession (policy 'succession'), and the succession fails in %s of reigns "
+                         "(Kokkonen & Sundell 2014, 961 European monarchs 1000-1800); from the gunpowder age x%g, from the industrial age x%g. A failed succession adds %g unrest in every province of yours that is not yet integrated, "
+                         "and when your load is more than %g x what you can administer, the region of your seat of power (depot) farthest from the capital may break away with the army standing there, "
+                         "with chance %g x (load/admin - %g) (at most 90%%): its provinces (at least %d, at most %d%% of your land, those nearest that depot) become free land held by that army, or restore the fallen realm whose homeland it is. "
+                         "api.people['ruler'] = {since, reigns, failed, last_failed, law}."
+                         % (", ".join("%s %g" % kv for kv in D.REIGN.items()), ", ".join("%s %d%%" % (k, round(v * 100)) for k, v in D.DEPOSED.items()), D.STRIFE_AGE[2], D.STRIFE_AGE[3], D.STRIFE_UNREST, D.STRIFE_FROM,
+                            D.STRIFE_SPLIT, D.STRIFE_FROM, D.STRIFE_MIN, round(D.STRIFE_SHARE * 100)))
+            if D.EPID:
+                L.append("PESTILENCE: great pandemics break out at random, on average once in %d years, in a crowded town of the Old World, and spread along the land (about %g provinces a year) and by ship between coasts up to %d sea zones apart. "
+                         "Each province a wave reaches loses %d-%d%% of its people (the figure is the wave's own), more where it is crowded (x (people / world mean)^%g, within x%g-%g); a province it has passed is spared for %d years. "
+                         "%s and the health policy 'public' (x%g) cut your toll; a closed border halves its passage into your land. api.people['pestilence'] = {active: [{year, at, provinces, here}], past}."
+                         % (round(1.0 / D.EPID_RATE), D.EPID_LAND, D.EPID_HOPS, round(D.EPID_KILL[0] * 100), round(D.EPID_KILL[1] * 100), D.EPID_CROWD, D.EPID_CROWD_LIM[0], D.EPID_CROWD_LIM[1], D.EPID_IMMUNE,
+                            ", ".join("%s x%g" % kv for kv in D.EPID_CURE.items()), D.EPID_HEALTH))
+            if D.FAMINE:
+                L.append("DEARTH: a bad harvest strikes each of the world's %d great regions on average once in %d years (%s). It kills only where people press on what the land feeds: from %d%% of a province's room up, "
+                         "up to %d%% of its people where it is full, and adds unrest in proportion. %s (railways only where infrastructure is %g or more) and the stores policy 'granaries' (x%g, costs %d%% of yields) cut the toll. "
+                         "api.people['famines'] lists the latest."
+                         % (len(D.POP_REGIONS), round(1.0 / D.FAMINE_RATE), "; ".join("x%g in %d-%d" % (x, a_, b_) for a_, b_, x in D.FAMINE_COLD), round(D.FAMINE_FROM * 100), round(D.FAMINE_KILL * 100),
+                            ", ".join("%s x%g" % kv for kv in D.FAMINE_CURE.items()), D.FAMINE_RAIL, D.FAMINE_STORES, round((1 - D.POLICIES["stores"][1][2]["res"]) * 100)))
             if A.TOURN > 0:
                 L.append("THE TOURNAMENT: on any day your units fight those of another faction whose income is at least %d%% of yours, your ARMS stand at 1; in peace they fall back to 0 over %d years "
                          "(fighting free peoples, rebels or a far poorer faction does not count). A discovery that opens a model of unit is worked out (1 + %g x arms) times as fast; other discoveries are not affected. "
