@@ -1,0 +1,29 @@
+{
+  "version": "0.1.0",
+  "created_at": "2026-12-26T17:41:36.282063+00:00",
+  "llm_backend": "mock",
+  "similarity_threshold": 0.3,
+  "excluded_paths": [
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "archived",
+    ".git",
+    ".gwangjang"
+  ],
+  "data_path": ".gwangjang/data",
+  "commit_policy": {
+    "categories": {
+      "feat": "새 기능",
+      "fix": "버그 수정",
+      "refactor": "동작 변화 없는 구조 변경",
+      "docs": "문서",
+      "test": "테스트",
+      "data": "데이터 산출물 생성·갱신",
+      "chore": "빌드·설정·의존성",
+      "gwangjang": "광장 상태 변경 (광장 전용)"
+    },
+    "max_header_len": 100
+  }
+}

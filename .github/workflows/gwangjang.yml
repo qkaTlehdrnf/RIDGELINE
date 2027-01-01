@@ -1,0 +1,25 @@
+# Managed by gwangjang — re-verifies every pushed commit against the
+# constitution (헌법) and binding rules (규칙). Make this job a required status
+# check in branch protection so nothing reaches main without passing it.
+name: gwangjang
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "git+https://github.com/qkaTlehdrnf/llm-agora"
+      - name: Verify constitution and rules
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$BASE" ]; then RANGE="$BASE..HEAD"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then RANGE="$BEFORE..HEAD"
+          else RANGE="HEAD"; fi
+          gwangjang verify $RANGE

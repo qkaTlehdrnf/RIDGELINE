@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v gwangjang >/dev/null 2>&1; then gwangjang agent-hook session-start; else echo 'NOTE: this repository is governed by gwangjang (LLM Agora) but gwangjang is not installed. Install it: pip install \"git+https://github.com/qkaTlehdrnf/llm-agora\" && gwangjang install-hooks. Commit rules are in AGENTS.md.'; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
