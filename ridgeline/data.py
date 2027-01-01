@@ -626,8 +626,10 @@ STRIFE_UNREST = 0.25; STRIFE_SPLIT = 0.6; STRIFE_FROM = 0.4; STRIFE_MIN = 8; STR
 # (EPID_CURE); a closed border halves its passage into your land (the quarantine of Ragusa, 1377). The Americas and Oceania are apart until the great dying reaches them.
 EPID = __import__('os').environ.get('RL_EPID', '1') == '1'
 # The toll of a wave is drawn between EPID_KILL: the Black Death, the worst on record, took the world from about 475 to 350-375 million (a fifth to a quarter; see above),
-# the Antonine and Justinianic waves far less over the world as a whole (Harper 2017, The Fate of Rome; Mordechai et al. 2019).
-EPID_RATE = 1.0 / 250.0; EPID_KILL = (0.05, 0.35); EPID_CROWD = 0.3; EPID_CROWD_LIM = (0.5, 1.3)
+# the Antonine and Justinianic waves far less over the world as a whole (Harper 2017, The Fate of Rome; Mordechai et al. 2019), so most waves are mild and few are
+# as deadly as the Black Death: the toll is EPID_KILL[0] + (EPID_KILL[1] - EPID_KILL[0]) x u^2 for u drawn evenly from 0 to 1 (mean about 12%). About seven great waves
+# struck the Old World from 165 to 1918 (the list above), one every 250-270 years, hence EPID_RATE.
+EPID_RATE = 1.0 / 250.0; EPID_KILL = (0.03, 0.30); EPID_CROWD = 0.3; EPID_CROWD_LIM = (0.5, 1.3)
 EPID_LAND = 3.0; EPID_SEA = 2.0; EPID_HOPS = 2; EPID_DUR = 3.0; EPID_IMMUNE = 60.0; EPID_CLOSED = 0.5
 EPID_CURE = dict(vaccination=0.5, sanitation=0.5, antibiotics=0.3); EPID_HEALTH = 0.7
 # (3) DEARTH (RL_FAMINE). Bad harvests struck whole regions: the Great Famine of 1315-17 killed about 10-15% in southern England and 10% in northern France, 10-25% in many towns

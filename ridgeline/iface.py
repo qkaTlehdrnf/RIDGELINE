@@ -514,7 +514,7 @@ class Session:
                             D.STRIFE_SPLIT, D.STRIFE_FROM, D.STRIFE_MIN, round(D.STRIFE_SHARE * 100)))
             if D.EPID:
                 L.append("PESTILENCE: great pandemics break out at random, on average once in %d years, in a crowded town of the Old World, and spread along the land (about %g provinces a year) and by ship between coasts up to %d sea zones apart. "
-                         "Each province a wave reaches loses %d-%d%% of its people (the figure is the wave's own), more where it is crowded (x (people / world mean)^%g, within x%g-%g); a province it has passed is spared for %d years. "
+                         "Each province a wave reaches loses %d-%d%% of its people (the figure is the wave's own; most waves are mild, few as deadly as the Black Death), more where it is crowded (x (people / world mean)^%g, within x%g-%g); a province it has passed is spared for %d years. "
                          "%s and the health policy 'public' (x%g) cut your toll; a closed border halves its passage into your land. api.people['pestilence'] = {active: [{year, at, provinces, here}], past}."
                          % (round(1.0 / D.EPID_RATE), D.EPID_LAND, D.EPID_HOPS, round(D.EPID_KILL[0] * 100), round(D.EPID_KILL[1] * 100), D.EPID_CROWD, D.EPID_CROWD_LIM[0], D.EPID_CROWD_LIM[1], D.EPID_IMMUNE,
                             ", ".join("%s x%g" % kv for kv in D.EPID_CURE.items()), D.EPID_HEALTH))

@@ -491,7 +491,7 @@ def epid_day(g, dt):
             for i, x in zip(cand, w):
                 r -= x
                 if r <= 0: s0 = i; break
-            pan = dict(y0=int(yr), kill=rng.uniform(*D.EPID_KILL), front={}, dead={}, hit=0, at=s0)
+            pan = dict(y0=int(yr), kill=D.EPID_KILL[0] + (D.EPID_KILL[1] - D.EPID_KILL[0]) * rng.random() ** 2, front={}, dead={}, hit=0, at=s0)
             _infect(g, s0, pan, yr, st); st["active"].append(pan)
             for q in g.players:
                 if q.alive and (s0 in q.visible or own[s0] == q.id): g.event(q.id, "news", "a great pestilence has broken out at P%d" % s0)
