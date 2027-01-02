@@ -62,6 +62,8 @@ INFO_TEXT = ("OPTIONAL INFORMATION\nMore about your own faction is kept ready an
 def ask(model, system, prompt, info=None):
     """One answer from the faction's model. info = {section: {about, lines}}: offered as MCP tools the model may call before it answers (tools/info_mcp.py)."""
     if model.startswith("local:"):                           # a model served on the user's own machine (OpenAI-compatible, RL_LOCAL_URL such as http://127.0.0.1:8091/v1): costs nothing
+        if os.environ.get("RL_LOCAL_DIR"):                    # the machine is not reachable from here: the question goes out as a file (tools/mailbox.py carries it there and back)
+            text, _ = ask_file(os.environ["RL_LOCAL_DIR"], model, system, prompt, None); return text, 0.0
         import urllib.request
         body = json.dumps(dict(model=model[6:], messages=[dict(role="system", content=system), dict(role="user", content=prompt)], max_tokens=int(os.environ.get("RL_LOCAL_MAX", "6000")), temperature=0.7)).encode()
         rq = urllib.request.Request(os.environ.get("RL_LOCAL_URL", "http://127.0.0.1:8091/v1").rstrip("/") + "/chat/completions", body, {"Content-Type": "application/json"})
