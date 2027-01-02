@@ -447,6 +447,9 @@ def world_text(sample, pid, bmodel):
                         "HOW THE API IS CALLED (syntax only)\n```python\n%s```" % SYNTAX])
 
 
+PACE = float(os.environ.get("RL_CALL_PACE", "0"))      # hours of the whole war: the call budget is released evenly over them, so the early centuries cannot spend it all (0 = off)
+
+
 def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, detail=None, on_new=None, spent0=0.0):
     """Answers api.call_home during a war: the faction's own model is shown the war so far and may replace its orders. Returns on_call(g, reqs, pack)."""
     from ridgeline import ages as A
@@ -456,6 +459,7 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
         def one(s):
             pid = s.pid; why = s.call_req; sched = getattr(s, "call_sched", False); s.call_free = sched and Session.CALL_MODE == "full"
             if spent[0] >= budget: return None, "the budget for calls in this war is used up; no answer"
+            if PACE and spent[0] >= budget * min(1.0, (g.tick + 0.03 * PACE) / PACE): return None, "no answer for now: the money for calls is spread over the whole war and this stretch's share is spent"
             src = s.sources.get("main", ("", 6))[0]
             sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"])
             if sched and Session.CALL_MODE == "ask":                   # a short question first: does the author want to step in at all?
@@ -490,6 +494,7 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
             return None, "both drafts failed (%s); the old file runs on" % err
         for s, (code, text) in zip(reqs, list(pool.map(one, reqs))):
             pid = s.pid; free = getattr(s, "call_free", False); sched = getattr(s, "call_sched", False); s.call_sched = s.call_free = False
+            if text and text.startswith("no answer for now"): s.call_req = None; continue      # held back by the pacing: nothing is used up
             if sched and text == "passed":
                 s.call_req = None; s.call_pass = getattr(s, "call_pass", 0) + 1; passed[0] += 1; continue
             if not free: s.calls_left -= 1
