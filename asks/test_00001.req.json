@@ -1,0 +1,1 @@
+{"id": "test_00001", "model": "local:qwen4-35b-a3b-fp8", "system": "You answer in one word.", "prompt": "Reply with the single word PASS."}
