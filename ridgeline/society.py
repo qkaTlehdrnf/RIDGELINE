@@ -366,7 +366,8 @@ def view(g, pid):
                 ruler=dict(p.__dict__.get('ruler') or dict(since=0, reigns=1, failed=0, last_failed=None), law=p.policy.get('succession')) if D.STRIFE else None,
                 pestilence=dict(active=[dict(year=x['y0'], at=x['at'], provinces=x['hit'], here=sum(1 for i in x['front'] if g.owner[i] == pid)) for x in (g.__dict__.get('epid') or {}).get('active', [])],
                                 past=list((g.__dict__.get('epid') or {}).get('past', []))[-6:]) if D.EPID else None,
-                famines=list(g.__dict__.get('famines', []))[-8:] if D.FAMINE else None)
+                famines=list(g.__dict__.get('famines', []))[-8:] if D.FAMINE else None,
+                commands=({str(d): c for d, c in commands(g, p).items()} if D.GENERALS else None))
 
 
 # ---- v37, the three scourges: strife, pestilence and dearth (see D.STRIFE, D.EPID, D.FAMINE) ----
@@ -386,6 +387,7 @@ def scourges_day(g):
     if D.STRIFE: strife_day(g, dt)
     if D.EPID: epid_day(g, dt)
     if D.FAMINE: famine_day(g, dt)
+    if D.GENERALS: generals_day(g, dt)
 
 
 def strife_day(g, dt):
@@ -407,8 +409,8 @@ def strife_day(g, dt):
         if rng.random() < min(0.9, D.STRIFE_SPLIT * (ratio - D.STRIFE_FROM)): strife_split(g, p)
 
 
-def strife_split(g, p):
-    """A failed succession in a large realm: the region of its farthest seat of power goes its own way with the army there."""
+def strife_split(g, p, at=None, why=None):
+    """A failed succession in a large realm: the region of its farthest seat of power goes its own way with the army there (or, with `at`, the region of that seat)."""
     P = g.provs; own = g.owner; sea0 = g.sea0; cap = p.capital; pos = g.pos
     seats = [d for d in p.depots if d != cap and own[d] == p.id and d not in p.depot_build and d < sea0]
     if not seats or cap is None: return False
@@ -416,7 +418,7 @@ def strife_split(g, p):
     land = [i for i in g.owned[p.id] if i < sea0 and i != cap]
     near = {}
     for i in land: near.setdefault(min([cap] + seats, key=lambda s: (d2(i, s), s)), []).append(i)
-    cands = [s for s in seats if len(near.get(s, ())) >= D.STRIFE_MIN]
+    cands = [s for s in seats if len(near.get(s, ())) >= D.STRIFE_MIN and (at is None or s == at)]
     if not cands: return False
     seat = max(cands, key=lambda s: (d2(s, cap), -s))
     reg = sorted(near[seat], key=lambda i: (d2(i, seat), i))[:max(D.STRIFE_MIN, int(D.STRIFE_SHARE * len(land)))]
@@ -441,7 +443,7 @@ def strife_split(g, p):
         g._set_owner(i, -1); g.local0[i] = max(g.local0[i], arms.get(i, 0.0)); g.local[i] = max(g.local0[i] * D.REVOLT_MILITIA, arms.get(i, 0.0))
         g.unrest[i] = 0.0; g.land_lost(p.id, i, "strife"); left += 1
     g._own_dirty = True
-    g.event(p.id, "revolt", "civil war: the governor of P%d and the army there (%d units' worth) have broken away with %d provinces%s" % (seat, round(armed / 100.0), len(reg), (" and restored %s" % g.players[h].faction) if back else ""))
+    g.event(p.id, "revolt", (why or "civil war") + ": the governor of P%d and the army there (%d units' worth) have broken away with %d provinces%s" % (seat, round(armed / 100.0), len(reg), (" and restored %s" % g.players[h].faction) if back else ""))
     for q in g.players:
         if q.alive and q.id != p.id and (seat in q.visible or p.id in q.known_caps): g.event(q.id, "news", "civil war in %s: the region of P%d has broken away" % (p.faction, seat), key="strife%d" % p.id)
     return True
@@ -568,3 +570,69 @@ def famine_day(g, dt):
         if tot > 0: st.append(dict(year=int(yr), region=R[0], dead=int(tot))); del st[:-30]
         for o, v in sorted(dead.items()):
             if v >= 1.0: g.event(o, "news", "bad harvests in %s: famine has killed %dk of your people" % (R[0], round(v)), key="famine%d" % k, gap=24)
+
+
+# ---- v38, the guardian's dilemma (see D.GENERALS) ----
+
+def commands(g, p):
+    """The faction's field commands: its land units grouped by the nearest seat of power (depot), with how far that seat lies from the capital.
+    Returns {depot: dict(units, share, steps, tenure, risk)}; the capital's own command is never at risk."""
+    P = g.provs; cap = p.capital; own = g.owner; sea0 = g.sea0
+    if cap is None or cap < 0: return {}
+    seats = [d for d in p.depots if d != cap and own[d] == p.id and d not in p.depot_build and d < sea0]
+    if not seats: return {}
+    d2 = lambda a, b: (P[a].cx - P[b].cx) ** 2 + (P[a].cy - P[b].cy) ** 2
+    near = {}; tot = 0
+    for u in g.punits[p.id].values():
+        if u.type == "rec" or u.st["dom"] != 0 or u.prov >= sea0: continue
+        tot += 1; s_ = min([cap] + seats, key=lambda s: (d2(u.prov, s), s))
+        if s_ != cap: near[s_] = near.get(s_, 0) + 1
+    cd = g.cap_dist(p.id) or {}; ten = p.__dict__.setdefault("cmd_t", {}); era = min(len(D.GEN_AGE) - 1, A.era_of(p)) if g.ages else 0
+    out = {}
+    for s_ in seats:
+        n = near.get(s_, 0); sh = n / float(tot) if tot else 0.0; st = cd[s_] if s_ < len(cd) else 0
+        far = st >= D.GEN_FAR and sh >= D.GEN_MIN
+        t = ten.get(s_, 0.0) if far else 0.0
+        out[s_] = dict(units=n, share=round(sh, 3), steps=round(st, 1), tenure=round(t, 1),
+                       risk=round(D.GEN_RATE * sh / D.GEN_REF * min(1.0, t / D.GEN_TENURE) * D.GEN_AGE[era], 4) if far else 0.0)
+    return out
+
+
+def generals_day(g, dt):
+    """A commander far from the court who holds a large share of the army for long may turn it against the ruler (D.GENERALS)."""
+    rng = _hrng(g)
+    for p in g.players:
+        if not p.alive: continue
+        cm = commands(g, p); ten = p.__dict__.setdefault("cmd_t", {})
+        for d in list(ten):
+            if d not in cm: del ten[d]
+        for d in sorted(cm):
+            c = cm[d]
+            if c["steps"] >= D.GEN_FAR and c["share"] >= D.GEN_MIN: ten[d] = ten.get(d, 0.0) + dt
+            else: ten[d] = 0.0; continue
+            if c["risk"] <= 0 or rng.random() >= 1.0 - math.exp(-c["risk"] * dt): continue
+            ten[d] = 0.0; ru = p.__dict__.setdefault("ruler", dict(since=A.year_f(g.tick), reigns=1, failed=0, last_failed=None))
+            ru["generals"] = ru.get("generals", 0) + 1
+            if rng.random() < D.GEN_USURP:                   # he marches on the capital and takes the throne: the realm holds, the land is astir
+                ru["since"] = A.year_f(g.tick); ru["reigns"] += 1; ru["failed"] += 1; ru["last_failed"] = int(A.year_f(g.tick)); n = 0
+                for i in g.owned[p.id]:
+                    if i < g.sea0 and i != p.capital and g.integ[i] < 1.0: g.unrest[i] = min(0.99, g.unrest[i] + D.STRIFE_UNREST); n += 1
+                g.event(p.id, "revolt", "the commander at P%d (%d units, %d%% of your army) has marched on the capital and made himself ruler; unrest +%g in %d unintegrated provinces" % (d, c["units"], round(c["share"] * 100), D.STRIFE_UNREST, n))
+            elif not strife_split(g, p, d, "a general's revolt"):
+                g.event(p.id, "revolt", "the commander at P%d rose and was put down; his army is scattered" % d)
+                for u in [u for u in g.punits[p.id].values() if u.type != "rec" and u.st["dom"] == 0 and u.prov < g.sea0]:
+                    if rng.random() < 0.3 and min([p.capital] + [x for x in cm], key=lambda s: ((g.provs[u.prov].cx - g.provs[s].cx) ** 2 + (g.provs[u.prov].cy - g.provs[s].cy) ** 2, s)) == d: g._die(u, None, quiet=True)
+            break
+
+
+def rotate(g, pid, d):
+    """Recall the commander at depot d and send a new one (the Song rotation of generals): his tenure starts again, his troops do not yet know him."""
+    p = g.players[pid]
+    if d not in p.depots or d == p.capital: return "P%d is not one of your seats of power (depots) outside the capital" % d
+    p.__dict__.setdefault("cmd_t", {})[d] = 0.0; P = g.provs; seats = [p.capital] + [x for x in p.depots if x != p.capital]; n = 0
+    for u in g.punits[pid].values():
+        if u.type == "rec" or u.st["dom"] != 0 or u.prov >= g.sea0: continue
+        if min(seats, key=lambda s: ((P[u.prov].cx - P[s].cx) ** 2 + (P[u.prov].cy - P[s].cy) ** 2, s)) == d:
+            u.rdy = max(0.0, u.rdy - D.GEN_ROTATE_RDY); u.mor = max(0.0, u.mor - D.GEN_ROTATE_MOR); n += 1
+    g.event(pid, "policy", "a new commander takes over at P%d; %d units must get to know him" % (d, n))
+    return None

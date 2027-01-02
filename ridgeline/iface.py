@@ -332,6 +332,7 @@ class Session:
         L.append(" develop P<id> | build P<id>     raise a province's development / its infrastructure by one level (see ECONOMY); 'q economy'")
         L.append(" offer <faction> access | revoke <faction>     open your roads to each other / close them again (see ECONOMY)")
         L.append(" policy <area> <choice>  change a standing policy of your realm (see PEOPLE AND POLICIES); api.people shows what you may choose now")
+        if D.GENERALS: L.append(" rotate P<depot>         send a new commander to the field command of that seat of power (see THE GUARDIAN'S DILEMMA)")
         L.append(" sell <good> <n> | buy <good> <n>     trade a strategic resource on the open market for res (see OPEN MARKET); api.market shows stock and prices")
         L.append(" research <line>         start the next level of an upgrade line (see UPGRADES); 'q tech' lists every line with what you know about it")
         L.append(" research <discovery>    start a discovery of the tree (see AGES); 'q tree' lists the tree with what is open to you and what it costs you now")
@@ -524,6 +525,13 @@ class Session:
                          "api.people['famines'] lists the latest."
                          % (len(D.POP_REGIONS), round(1.0 / D.FAMINE_RATE), "; ".join("x%g in %d-%d" % (x, a_, b_) for a_, b_, x in D.FAMINE_COLD), round(D.FAMINE_FROM * 100), round(D.FAMINE_KILL * 100),
                             ", ".join("%s x%g" % kv for kv in D.FAMINE_CURE.items()), D.FAMINE_RAIL, D.FAMINE_STORES, round((1 - D.POLICIES["stores"][1][2]["res"]) * 100)))
+            if D.GENERALS:
+                L.append("THE GUARDIAN'S DILEMMA: your land army is grouped into field commands by the nearest seat of power (depot); the command of your capital is your own. "
+                         "A command whose depot lies %g or more steps from your capital and which holds %d%% or more of your land units builds up its commander's tenure (it starts again when it falls below). "
+                         "Its commander rises in a year with chance %g x (its share of your land units / %g) x min(1, tenure / %g years), x%g from the industrial age and x%g from the great-war age. "
+                         "Half the time he marches on the capital and takes the throne (as a failed succession); otherwise his region breaks away with his army (as under THE SUCCESSION), or if it cannot, his revolt is put down at the cost of part of his troops. "
+                         "'rotate P<depot>' sends a new commander: tenure starts again, and the units of that command lose %g readiness and %g morale. api.people['commands'] = {depot: {units, share, steps, tenure, risk}} (risk a year)."
+                         % (D.GEN_FAR, round(D.GEN_MIN * 100), D.GEN_RATE, D.GEN_REF, D.GEN_TENURE, D.GEN_AGE[3], D.GEN_AGE[4], D.GEN_ROTATE_RDY, D.GEN_ROTATE_MOR))
             if A.TOURN > 0:
                 L.append("THE TOURNAMENT: on any day your units fight those of another faction whose income is at least %d%% of yours, your ARMS stand at 1; in peace they fall back to 0 over %d years "
                          "(fighting free peoples, rebels or a far poorer faction does not count). A discovery that opens a model of unit is worked out (1 + %g x arms) times as fast; other discoveries are not affected. "
@@ -1098,6 +1106,9 @@ class Session:
             err = g.order_research(pid, toks.pop(0))
         elif verb == "policy":
             err = g.order_policy(pid, toks.pop(0).lower(), toks.pop(0).lower())
+        elif verb == "rotate":
+            from . import society as _SOC
+            err = _SOC.rotate(g, pid, self._prov(toks.pop(0))) if D.GENERALS else "there are no field commands to rotate"
         elif verb == "say":
             to = self._fac(toks.pop(0)); err = g.order_say(pid, to, line.split(None, 2)[2] if len(line.split(None, 2)) > 2 else "")
         elif verb == "give":

@@ -647,3 +647,20 @@ FAMINE_CURE = dict(railways=0.3, fertiliser=0.5, green_revolution=0.3); FAMINE_S
 # regained the land the late-medieval plagues had emptied (Wrigley & Schofield 1981, The Population History of England). So the people lost to them come back at up to
 # POP_RECOVER a year (on top of ordinary growth, while there is room) until the loss is made good.
 POP_RECOVER = 0.005
+
+# v38, THE GUARDIAN'S DILEMMA (RL_GENERALS). Before the telegraph a realm could hold a far frontier only by giving the commander there an army and the right to use it,
+# and that army was the gravest danger to the ruler: most Roman emperors of 235-284 were raised by frontier armies and 62% of all Roman emperors met a violent end
+# (Saleh 2019, "Statistical reliability analysis for a most dangerous occupation: Roman emperor", Palgrave Communications 5); An Lushan, holding three frontier commands
+# of the Tang, rose in 755 and the dynasty never recovered its old reach (Twitchett ed. 1979, Cambridge History of China 3); the Gallic empire of 260-274 was a frontier
+# command gone its own way. The Song answered by rotating generals so that "the soldiers do not know their general" and paid for it with a weak army (Lorge 2005, War,
+# Politics and Society in Early Modern China). Political science calls it the guardianship dilemma (McMahon & Slantchev 2015, APSR 109; Svolik 2012; Quinlivan 1999 on
+# coup-proofing). Professional officer corps and the telegraph made such revolts rarer from the nineteenth century (Huntington 1957), hence GEN_AGE.
+# Here the land army is grouped by the nearest seat of power (depot). A command whose seat lies GEN_FAR or more steps from the capital and which holds GEN_MIN or more
+# of the army builds up tenure; its commander rises in a year with chance GEN_RATE x (share / GEN_REF) x min(1, tenure / GEN_TENURE) x GEN_AGE. Half the time he takes
+# the throne (a failed succession); otherwise his region breaks away with his army (as in the strife of v37). `rotate P<depot>` sends a new commander: tenure starts again
+# and the troops there lose GEN_ROTATE_RDY readiness and GEN_ROTATE_MOR morale. GEN_RATE, GEN_REF and GEN_TENURE are the project's own estimate, not published figures:
+# a command with a third of the army held for ten years or more rises in about one case in three within ten years.
+GENERALS = __import__('os').environ.get('RL_GENERALS', '1') == '1'
+GEN_FAR = 7.0; GEN_MIN = 0.10; GEN_REF = 0.33; GEN_RATE = 0.04; GEN_TENURE = 10.0; GEN_USURP = 0.5
+GEN_AGE = (1.0, 1.0, 1.0, 0.2, 0.1, 0.1, 0.1)
+GEN_ROTATE_RDY = 30.0; GEN_ROTATE_MOR = 10.0

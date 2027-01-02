@@ -3,7 +3,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from ridgeline import data as D
 D.NEWS = False        # v36 is tested on its own (test_v36_news_by_rider); the older tests give orders that take effect at once
-D.STRIFE = D.EPID = D.FAMINE = False      # v37 is tested on its own (test_v37_*); the older tests count people and land without random scourges
+D.STRIFE = D.EPID = D.FAMINE = D.GENERALS = False      # v37 is tested on its own (test_v37_*); the older tests count people and land without random scourges
 from ridgeline.engine import Game, small_game
 from ridgeline.iface import Session, PolicyApi
 from ridgeline.match import run_match
@@ -1213,6 +1213,27 @@ def test_v37_famine_where_land_is_full_and_granaries():
         assert g.famines and g.lost[full[0]] > 0
     finally:
         D.FAMINE, D.FAMINE_RATE = old
+
+
+def test_v38_far_command_rises_and_rotation():
+    from ridgeline import society as SOC
+    old = (D.GENERALS, D.GEN_RATE, D.GEN_FAR)
+    try:
+        D.GENERALS = True; D.GEN_FAR = 3.0                     # a start realm is small; a far command is tested nearer home
+        g = Game("world", seed=1); p = max(g.players, key=lambda q: len(g.owned[q.id])); pid = p.id; s = Session(g, pid)
+        cd = g.cap_dist(pid); land = [i for i in g.owned[pid] if i < g.sea0 and i != p.capital]
+        far = max(land, key=lambda i: (cd[i], i)); assert cd[far] >= D.GEN_FAR, cd[far]
+        p.depots = {p.capital: 0.5, far: 0.5}; p.depot_want = dict(p.depots)
+        n = sum(1 for u in g.punits[pid].values() if u.type != "rec" and u.st["dom"] == 0)
+        for _ in range(n): g.spawn(pid, "inf", far)
+        c = SOC.commands(g, p)[far]; assert c["share"] >= 0.45 and c["tenure"] == 0 and c["risk"] == 0
+        SOC.generals_day(g, 20.0); c = SOC.commands(g, p)[far]; assert c["tenure"] >= 20 and c["risk"] > 0
+        assert s.act("rotate P%d" % far).startswith("ok") and SOC.commands(g, p)[far]["tenure"] == 0
+        assert "commands" in PolicyApi(s, {}).people
+        D.GEN_RATE = 1e6; p.cmd_t[far] = 50.0; n0 = len(g.owned[pid]); SOC.generals_day(g, 1.0)
+        assert p.ruler.get("generals") == 1 and (len(g.owned[pid]) < n0 or p.ruler["failed"] == 1)
+    finally:
+        D.GENERALS, D.GEN_RATE, D.GEN_FAR = old
 
 if __name__ == "__main__":
     for k, f in list(globals().items()):
