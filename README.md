@@ -146,3 +146,5 @@ Besides `--calls N` (a faction's own orders call their author in with `api.call_
 - `--call-every 100 --call-mode full`: every 100 game years each living faction gets the full review and may replace its file; these reviews do not use up `--calls`.
 
 What to change is always the faction's own choice. `--call-budget` caps what all calls of one war may cost.
+
+A faction's calls can be answered by a locally served model: give it `local:<served name>` in `--models` (for example `local:qwen4-35b-a3b-fp8`) and point `RL_LOCAL_URL` at an OpenAI-compatible server (default `http://127.0.0.1:8091/v1`). Local answers cost nothing, so neither `--call-budget` nor `RL_CALL_PACE` holds them back. A local model cannot call the optional-information tools, so as much of that information as fits its context is put into the message itself (counted with the server's `/tokenize`). A busy or restarting server is waited for (`RL_LOCAL_WAIT`, default 6 hours); the war never restarts the server. An answer whose last ```python fence was left open is closed before it is read.

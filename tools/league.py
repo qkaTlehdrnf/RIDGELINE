@@ -61,14 +61,10 @@ INFO_TEXT = ("OPTIONAL INFORMATION\nMore about your own faction is kept ready an
 
 def ask(model, system, prompt, info=None):
     """One answer from the faction's model. info = {section: {about, lines}}: offered as MCP tools the model may call before it answers (tools/info_mcp.py)."""
-    if model.startswith("local:"):                           # a model served on the user's own machine (OpenAI-compatible, RL_LOCAL_URL such as http://127.0.0.1:8091/v1): costs nothing
+    if model.startswith("local:"):                           # a model served on the user's own machine: costs nothing
         if os.environ.get("RL_LOCAL_DIR"):                    # the machine is not reachable from here: the question goes out as a file (tools/mailbox.py carries it there and back)
             text, _ = ask_file(os.environ["RL_LOCAL_DIR"], model, system, prompt, None); return text, 0.0
-        import urllib.request
-        body = json.dumps(dict(model=model[6:], messages=[dict(role="system", content=system), dict(role="user", content=prompt)], max_tokens=int(os.environ.get("RL_LOCAL_MAX", "6000")), temperature=0.7)).encode()
-        rq = urllib.request.Request(os.environ.get("RL_LOCAL_URL", "http://127.0.0.1:8091/v1").rstrip("/") + "/chat/completions", body, {"Content-Type": "application/json"})
-        with urllib.request.urlopen(rq, timeout=1800) as fh: j = json.loads(fh.read().decode())
-        return j["choices"][0]["message"].get("content") or "", 0.0
+        return ask_local(model[6:], system, prompt, info)
     if not any(k in model.lower() for k in ("haiku", "opus")):
         raise SystemExit("refusing %s: faction agents run on Haiku or Opus only" % model)
     if os.environ.get("RL_ASK_DIR"): return ask_file(os.environ["RL_ASK_DIR"], model, system, prompt, info)
@@ -97,6 +93,56 @@ def ask(model, system, prompt, info=None):
     return j.get("result", ""), spent + (j.get("total_cost_usd", 0.0) or 0.0)
 
 
+LOCAL_URL = os.environ.get("RL_LOCAL_URL", "http://127.0.0.1:8091/v1").rstrip("/")
+LOCAL_USE = {}         # what the local answers needed: retries, trimmed prompts, closed fences
+
+
+def _local_post(path, body, timeout):
+    import urllib.request
+    base = LOCAL_URL[:-3] if path == "/tokenize" and LOCAL_URL.endswith("/v1") else LOCAL_URL      # vLLM counts tokens at /tokenize, beside /v1
+    rq = urllib.request.Request(base + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(rq, timeout=timeout) as fh: return json.loads(fh.read().decode())
+
+
+def _local_tokens(name, system, text):
+    """Tokens of one question as the server counts them (vLLM /tokenize); None when the server does not say."""
+    try: return _local_post("/tokenize", dict(model=name, messages=[dict(role="system", content=system), dict(role="user", content=text)]), 120)["count"]
+    except Exception: return None
+
+
+def ask_local(name, system, prompt, info=None):
+    """One answer from a model on an OpenAI-compatible server (RL_LOCAL_URL, default the shared vLLM on port 8091). Costs nothing.
+    It cannot call the optional-information tools, so as much of that information as fits its context is put into the message itself.
+    A busy or restarting server is waited for (RL_LOCAL_WAIT seconds, default 6 h): the server is shared and is never restarted from here."""
+    ctx = int(os.environ.get("RL_LOCAL_CTX", "131072")); out = int(os.environ.get("RL_LOCAL_MAX", "6000")); room = ctx - out - 512
+    keep = 400 if info and INFO else 0                       # lines of each optional section put in; halved until the question fits
+    def build(k):
+        if not k: return prompt
+        return prompt + "\n\nMORE ABOUT YOUR OWN FACTION (offered to every commander; read it or not)\n" + "\n\n".join(
+            "%s: %s (%d lines%s)\n%s" % (s_, v["about"], len(v["lines"]), ", first %d shown" % k if len(v["lines"]) > k else "", "\n".join(v["lines"][:k])) for s_, v in info.items())
+    text = build(keep); n = _local_tokens(name, system, text)
+    while n is not None and n > room and keep: keep //= 2; text = build(keep); n = _local_tokens(name, system, text)
+    if n is not None and n > room:                           # still too long: the middle of the message goes (the rules at the top and the orders at the bottom stay)
+        cut = int(len(text) * (1 - room / n)) + 2000; mid = len(text) // 2; text = text[:mid - cut // 2] + "\n[... %d characters left out to fit the model's context ...]\n" % cut + text[mid + cut // 2:]
+        LOCAL_USE["cut"] = LOCAL_USE.get("cut", 0) + 1
+    if keep < 400 and info and INFO: LOCAL_USE["info_trimmed"] = LOCAL_USE.get("info_trimmed", 0) + 1
+    body = dict(model=name, messages=[dict(role="system", content=system), dict(role="user", content=text)], max_tokens=out, temperature=float(os.environ.get("RL_LOCAL_TEMP", "0.7")))
+    t0 = time.time(); wait = float(os.environ.get("RL_LOCAL_WAIT", str(6 * 3600)))
+    while True:
+        try: j = _local_post("/chat/completions", body, 1800); break
+        except Exception as ex:
+            code = getattr(ex, "code", None)
+            if code and 400 <= code < 500 and code not in (408, 429): raise RuntimeError("local model refused the question: %s" % ex)
+            if time.time() - t0 > wait: raise RuntimeError("local model not answering for %d s: %s" % (wait, ex))
+            LOCAL_USE["retries"] = LOCAL_USE.get("retries", 0) + 1; time.sleep(60)
+    a = j["choices"][0]["message"].get("content") or ""
+    i = a.rfind("```python")
+    if i >= 0 and "```" not in a[i + 9:]: a += "\n```"; LOCAL_USE["fence"] = LOCAL_USE.get("fence", 0) + 1     # Qwen often leaves the last fence open
+    LOCAL_USE["answers"] = LOCAL_USE.get("answers", 0) + 1; LOCAL_USE["secs"] = round(LOCAL_USE.get("secs", 0) + time.time() - t0)
+    if os.environ.get("RL_LOCAL_VERBOSE"): print("  local answer %.0fs, %s tokens in, %s out" % (time.time() - t0, n, (j.get("usage") or {}).get("completion_tokens")), flush=True)
+    return a, 0.0
+
+
 ASK_N = [0]
 ASK_COST = dict(haiku=(0.015, 0.05), opus=(0.08, 0.30))      # what one answer is counted as when the answering side states no cost: (a short question, a long one), US dollars.
 # An estimate from what the answering agents used (about 36,000 tokens for a short question and 90,000 for a briefing, most of it read from cache).
@@ -117,7 +163,7 @@ def ask_file(d, model, system, prompt, info=None, wait=6 * 3600):
     while time.time() - t0 < wait:
         if os.path.exists(b + ".ans.txt") and time.time() - os.path.getmtime(b + ".ans.txt") > 8:       # written and left alone for a moment: complete
             with open(b + ".ans.txt", encoding="utf-8") as fh: text = fh.read()
-            cost = next(v for s_, v in ASK_COST.items() if s_ in model.lower())[len(system) + len(prompt) > 20000]
+            cost = next((v for s_, v in ASK_COST.items() if s_ in model.lower()), (0.0, 0.0))[len(system) + len(prompt) > 20000]      # a local: model states no price: nothing
             if os.path.exists(b + ".cost"):
                 try: cost = float(open(b + ".cost").read().strip())
                 except ValueError: pass
@@ -466,8 +512,9 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
         gm = pack()
         def one(s):
             pid = s.pid; why = s.call_req; sched = getattr(s, "call_sched", False); s.call_free = sched and Session.CALL_MODE == "full"
-            if spent[0] >= budget: return None, "the budget for calls in this war is used up; no answer"
-            if PACE and spent[0] >= budget * min(1.0, (g.tick + 0.03 * PACE) / PACE): return None, "no answer for now: the money for calls is spread over the whole war and this stretch's share is spent"
+            free_model = models[pid].startswith("local:")      # a local model costs nothing: neither the budget nor its pacing holds it back
+            if spent[0] >= budget and not free_model: return None, "the budget for calls in this war is used up; no answer"
+            if PACE and not free_model and spent[0] >= budget * min(1.0, (g.tick + 0.03 * PACE) / PACE): return None, "no answer for now: the money for calls is spread over the whole war and this stretch's share is spent"
             src = s.sources.get("main", ("", 6))[0]
             sysm = SYSTEM % dict(faction=factions[pid], blurb=D.FACTIONS[factions[pid]]["blurb"])
             if sched and Session.CALL_MODE == "ask":                   # a short question first: does the author want to step in at all?
@@ -517,6 +564,7 @@ def caller(factions, models, sample, bmodel, log, outdir, tag, pool, budget, det
             g.event(pid, "info", "your author answered the call: %s" % how[:80])
             print(" call %s hour %d (year %d) #%d: %s | %s | calls cost so far $%.2f" % (factions[pid], g.tick, A.year(g.tick), len(s.call_log), (s.call_log[-1][1] or "")[:80], how[:60], spent[0]), flush=True)
         if INFO_USE: print(" optional information (tools): %s" % json.dumps(INFO_USE)[:900], flush=True)
+        if LOCAL_USE: print(" local model: %s" % json.dumps(LOCAL_USE), flush=True)
         if passed[0]: print(" check-in hour %d (year %d): %d passed | calls cost so far $%.2f" % (g.tick, A.year(g.tick), passed[0], spent[0]), flush=True); passed[0] = 0
     return on_call
 

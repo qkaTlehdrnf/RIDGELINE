@@ -338,3 +338,5 @@ node tools/make_video.mjs runs/replays/war.rlr war.mp4 --speed 48 --size 1920x10
 - `--call-every 100 --call-mode full`: 게임 100년마다 모든 진영이 전체 복기를 보고 명령서를 바꿀 수 있습니다. `--calls` 횟수는 줄지 않습니다.
 
 무엇을 바꿀지는 언제나 진영이 스스로 정합니다. `--call-budget`이 한 전쟁의 호출 비용 상한입니다.
+
+진영의 호출에 이 컴퓨터에서 돌아가는 모델이 답하게 할 수도 있습니다. `--models`에 `local:<서버의 모델 이름>`(예: `local:qwen4-35b-a3b-fp8`)을 주고 `RL_LOCAL_URL`로 OpenAI 호환 서버를 가리킵니다(기본 `http://127.0.0.1:8091/v1`). 로컬 답은 비용이 0이라 `--call-budget`과 `RL_CALL_PACE`에 걸리지 않습니다. 로컬 모델은 추가 정보 도구를 부를 수 없어서, 그 정보 중 문맥에 들어가는 만큼을 질문에 직접 넣습니다(서버의 `/tokenize`로 셉니다). 서버가 바쁘거나 다시 켜지는 중이면 기다리고(`RL_LOCAL_WAIT`, 기본 6시간), 전쟁 쪽에서 서버를 다시 켜지는 않습니다. 마지막 ```python 블록이 닫히지 않은 답은 닫고 읽습니다.
